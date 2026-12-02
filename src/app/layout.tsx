@@ -19,7 +19,8 @@ const body = localFont({
   display: 'swap',
 });
 const title = 'Built to weather anything. | Storm Solutions Roofing';
-const description = 'Standing seam metal roofing, asphalt shingles, storm damage inspections and repairs. Talk to Storm Solutions about lasting protection for your roof.';
+const description =
+  'Standing seam metal roofing, asphalt shingles, storm damage inspections and repairs. Talk to Storm Solutions about lasting protection for your roof.';
 const indexable = process.env.SITE_INDEXABLE === 'true';
 
 export const metadata: Metadata = {
@@ -34,12 +35,14 @@ export const metadata: Metadata = {
     siteName: site.name,
     title,
     description,
-    images: [{
-      url: '/images/social.jpg',
-      width: 1200,
-      height: 630,
-      alt: 'Storm Solutions — built to weather anything. Editorial roofing image.',
-    }],
+    images: [
+      {
+        url: '/images/social.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Storm Solutions — built to weather anything. Editorial roofing image.',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
@@ -75,13 +78,19 @@ const business = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${body.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${display.variable} ${body.variable}`}
+    >
       <body>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(business).replace(/</g, '\\u003c') }}
         />
-        <a className="skip-link" href="#main">Skip to content</a>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
         <Header />
         {children}
         <Footer />

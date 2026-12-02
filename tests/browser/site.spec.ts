@@ -1,14 +1,26 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readdir, readFile, unlink } from 'node:fs/promises';
-const paths = ['/', '/services', '/services/standing-seam-metal-roofing', '/services/asphalt-shingle-roofing', '/services/roof-inspections-storm-damage', '/services/roof-maintenance-repairs', '/about', '/contact', '/privacy'];
+const paths = [
+  '/',
+  '/services',
+  '/services/standing-seam-metal-roofing',
+  '/services/asphalt-shingle-roofing',
+  '/services/roof-inspections-storm-damage',
+  '/services/roof-maintenance-repairs',
+  '/about',
+  '/contact',
+  '/privacy',
+];
 
 for (const width of [375, 390, 430, 768, 1024, 1440, 1920]) {
   test(`homepage fits the viewport at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
     await expect(page.locator('.hero .button')).toBeVisible();
   });
 }
@@ -19,9 +31,18 @@ test('every page is accessible, crawlable and free of horizontal overflow', asyn
     expect(response?.status()).toBe(200);
     await expect(page.locator('main h1')).toHaveCount(1);
     await page.setViewportSize({ width: 390, height: 844 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
-    const result = await new AxeBuilder({ page }).exclude('nextjs-portal').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
-    expect(result.violations, `${path}: ${JSON.stringify(result.violations.map(v=>({id:v.id, nodes:v.nodes.map(n=>n.target)})))}`).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      path,
+    ).toBeLessThanOrEqual(390);
+    const result = await new AxeBuilder({ page })
+      .exclude('nextjs-portal')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
+    expect(
+      result.violations,
+      `${path}: ${JSON.stringify(result.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })))}`,
+    ).toEqual([]);
   }
 });
 
@@ -42,7 +63,10 @@ test('mobile menu navigates, closes after navigation and supports Escape', async
 test('service index changes content and follows the matching service', async ({ page }) => {
   await page.goto('/services');
   await page.getByRole('button', { name: 'Asphalt shingles', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Asphalt shingles', exact: true })).toHaveAttribute('aria-expanded','true');
+  await expect(page.getByRole('button', { name: 'Asphalt shingles', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
   await page.getByRole('link', { name: 'Explore shingle roofing', exact: true }).click();
   await expect(page).toHaveURL('/services/asphalt-shingle-roofing');
   await page.locator('.faq-list summary').first().click();
@@ -53,12 +77,15 @@ test('roof assembly remains interactive with reduced motion and a keyboard', asy
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const barrier = page.getByRole('button', { name: 'Weather barrier', exact: true });
-  await barrier.focus(); await page.keyboard.press('Enter');
+  await barrier.focus();
+  await page.keyboard.press('Enter');
   await expect(barrier).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.layer-description h3')).toHaveText('Protection beneath the finish.');
   await expect(page.locator('.roof-system')).toHaveClass(/is-open/);
-  await expect(page.locator('.roof-system')).toHaveAttribute('data-manual','true');
-  expect(await page.locator('.layer-surface').evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
+  await expect(page.locator('.roof-system')).toHaveAttribute('data-manual', 'true');
+  expect(
+    await page.locator('.layer-surface').evaluate((el) => getComputedStyle(el).transitionDuration),
+  ).toBe('0s');
 });
 
 async function fillInquiry(page: Page) {
@@ -69,76 +96,128 @@ async function fillInquiry(page: Page) {
   await page.getByRole('checkbox').check();
 }
 
-test('inquiry preselection, native validation and real local capture are truthful', async ({ page }) => {
-  const before = new Set(await readdir('.local/leads').catch(()=>[] as string[]));
+test('inquiry preselection, native validation and real local capture are truthful', async ({
+  page,
+}) => {
+  const before = new Set(await readdir('.local/leads').catch(() => [] as string[]));
   await page.goto('/contact?service=standing-seam-metal-roofing');
-  await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue('standing-seam-metal-roofing');
+  await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue(
+    'standing-seam-metal-roofing',
+  );
   await page.getByRole('button', { name: 'Send inquiry', exact: true }).click();
   await expect(page.getByLabel('Your name', { exact: true })).toBeFocused();
   await fillInquiry(page);
   await page.waitForTimeout(2100); // the real server intentionally rejects implausibly fast submissions
-  const response = page.waitForResponse(r=>r.url().includes('/api/inquiries') && r.request().method()==='POST');
+  const response = page.waitForResponse(
+    (r) => r.url().includes('/api/inquiries') && r.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Send inquiry', exact: true }).click();
   expect((await response).status()).toBe(202);
-  await expect(page.locator('.form-status')).toContainText('It has not been sent to Storm Solutions.');
+  await expect(page.locator('.form-status')).toContainText(
+    'It has not been sent to Storm Solutions.',
+  );
   await expect(page.locator('.form-status')).toBeFocused();
   await expect(page.locator('form')).toHaveCount(0);
-  const created = (await readdir('.local/leads')).filter(file=>!before.has(file));
+  const created = (await readdir('.local/leads')).filter((file) => !before.has(file));
   expect(created).toHaveLength(1);
   const localFile = `.local/leads/${created[0]}`;
   try {
-    const saved = JSON.parse(await readFile(localFile,'utf8'));
+    const saved = JSON.parse(await readFile(localFile, 'utf8'));
     expect(saved.inquiry.email).toBe('browser-test@example.invalid');
     expect(saved.inquiry.service).toBe('standing-seam-metal-roofing');
-  } finally { await unlink(localFile); }
+  } finally {
+    await unlink(localFile);
+  }
 });
 
 test('delivery errors retain input and never show a success confirmation', async ({ page }) => {
-  await page.route('**/api/inquiries', route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,message:'We could not send your inquiry. Please try again or call (713) 909-4794.'})}));
-  await page.goto('/contact'); await fillInquiry(page);
-  await page.getByRole('button', { name:'Send inquiry', exact:true }).click();
+  await page.route('**/api/inquiries', (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: false,
+        message: 'We could not send your inquiry. Please try again or call (713) 909-4794.',
+      }),
+    }),
+  );
+  await page.goto('/contact');
+  await fillInquiry(page);
+  await page.getByRole('button', { name: 'Send inquiry', exact: true }).click();
   await expect(page.locator('.form-status')).toContainText('We could not send your inquiry.');
   await expect(page.getByLabel('Your name', { exact: true })).toHaveValue('Browser Test Homeowner');
-  await expect(page.getByRole('button',{name:'Send inquiry',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Send inquiry', exact: true })).toBeEnabled();
   await expect(page.locator('.form-status')).toBeFocused();
 });
 
 test('metadata, legacy redirects and custom 404 respond correctly', async ({ page, request }) => {
   await page.goto('/');
-  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href',/^http:\/\/127\.0\.0\.1:3100\/?$/);
-  for (const [oldPath, destination] of [['/home','/'],['/appointments','/contact'],['/quote','/contact'],['/services/p/basic-service-pee5z','/services/standing-seam-metal-roofing'],['/services/p/asphalt-shingles','/services/asphalt-shingle-roofing'],['/services/p/advanced-service-fray9','/services/roof-inspections-storm-damage'],['/services/p/advanced-service-1-cx64e','/services/roof-maintenance-repairs']]) {
-    const response = await request.get(oldPath, { maxRedirects:0 });
-    expect(response.status()).toBe(308); expect(response.headers().location).toBe(destination);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+    'href',
+    /^http:\/\/127\.0\.0\.1:3100\/?$/,
+  );
+  for (const [oldPath, destination] of [
+    ['/home', '/'],
+    ['/appointments', '/contact'],
+    ['/quote', '/contact'],
+    ['/services/p/basic-service-pee5z', '/services/standing-seam-metal-roofing'],
+    ['/services/p/asphalt-shingles', '/services/asphalt-shingle-roofing'],
+    ['/services/p/advanced-service-fray9', '/services/roof-inspections-storm-damage'],
+    ['/services/p/advanced-service-1-cx64e', '/services/roof-maintenance-repairs'],
+  ]) {
+    const response = await request.get(oldPath, { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers().location).toBe(destination);
   }
-  const missing = await page.goto('/does-not-exist'); expect(missing?.status()).toBe(404);
+  const missing = await page.goto('/does-not-exist');
+  expect(missing?.status()).toBe(404);
   await expect(page.locator('main h1')).toContainText('right roof');
   expect((await request.get('/sitemap.xml')).status()).toBe(200);
   expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');
 });
 
-test('core content and contact alternatives remain available without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled:false, viewport:{width:390,height:844} });
-  const page=await context.newPage(); await page.goto('http://127.0.0.1:3100/');
+test('core content and contact alternatives remain available without JavaScript', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  await page.goto('http://127.0.0.1:3100/');
   await expect(page.locator('main h1')).toContainText('BUILT TO');
   await page.goto('http://127.0.0.1:3100/contact');
   await expect(page.locator('.contact-phone')).toBeVisible();
   await expect(page.locator('.contact-email')).toBeVisible();
-  await expect(page.locator('.contact-phone')).toHaveAttribute('href','tel:+17139094794');
+  await expect(page.locator('.contact-phone')).toHaveAttribute('href', 'tel:+17139094794');
   await context.close();
 });
 
-
-test('desktop roof separation follows scroll until a manual control takes over', async ({page}) => {
-  await page.setViewportSize({width:1440,height:1000});
+test('desktop roof separation follows scroll until a manual control takes over', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
-  test.skip(!await page.evaluate(()=>CSS.supports('animation-timeline','view()')), 'Native scroll animation is unavailable; manual controls are covered separately.');
-  await page.locator('#materials').evaluate(el=>window.scrollTo({top:(el as HTMLElement).offsetTop,behavior:'instant'}));
-  const surfaceY=()=>page.locator('.layer-surface').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).m42);
+  test.skip(
+    !(await page.evaluate(() => CSS.supports('animation-timeline', 'view()'))),
+    'Native scroll animation is unavailable; manual controls are covered separately.',
+  );
+  await page
+    .locator('#materials')
+    .evaluate((el) => window.scrollTo({ top: (el as HTMLElement).offsetTop, behavior: 'instant' }));
+  const surfaceY = () =>
+    page
+      .locator('.layer-surface')
+      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
   await expect.poll(surfaceY).toBeLessThan(-40);
-  await page.getByRole('button',{name:'Roof deck',exact:true}).click();
-  await expect(page.locator('#materials')).toHaveAttribute('data-manual','true');
-  await page.getByRole('button',{name:'Bring it together',exact:true}).click();
+  await page.getByRole('button', { name: 'Roof deck', exact: true }).click();
+  await expect(page.locator('#materials')).toHaveAttribute('data-manual', 'true');
+  await page.getByRole('button', { name: 'Bring it together', exact: true }).click();
   await expect.poll(surfaceY).toBe(0);
-  await page.locator('#materials').evaluate(el=>window.scrollTo({top:(el as HTMLElement).offsetTop+200,behavior:'instant'}));
+  await page
+    .locator('#materials')
+    .evaluate((el) =>
+      window.scrollTo({ top: (el as HTMLElement).offsetTop + 200, behavior: 'instant' }),
+    );
   await expect.poll(surfaceY).toBe(0);
 });
