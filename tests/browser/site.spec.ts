@@ -46,19 +46,21 @@ test('every page is accessible, crawlable and free of horizontal overflow', asyn
   }
 });
 
-test('mobile menu navigates, closes after navigation and supports Escape', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  const menu = page.locator('.mobile-menu');
-  await menu.locator('summary').click();
-  await menu.getByRole('link', { name: 'Our services', exact: true }).click();
-  await expect(page).toHaveURL('/services');
-  await expect(menu).not.toHaveAttribute('open');
-  await menu.locator('summary').click();
-  await page.keyboard.press('Escape');
-  await expect(menu).not.toHaveAttribute('open');
-  await expect(menu.locator('summary')).toBeFocused();
-});
+for (const menuWidth of [390, 768]) {
+  test(`navigation disclosure works at ${menuWidth}px`, async ({ page }) => {
+    await page.setViewportSize({ width: menuWidth, height: 844 });
+    await page.goto('/');
+    const menu = page.locator('.mobile-menu');
+    await menu.locator('summary').click();
+    await menu.getByRole('link', { name: 'Our services', exact: true }).click();
+    await expect(page).toHaveURL('/services');
+    await expect(menu).not.toHaveAttribute('open');
+    await menu.locator('summary').click();
+    await page.keyboard.press('Escape');
+    await expect(menu).not.toHaveAttribute('open');
+    await expect(menu.locator('summary')).toBeFocused();
+  });
+}
 
 test('service index changes content and follows the matching service', async ({ page }) => {
   await page.goto('/services');
