@@ -1,0 +1,7 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f4f4f0; color: #202220; font-family: Arial, sans-serif; }
+main { padding: 8vw; }
+h1 { font-size: clamp(3rem, 8vw, 7rem); line-height: .95; max-width: 12ch; }
+a { color: inherit; }
+.skip-link { position: fixed; top: -100px; left: 16px; padding: 16px; background: white; z-index: 100; }
+.skip-link:focus { top: 16px; }

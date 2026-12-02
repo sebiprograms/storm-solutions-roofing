@@ -46,3 +46,8 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# browser verification output
+/test-results/
+/playwright-report/
+/artifacts/
