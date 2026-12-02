@@ -163,3 +163,19 @@ test('rate limiter bounds memory without evicting an active client limit', () =>
   assert.equal(limit('first', time).allowed, false);
   assert.equal(limit('second', time + 1_000).allowed, true);
 });
+
+
+test('Next development accepts equivalent loopback hosts but keeps production and configured origins strict', async () => {
+  const incoming = () => new Request('http://localhost:3000/api/inquiries', {
+    method: 'POST', headers: { origin: 'http://127.0.0.1:3000', 'content-type': 'application/json' }, body: JSON.stringify(valid),
+  });
+  assert.equal((await handler({ env: { NODE_ENV: 'development' } })(incoming())).status, 503);
+  assert.equal((await handler({ env: { NODE_ENV: 'production' } })(incoming())).status, 403);
+  assert.equal((await handler({ env: { NODE_ENV: 'development', SITE_URL: 'http://localhost:3000' } })(incoming())).status, 403);
+  const wrongPort = incoming();
+  wrongPort.headers.set('origin', 'http://127.0.0.1:4000');
+  assert.equal((await handler({ env: { NODE_ENV: 'development' } })(wrongPort)).status, 403);
+  const external = incoming();
+  external.headers.set('origin', 'https://attacker.example');
+  assert.equal((await handler({ env: { NODE_ENV: 'development' } })(external)).status, 403);
+});

@@ -92,13 +92,19 @@ async function readBoundedJson(request: Request) {
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
 }
 
-function originAllowed(request: Request, siteUrl?: string) {
+function originAllowed(request: Request, siteUrl?: string, development = false) {
   try {
     const origin = request.headers.get('origin');
     if (!origin || origin === 'null') return false;
     // An explicit public origin also works behind a reverse proxy with an internal request URL.
     const expected = siteUrl ? new URL(siteUrl).origin : new URL(request.url).origin;
-    return new URL(origin).origin === origin && origin === expected;
+    const incoming = new URL(origin);
+    if (incoming.origin !== origin) return false;
+    if (origin === expected) return true;
+    // Next dev normalizes the internal URL to localhost even on a 127.0.0.1 listener.
+    const internal = new URL(expected);
+    const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
+    return development && !siteUrl && loopback.has(internal.hostname) && loopback.has(incoming.hostname) && incoming.protocol === internal.protocol && incoming.port === internal.port;
   } catch {
     return false;
   }
@@ -131,7 +137,7 @@ type HandlerOptions = {
 
 export function createInquiryHandler({ env, fetchImpl = fetch, now = Date.now, rateLimiter = createRateLimiter(), makeId = randomUUID, captureLocal = captureLocally }: HandlerOptions) {
   return async (request: Request): Promise<Response> => {
-    if (!originAllowed(request, env.SITE_URL)) return reply(403, 'Please submit this form from the Storm Solutions website.');
+    if (!originAllowed(request, env.SITE_URL, env.NODE_ENV === 'development')) return reply(403, 'Please submit this form from the Storm Solutions website.');
     if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return reply(415, 'Send the inquiry as JSON.');
 
     // The hosting proxy must overwrite this header; never trust client-supplied forwarding headers at the perimeter.
