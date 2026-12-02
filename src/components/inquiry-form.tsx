@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { services } from '@/lib/services';
 import { site } from '@/lib/site';
 
@@ -20,7 +20,12 @@ function FieldError({ name, message }: { name: FieldName; message?: string }) {
   ) : null;
 }
 
+const subscribeToHydration = () => () => {};
+const clientHydration = () => true;
+const serverHydration = () => false;
+
 export function InquiryForm({ initialService }: { initialService?: string }) {
+  const hydrated = useSyncExternalStore(subscribeToHydration, clientHydration, serverHydration);
   const selectedService = services.some((service) => service.slug === initialService)
     ? initialService
     : 'unsure';
@@ -139,6 +144,7 @@ export function InquiryForm({ initialService }: { initialService?: string }) {
         </div>
       ) : (
         <form
+          hidden={!hydrated}
           ref={formRef}
           action="/api/inquiries"
           method="post"

@@ -189,6 +189,7 @@ test('core content and contact alternatives remain available without JavaScript'
   await page.goto('http://127.0.0.1:3100/contact');
   await expect(page.locator('.contact-phone')).toBeVisible();
   await expect(page.locator('.contact-email')).toBeVisible();
+  await expect(page.locator('form')).toBeHidden();
   await expect(page.locator('.contact-phone')).toHaveAttribute('href', 'tel:+17139094794');
   await context.close();
 });
