@@ -222,3 +222,13 @@ test('desktop roof separation follows scroll until a manual control takes over',
     );
   await expect.poll(surfaceY).toBe(0);
 });
+
+test('keyboard visitors can reveal the skip link and reach main content', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to content', exact: true });
+  await expect(skip).toBeFocused();
+  expect(await skip.evaluate((el) => getComputedStyle(el).clipPath)).toBe('none');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#main$/);
+});

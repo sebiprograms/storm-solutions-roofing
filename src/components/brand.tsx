@@ -8,7 +8,7 @@ export function Brand() {
         <i />
       </span>
       <span>
-        STORM SOLUTIONS<small>ROOFING & CONSTRUCTION</small>
+        STORM SOLUTIONS <small>ROOFING & CONSTRUCTION</small>
       </span>
     </Link>
   );

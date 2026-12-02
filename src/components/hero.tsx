@@ -22,8 +22,7 @@ export function Hero() {
       </div>
       <div className="hero-title-wrap">
         <h1 id="hero-heading">
-          <span>BUILT TO</span>
-          <span>WEATHER</span>
+          <span>BUILT TO</span> <span>WEATHER</span>{' '}
           <span>
             ANYTHING<span className="hero-period">.</span>
           </span>

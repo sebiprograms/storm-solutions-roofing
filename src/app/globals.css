@@ -89,14 +89,23 @@ textarea:focus-visible {
 }
 .skip-link {
   position: fixed;
-  top: -100px;
+  top: 16px;
   left: 16px;
-  padding: 16px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   background: white;
   z-index: 100;
 }
 .skip-link:focus {
-  top: 16px;
+  width: auto;
+  height: auto;
+  padding: 16px;
+  overflow: visible;
+  clip-path: none;
 }
 .section {
   padding: 110px var(--gutter);
