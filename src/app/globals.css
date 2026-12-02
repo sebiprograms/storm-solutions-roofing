@@ -2246,3 +2246,10 @@ button[aria-pressed='true'] .layer-swatch {
     font-size: 1.125rem;
   }
 }
+
+/* Keep the mobile opening static for immediate rendering. */
+@media (max-width: 760px) {
+  .hero-photo {
+    animation: none;
+  }
+}

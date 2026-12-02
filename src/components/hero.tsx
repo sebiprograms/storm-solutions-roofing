@@ -9,7 +9,8 @@ export function Hero() {
         alt="Editorial illustration of a graphite standing seam roof beneath a clearing sky"
         fill
         sizes="100vw"
-        preload
+        loading="eager"
+        fetchPriority="high"
       />
       <div className="hero-shade" />
       <div className="hero-top">

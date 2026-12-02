@@ -64,7 +64,12 @@ for (const menuWidth of [390, 768]) {
 
 test('service index changes content and follows the matching service', async ({ page }) => {
   await page.goto('/services');
+  await expect(page.locator('.service-images img')).toHaveCount(1);
   await page.getByRole('button', { name: 'Asphalt shingles', exact: true }).click();
+  await expect(page.locator('.service-images img.is-visible')).toHaveAttribute(
+    'alt',
+    /asphalt shingles/,
+  );
   await expect(page.getByRole('button', { name: 'Asphalt shingles', exact: true })).toHaveAttribute(
     'aria-expanded',
     'true',

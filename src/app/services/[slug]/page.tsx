@@ -51,6 +51,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
       </section>
       <figure className="service-detail-image">
         <Image
+          loading="eager"
           src={service.image}
           alt={service.imageAlt}
           width={1920}
