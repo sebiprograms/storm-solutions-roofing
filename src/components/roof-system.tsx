@@ -82,13 +82,13 @@ export function RoofSystem() {
       <div className="material-strip">
         <figure>
           <Image
-            src="/images/metal-roof.webp"
-            alt="Standing seam metal roof, generated editorial image"
+            src="/images/residential-aerial.webp"
+            alt="Residential shingle roof, generated editorial image"
             width={1536}
             height={1024}
             sizes="(max-width: 760px) 55vw, 54vw"
           />
-          <figcaption>Standing seam metal</figcaption>
+          <figcaption>Residential shingle roofing</figcaption>
         </figure>
         <figure>
           <Image

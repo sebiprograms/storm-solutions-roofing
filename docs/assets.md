@@ -6,10 +6,10 @@ The generated originals remain outside the repository. Only optimized, locally s
 
 | Production asset                        | Purpose                                                                          |
 | --------------------------------------- | -------------------------------------------------------------------------------- |
-| `public/images/metal-roof.webp`         | Standing seam roofing and material context                                       |
+| `public/images/metal-roof.webp`         | Original cinematic hero and standing seam service imagery                        |
 | `public/images/shingle-roof.webp`       | Detailed asphalt-shingle material and service imagery                            |
 | `public/images/metal-detail.webp`       | Macro material view in the interactive service index                             |
-| `public/images/residential-aerial.webp` | Residential roof and suburban property context; 1536 × 1024, 332,064 bytes       |
+| `public/images/residential-aerial.webp` | Residential material composition; 1536 × 1024, 332,064 bytes                     |
 | `public/images/roofing-craft.webp`      | Shingle installation detail; 1536 × 1024, 383,636 bytes                          |
 | `public/images/storm-roof.webp`         | Wet roof and clearing weather for inspection context; 1536 × 1024, 267,508 bytes |
 | `public/images/social.jpg`              | 1200 × 630 social sharing composition                                            |

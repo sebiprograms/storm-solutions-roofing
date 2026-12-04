@@ -5,8 +5,8 @@ export function Hero() {
     <section className="hero" aria-labelledby="hero-heading">
       <Image
         className="hero-photo"
-        src="/images/residential-aerial.webp"
-        alt="Editorial aerial view of a residential home with a charcoal shingle roof"
+        src="/images/metal-roof.webp"
+        alt="Editorial photograph of a graphite standing seam roof beneath a clearing sky"
         fill
         sizes="100vw"
         loading="eager"
