@@ -85,3 +85,56 @@ Captured from the actual production render, then stored as compact WebP document
 Production delivery credentials, a durable business inbox/notification receiver, a shared perimeter limiter where multiple instances are used, final business branding approval, actual service-area confirmation and operational privacy details are still required. See [launch and migration](launch.md) and [lead delivery](lead-delivery.md). Authentic company project imagery needs documented permission before it can replace the clearly labelled editorial studies.
 
 The existing live site and DNS remain unchanged. Search indexing is off by default. The code never claims an appointment is booked or an inquiry delivered when the integration is unavailable.
+
+## Second creative refinement — 4 December 2026
+
+This pass retains the App Router architecture, local fonts, service accordion, explorable roof assembly, native scroll choreography, navigation and inquiry pipeline. It replaces the repeated architectural slogans with direct roofing information and brings the homepage to seven purposeful sections: hero, introduction, services, combined materials/assembly, storm assessments, process and contact.
+
+The original site and both design references were inspected again in Chromium. [Santalarch](https://santalarch.com/) informed alignment, negative space and contrast in scale; [Motive](https://motiveone.com/) informed photographic emphasis and accessible commercial actions. Neither reference's text, project imagery or layout was copied. The refined site keeps its condensed display typography, violet accent, material compositions and motion while reducing their dominance.
+
+### Measured visual changes
+
+Measurements use rendered `main.innerText` at 1440 × 1000, with default accordion/FAQ states. They count visible headings, controls and supporting text rather than hidden FAQ answers or metadata; counts vary slightly across mobile line breaks. Footer copy is excluded from these word counts.
+
+| Page                      | Before words | After words | Reduction |
+| ------------------------- | -----------: | ----------: | --------: |
+| Home                      |          484 |         265 |       45% |
+| About                     |          177 |         118 |       33% |
+| Contact                   |          174 |         119 |       32% |
+| Services overview         |          159 |          75 |       53% |
+| Standing seam metal       |          232 |         139 |       40% |
+| Asphalt shingles          |          228 |         140 |       39% |
+| Inspections/storm damage  |          244 |         153 |       37% |
+| Maintenance/repairs       |          226 |         140 |       38% |
+| Combined commercial pages |        1,924 |       1,149 |       40% |
+
+Technical material guidance, FAQs, consent, privacy disclosures and SEO metadata remain. Privacy body text is unchanged; its decorative opening headings were replaced with direct titles.
+
+At 1440px, the hero headline changed from 204px to 119px. At 1920px it is capped at 144px; at 390px it is 68px. The homepage changed from approximately 7,921px to 5,291px tall at 1440 × 1000, with the footer reduced from 631px to 295px. Mobile remains independently composed, with the primary CTA inside the initial viewport.
+
+Three new generated editorial images add residential, craft and weather contexts. The previous metal roof photograph appears once in the homepage materials composition. Each service selection now shows a distinct appropriate image, loading new photos only after selection and retaining the previous image until its replacement loads. A shared footer disclosure identifies the photographs as AI-generated editorial imagery rather than company projects; alt text and `docs/assets.md` retain provenance. No new company credentials, service boundaries, testimonials or completed-work claims were added.
+
+### Visual review
+
+Before screenshots and both refinement passes cover all nine content routes at 1440px, 1920px, 768px and 390px. The first pass recomposed the homepage, paired the material photographs with the assembly, simplified interior pages and replaced the oversized footer. The second pass tightened the contact heading, removed residual hero annotations, corrected mobile text spacing, added breathing room in About copy, stacked its photograph at tablet width and prevented compact CTA buttons from wrapping.
+
+Browser captures and temporary audit data remain outside Git at `/tmp/storm-refinement/`: `before/`, `pass-one/`, `pass-two/` and `final/`. The final directory contains 36 full-page production-build captures plus four hero viewport captures and rendered measurements. These are local review artifacts and are not production assets or published company work.
+
+### Engineering verification
+
+`npm run check` passes TypeScript, ESLint and all 16 inquiry handler tests. `npm run build` passes. All 18 Chromium end-to-end tests pass, including:
+
+- All nine routes at 1440px, 1920px, 768px and 390px without horizontal overflow; additional homepage widths of 375px, 430px and 1024px.
+- No axe WCAG 2 A/AA or 2.1 AA violations across the nine content pages at 390px.
+- Primary hero CTA entirely inside the initial viewport at every tested homepage width.
+- All four distinct service images, deferred requests, loaded-image reuse and retaining the shingle photograph during a deliberately delayed storm-image request.
+- Desktop scroll separation and manual takeover of the roof layers, plus reduced-motion and keyboard controls.
+- Mobile/tablet navigation, skip link, service links and FAQs.
+- Service preselection, native form validation, real local capture with a truthful unsent confirmation, retryable delivery errors with preserved input, consent and direct contact with JavaScript disabled.
+- Canonical metadata, seven legacy redirects, sitemap, preview robots and custom 404.
+
+A final stylesheet cleanup removed 632 lines of unused rules and overridden declarations. All 40 before/after computed-style and layout snapshots are identical, including normal-motion open/closed roof states. TypeScript, ESLint, inquiry tests, formatting and the production build were checked again after cleanup. The About photograph loads eagerly and uses a full-width image size at tablet widths; the 1200 × 630 social preview now matches the refined hero.
+
+The final production server was inspected across all nine routes at all four requested viewport widths: 36 successful responses, one H1 per route, no horizontal overflow, no broken images and no browser console or JavaScript errors. Final screenshots were visually reviewed for hero scale, photography and contact layout. Local preview servers were stopped after verification.
+
+Synthetic local lead captures are removed by the test. No inquiry was sent to the business. The live website, DNS, production delivery configuration and indexing state were not changed. Production activation remains subject to the existing launch checklist. These checks cover Chromium and automated accessibility; they do not establish physical-device, assistive-technology or cross-browser conformance.
