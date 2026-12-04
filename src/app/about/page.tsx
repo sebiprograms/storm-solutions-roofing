@@ -22,11 +22,12 @@ export default function AboutPage() {
       <section className="about-layout section" aria-labelledby="about-approach">
         <figure className="about-image">
           <Image
+            loading="eager"
             src="/images/roofing-craft.webp"
             alt="Generated editorial photograph of careful asphalt shingle installation"
             width={1536}
             height={1024}
-            sizes="(max-width: 760px) 100vw, 48vw"
+            sizes="(max-width: 1000px) 100vw, 48vw"
           />
         </figure>
         <div className="about-copy">
