@@ -12,26 +12,14 @@ export default function PrivacyPage() {
   return (
     <main id="main">
       <section className="page-heading section">
-        <p className="eyebrow">STORM SOLUTIONS / PRIVACY</p>
-        <h1 className="display">
-          Your information.
-          <br />
-          Handled with care.
-        </h1>
+        <h1 className="display">Privacy information.</h1>
         <p className="page-lead">
           This page explains how information is handled when you use this website or ask us about
           your roof.
         </p>
       </section>
       <section className="article-section split-section section privacy-content">
-        <div>
-          <p className="eyebrow">WEBSITE & INQUIRIES</p>
-          <h2>
-            What you
-            <br />
-            should know.
-          </h2>
-        </div>
+        <h2>Website & inquiries.</h2>
         <div className="detail-list">
           <article>
             <h3>Information you choose to share</h3>

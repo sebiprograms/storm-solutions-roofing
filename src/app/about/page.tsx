@@ -3,95 +3,70 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Our approach',
+  title: 'About Storm Solutions',
   description:
-    'Meet the thinking behind Storm Solutions Roofing & Construction: practical roofing choices, attention to the whole system and clear next steps for your property.',
+    'Storm Solutions Roofing & Construction provides metal roofing, asphalt shingles, roof inspections and repairs, with a practical approach to your property.',
   alternates: { canonical: '/about' },
 };
 
 export default function AboutPage() {
   return (
     <main id="main">
-      <section className="page-heading section">
-        <p className="eyebrow">STORM SOLUTIONS / OUR APPROACH</p>
-        <h1 className="display">
-          Above your home.
-          <br />
-          For everything
-          <br />
-          within.
-        </h1>
+      <section className="page-heading section about-heading">
+        <h1 className="display">About Storm Solutions.</h1>
         <p className="page-lead">
-          The everyday life beneath a roof is what makes the work above it matter.
+          Roofing, inspections and repairs. We help homeowners assess their roof and choose the
+          right work for their property.
         </p>
       </section>
-      <section className="split-section section article-section">
-        <div>
-          <p className="eyebrow">ROOFING WITH PERSPECTIVE</p>
-          <h2>
-            See the roof.
-            <br />
-            Consider
-            <br />
-            the whole.
-          </h2>
-        </div>
-        <div>
+      <section className="about-layout section" aria-labelledby="about-approach">
+        <figure className="about-image">
+          <Image
+            src="/images/roofing-craft.webp"
+            alt="Generated editorial photograph of careful asphalt shingle installation"
+            width={1536}
+            height={1024}
+            sizes="(max-width: 760px) 100vw, 48vw"
+          />
+        </figure>
+        <div className="about-copy">
+          <h2 id="about-approach">A practical approach.</h2>
           <p className="page-lead">
             Storm Solutions Roofing & Construction works with standing seam metal, asphalt shingles,
-            inspections, maintenance and repairs.
+            storm damage, maintenance and repairs.
           </p>
           <div className="detail-list">
             <article>
-              <h3>A material is only the beginning.</h3>
+              <h3>Assess the condition.</h3>
               <p>
-                A roof brings together surfaces, barriers, flashing, edges and structure.
-                Understanding how those parts meet is as important as choosing the visible finish.
+                We start with the existing roof and what you’ve noticed. The findings guide a repair
+                or replacement discussion.
               </p>
             </article>
             <article>
-              <h3>The right work starts with the right questions.</h3>
+              <h3>Make the work clear.</h3>
               <p>
-                What has changed? Where does water appear? What condition is the roof in? Whether
-                you are planning ahead or responding to damage, those questions help shape a useful
-                conversation.
+                Discuss suitable materials, scope, cost and timing before agreeing on work. Clear
+                communication helps you make an informed decision.
               </p>
             </article>
             <article>
-              <h3>A practical path for your property.</h3>
+              <h3>Consider the whole roof.</h3>
               <p>
-                A small repair and a full replacement are different decisions. We invite you to
-                discuss your roof, understand the available options and confirm the scope before
-                agreeing on work.
+                Workmanship includes what sits beneath the finish: deck condition, underlayment,
+                flashing and ventilation all deserve attention.
               </p>
             </article>
           </div>
           <Link className="text-link" href="/services">
-            Explore our roofing services
+            View roofing services
           </Link>
         </div>
       </section>
-      <figure className="service-detail-image about-image">
-        <Image
-          src="/images/metal-roof.webp"
-          alt="Editorial illustration of standing seam roof panels catching the light after rain"
-          width={1920}
-          height={1280}
-          sizes="100vw"
-        />
-        <figcaption className="image-caption">
-          ARCHITECTURAL ROOFING STUDY · EDITORIAL ILLUSTRATION
-        </figcaption>
-      </figure>
-      <section className="page-cta section">
-        <p className="eyebrow">A CLEAR PLACE TO BEGIN</p>
-        <h2>
-          Your roof has
-          <br />
-          our attention.
-        </h2>
+      <section className="page-cta section compact-cta">
+        <h2>Tell us what your roof needs.</h2>
         <Link className="button button-violet" href="/contact">
-          Tell us about your roof <span aria-hidden="true">+</span>
+          Request an inspection <span aria-hidden="true">+</span>
         </Link>
       </section>
     </main>

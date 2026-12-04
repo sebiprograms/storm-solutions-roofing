@@ -3,35 +3,34 @@ export const services = [
     slug: 'standing-seam-metal-roofing',
     name: 'Standing seam metal',
     shortName: 'Metal roofing',
-    eyebrow: 'CLEAN LINES. CONSIDERED PROTECTION.',
     image: '/images/metal-roof.webp',
     imageAlt: 'Generated editorial photograph of a dark standing seam metal roof',
     description:
-      'A crisp architectural profile. Concealed fasteners. A roofing system chosen as carefully for its function as its finish.',
+      'Standing seam panels with concealed fasteners. Assess the profile, gauge and installation requirements for your home.',
     intro:
-      'Metal roofing begins with the details: panel profile, gauge, fastening, flashing and the shape of your roof. We help you understand the choices before deciding on a system.',
+      'Panel profile, gauge, flashing and roof shape determine a suitable metal roofing system.',
     details: [
       {
-        title: 'A system, not just a surface',
-        text: 'Raised seams connect the panels while concealed fasteners keep the main roof surface clean. The right installation must account for movement, drainage and roof geometry.',
+        title: 'Panel installation',
+        text: 'Raised seams join the panels; concealed fasteners secure them. Installation must accommodate movement, drainage and roof geometry.',
       },
       {
-        title: 'A considered specification',
-        text: 'Storm Solutions recommends considering 24-gauge panels to help reduce the risk of dents and punctures. Gauge alone does not determine performance; coating, profile, installation and site conditions matter too.',
+        title: 'Material specification',
+        text: 'Storm Solutions recommends considering 24-gauge panels to help limit dents and punctures. Coating, profile, installation and site conditions also affect performance.',
       },
       {
-        title: 'Start with your property',
-        text: 'Roof pitch, existing structure, ventilation and transitions all inform a metal roof assessment. An inspection is the place to establish what is suitable for your home.',
+        title: 'Property assessment',
+        text: 'Roof pitch, structure, ventilation and transitions inform the specification. An inspection establishes what is suitable for your home.',
       },
     ],
     faq: [
       {
         q: 'Is a metal roof right for every home?',
-        a: 'Not necessarily. Roof shape, pitch, structure, local conditions and budget all matter. An assessment can help establish whether a standing seam system is a suitable choice.',
+        a: 'No. Roof shape, pitch, structure, local conditions and budget all matter. An assessment helps establish whether standing seam metal is suitable.',
       },
       {
         q: 'Why discuss 24-gauge metal?',
-        a: 'It is the company’s recommended starting point for limiting dents and punctures. Final material choices should follow the requirements of your property and the selected roofing system.',
+        a: 'It is the company’s recommended starting point for limiting dents and punctures. Final choices depend on your property and the selected roofing system.',
       },
     ],
   },
@@ -39,35 +38,34 @@ export const services = [
     slug: 'asphalt-shingle-roofing',
     name: 'Asphalt shingles',
     shortName: 'Shingle roofing',
-    eyebrow: 'FAMILIAR MATERIAL. THOUGHTFUL EXECUTION.',
     image: '/images/shingle-roof.webp',
     imageAlt: 'Generated editorial photograph of graphite architectural asphalt shingles',
     description:
-      'Versatile in style and practical for many homes. A familiar roofing material, installed with attention to the details that matter.',
+      'Asphalt shingle roofing and replacement, with profiles and colors to suit your home.',
     intro:
-      'Shingles offer a wide choice of profiles and finishes. The lasting value comes from choosing an appropriate product and treating the whole roof as one connected system.',
+      'Choose shingles for your home and budget, with equal attention to the layers beneath them.',
     details: [
       {
-        title: 'Find the right fit',
-        text: 'Consider the profile, color and specifications alongside your home’s architecture and budget. Product ratings vary, so we discuss the actual material rather than make blanket promises.',
+        title: 'Product selection',
+        text: 'Compare profile, color and specifications with your home’s architecture and budget. Product ratings vary; discuss the specific material before deciding.',
       },
       {
-        title: 'Look beneath the shingles',
-        text: 'Deck condition, underlayment, ventilation, flashing and edges deserve as much attention as the visible finish. An assessment helps identify what the roof needs.',
+        title: 'Roof preparation',
+        text: 'Deck condition, underlayment, ventilation, flashing and edges affect the finished roof. An assessment identifies what needs attention.',
       },
       {
         title: 'Repair or replace?',
-        text: 'An isolated issue may call for a targeted repair. Widespread wear can point toward replacement. Start by understanding the condition of the roof before choosing a direction.',
+        text: 'An isolated issue may suit a targeted repair. Widespread wear can point toward replacement. Establish the roof’s condition first.',
       },
     ],
     faq: [
       {
         q: 'Can a damaged section be repaired?',
-        a: 'Sometimes. The condition, age and availability of matching shingles influence the options. An inspection helps determine whether a local repair is appropriate.',
+        a: 'Sometimes. Condition, age and the availability of matching shingles affect the options. An inspection helps determine whether a local repair is appropriate.',
       },
       {
         q: 'Can I choose the color and profile?',
-        a: 'Shingles are available in different styles and colors. We can discuss suitable choices after understanding your roof and project requirements.',
+        a: 'Shingles come in different styles and colors. Discuss suitable choices after establishing your roof and project requirements.',
       },
     ],
   },
@@ -75,35 +73,34 @@ export const services = [
     slug: 'roof-inspections-storm-damage',
     name: 'Inspections & storm damage',
     shortName: 'Roof inspections',
-    eyebrow: 'CLARITY AFTER THE WEATHER.',
     image: '/images/storm-roof.webp',
     imageAlt: 'Generated editorial photograph of a suburban roof beneath storm clouds',
     description:
-      'A closer look when something feels wrong. Understand the condition of your roof and make your next decision with clearer information.',
+      'Roof assessments after storms, leaks or signs of wear. Understand the condition and your repair options.',
     intro:
-      'A storm, a leak or an aging roof can raise a lot of questions. An inspection starts with the condition of your property, so you can understand the issues and discuss sensible next steps.',
+      'An inspection identifies visible roofing issues and informs the next steps for your property.',
     details: [
       {
-        title: 'Know when to ask',
-        text: 'Missing shingles, loose metal, staining inside the home, debris impact or a new leak are reasons to request a roof assessment. Some damage is difficult to identify from the ground.',
+        title: 'Signs to look for',
+        text: 'Missing shingles, loose metal, interior staining, debris impact or a new leak warrant an assessment. Some damage is difficult to spot from the ground.',
       },
       {
-        title: 'Let someone take a closer look',
-        text: 'Tell us what you have noticed and when it began. We can discuss an assessment of visible roofing conditions and the areas that need further attention.',
+        title: 'What to share',
+        text: 'Tell us what changed and when it began. Safe ground-level photos and details of interior leaks can help guide the assessment.',
       },
       {
-        title: 'Understand your options',
-        text: 'Talk through the findings and possible repair or replacement options before deciding what to do. Any scheduling, scope and pricing should be confirmed directly.',
+        title: 'After the assessment',
+        text: 'Review the findings and repair or replacement options. Confirm scope, pricing and scheduling directly with the team.',
       },
     ],
     faq: [
       {
         q: 'Should I climb onto my roof after a storm?',
-        a: 'Stay on the ground. You can note visible changes or interior leaks and share photos taken safely. Leave closer access and assessment to a roofing professional.',
+        a: 'Stay on the ground. Note visible changes or interior leaks and take photos only from a safe location. Leave roof access to a professional.',
       },
       {
         q: 'Does an inquiry book an inspection?',
-        a: 'No. Your inquiry starts a conversation. The team must confirm availability, the property location and any appointment details with you.',
+        a: 'No. The team must confirm availability, the property location and appointment details with you.',
       },
     ],
   },
@@ -111,35 +108,33 @@ export const services = [
     slug: 'roof-maintenance-repairs',
     name: 'Maintenance & repairs',
     shortName: 'Roof repairs',
-    eyebrow: 'SMALL DETAILS. REAL DIFFERENCE.',
     image: '/images/roofing-craft.webp',
     imageAlt: 'Generated editorial photograph of careful asphalt shingle installation',
     description:
-      'Targeted repairs and scheduled tune-ups. Give the small things attention before they become bigger decisions.',
-    intro:
-      'A loose shingle, a worn transition or a persistent leak deserves a closer look. Maintenance begins with understanding what is happening, then matching the work to the issue.',
+      'Targeted roof repairs and scheduled tune-ups for damaged shingles, leaks and general wear.',
+    intro: 'Assess the source of the problem, then match the repair to the roof’s condition.',
     details: [
       {
-        title: 'Target the source',
-        text: 'Water can travel before it appears inside. A repair assessment considers the visible issue and surrounding details rather than assuming the first sign tells the whole story.',
+        title: 'Leak assessment',
+        text: 'Water can travel before appearing inside. Consider surrounding roof details as well as the visible leak to identify the source.',
       },
       {
-        title: 'Keep an eye on the details',
-        text: 'Shingle repairs and scheduled tune-ups are part of our services. Tell us about recent changes, previous work and anything you have noticed inside or outside.',
+        title: 'Repairs and tune-ups',
+        text: 'Ask about shingle repairs and maintenance. Share recent changes, previous work and signs of wear inside or outside.',
       },
       {
-        title: 'Choose a proportionate response',
-        text: 'A repair should fit the roof’s condition. If wider wear or material limitations affect the options, discuss those before agreeing on work.',
+        title: 'Scope of work',
+        text: 'Wider wear or material limitations may affect repair options. Discuss those findings before agreeing on work.',
       },
     ],
     faq: [
       {
         q: 'What kinds of repairs can I ask about?',
-        a: 'Start with the issue you have noticed: damaged or missing shingles, a leak, a loose detail or general wear. The team can discuss whether it is within scope after assessment.',
+        a: 'Damaged or missing shingles, leaks, loose details and general wear. The team can confirm whether the work is within scope after assessment.',
       },
       {
         q: 'How often should my roof be checked?',
-        a: 'The right interval depends on age, material, surroundings and recent weather. Ask about an appropriate maintenance schedule for your property.',
+        a: 'The interval depends on age, material, surroundings and recent weather. Ask about a maintenance schedule suited to your property.',
       },
     ],
   },

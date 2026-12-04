@@ -13,50 +13,18 @@ export default function ServicesPage() {
   return (
     <main id="main">
       <section className="page-heading section">
-        <p className="eyebrow">STORM SOLUTIONS / OUR SERVICES</p>
-        <h1 className="display">
-          Every roof.
-          <br />A considered approach.
-        </h1>
-        <p className="page-lead">
-          A new roof, a stubborn leak, or a closer look after a storm. Start with what your property
-          needs.
-        </p>
+        <h1 className="display">Roofing services.</h1>
+        <p className="page-lead">Metal roofing, asphalt shingles, inspections and repairs.</p>
       </section>
       <section className="service-overview section" aria-label="Explore our services">
-        <ServiceIndex />
+        <ServiceIndex eager />
       </section>
-      <section className="split-section section">
+      <section className="page-cta section compact-cta">
         <div>
-          <p className="eyebrow">THE RIGHT PLACE TO START</p>
-          <h2>
-            Know your roof.
-            <br />
-            Know your options.
-          </h2>
+          <h2>Not sure what you need?</h2>
+          <p>An assessment helps establish whether repair or replacement is appropriate.</p>
         </div>
-        <div className="page-lead">
-          <p>
-            Not every problem calls for a replacement. And not every roofing material is right for
-            every property.
-          </p>
-          <p>
-            Tell us what you have noticed, what you are planning and what matters to you. We can
-            discuss an assessment and the next step.
-          </p>
-          <Link className="text-link" href="/contact?service=unsure">
-            Help me understand my options
-          </Link>
-        </div>
-      </section>
-      <section className="page-cta section">
-        <p className="eyebrow">LET’S START WITH A CONVERSATION</p>
-        <h2>
-          Your next move
-          <br />
-          starts here.
-        </h2>
-        <Link className="button button-violet" href="/contact">
+        <Link className="button button-violet" href="/contact?service=unsure">
           Request an inspection <span aria-hidden="true">+</span>
         </Link>
       </section>

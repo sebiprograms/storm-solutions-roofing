@@ -1,20 +1,21 @@
 'use client';
 import { useState } from 'react';
+import Image from 'next/image';
 const layers = [
   {
     name: 'Roof surface',
     title: 'The first line of protection.',
-    text: 'Metal panels or asphalt shingles form the exposed surface. Material, pitch and carefully resolved seams help move water down and away.',
+    text: 'Metal panels or asphalt shingles shed water. Material, pitch and properly installed seams all matter.',
   },
   {
     name: 'Weather barrier',
     title: 'Protection beneath the finish.',
-    text: 'Underlayment adds a water-shedding layer beneath the roof covering. Flashing and transitions work with it to address vulnerable junctions.',
+    text: 'Underlayment sheds water beneath the roof covering. Flashing protects joints, edges and transitions.',
   },
   {
     name: 'Roof deck',
-    title: 'A sound starting point.',
-    text: 'The deck supports the roofing assembly. Its condition matters before new materials are installed. Ventilation and the structure below also need consideration.',
+    title: 'Support for the roofing system.',
+    text: 'The deck supports the roof covering. Its condition, ventilation and the structure below need assessment before new materials are installed.',
   },
 ];
 export function RoofSystem() {
@@ -29,22 +30,43 @@ export function RoofSystem() {
       aria-labelledby="roof-system-title"
     >
       <div className="system-top">
-        <p className="eyebrow">MORE THAN WHAT MEETS THE EYE</p>
+        <h2 id="roof-system-title">
+          Materials &<br />
+          workmanship.
+        </h2>
         <p>
-          A stronger roof starts
-          <br />
-          with the whole system.
+          Choose the finish. <br />
+          Understand what’s underneath.
         </p>
+      </div>
+      <div className="material-strip">
+        <figure>
+          <Image
+            src="/images/metal-roof.webp"
+            alt="Standing seam metal roof, generated editorial image"
+            width={1536}
+            height={1024}
+            sizes="(max-width: 760px) 55vw, 54vw"
+          />
+          <figcaption>Standing seam metal</figcaption>
+        </figure>
+        <figure>
+          <Image
+            src="/images/shingle-roof.webp"
+            alt="Architectural asphalt shingles, generated editorial image"
+            width={1536}
+            height={1024}
+            sizes="(max-width: 760px) 40vw, 34vw"
+          />
+          <figcaption>Architectural shingles</figcaption>
+        </figure>
       </div>
       <div className="system-layout">
         <div className="system-title">
-          <h2 id="roof-system-title">
-            EVERY
-            <br />
-            LAYER.
-            <br />
-            <span>ONE PURPOSE.</span>
-          </h2>
+          <h3>
+            Explore the <br />
+            roof system.
+          </h3>
           <button
             className="button button-violet system-open"
             onClick={() => {
@@ -147,9 +169,7 @@ export function RoofSystem() {
         <div className="layer-description" aria-live="polite" aria-atomic="true">
           <h3>{layers[active].title}</h3>
           <p>{layers[active].text}</p>
-          <small>
-            Illustrative assembly. The exact system depends on your roof and the selected materials.
-          </small>
+          <small>Illustrative assembly. Specifications depend on your roof and materials.</small>
         </div>
       </div>
     </section>

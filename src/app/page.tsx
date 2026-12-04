@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Hero } from '@/components/hero';
 import { HomeStory } from '@/components/home-story';
 export default function Home() {
@@ -5,24 +6,19 @@ export default function Home() {
     <main id="main">
       <Hero />
       <section className="intro section" id="approach">
-        <p className="eyebrow">ABOVE YOUR HOME. BEYOND THE ORDINARY.</p>
         <h2>
-          Protection
+          Roofing for
           <br />
-          begins <span className="serif-word">above.</span>
+          your home.
         </h2>
         <div className="intro-copy">
-          <span className="cross" aria-hidden="true">
-            +
-          </span>
           <p>
-            A roof is more than a finishing touch. It’s the first line of protection for everything
-            beneath it.
+            Storm Solutions handles metal and shingle roofing, inspections and repairs. We assess
+            your roof, explain the options and help you plan the right work.
           </p>
-          <p>
-            From a small repair to a full replacement, Storm Solutions brings a clear, considered
-            approach to your roof.
-          </p>
+          <Link href="/about" className="text-link">
+            About Storm Solutions <span aria-hidden="true">↗</span>
+          </Link>
         </div>
       </section>
       <HomeStory />

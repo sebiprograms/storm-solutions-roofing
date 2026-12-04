@@ -5,22 +5,14 @@ export function Hero() {
     <section className="hero" aria-labelledby="hero-heading">
       <Image
         className="hero-photo"
-        src="/images/metal-roof.webp"
-        alt="Editorial illustration of a graphite standing seam roof beneath a clearing sky"
+        src="/images/residential-aerial.webp"
+        alt="Editorial aerial view of a residential home with a charcoal shingle roof"
         fill
         sizes="100vw"
         loading="eager"
         fetchPriority="high"
       />
       <div className="hero-shade" />
-      <div className="hero-top">
-        <span className="eyebrow">ROOFING. REPAIRS. RESILIENCE.</span>
-        <span className="hero-note">
-          BUILT WITH PURPOSE.
-          <br />
-          READY FOR WHAT’S NEXT.
-        </span>
-      </div>
       <div className="hero-title-wrap">
         <h1 id="hero-heading">
           <span>BUILT TO</span> <span>WEATHER</span>{' '}
@@ -28,22 +20,16 @@ export function Hero() {
             ANYTHING<span className="hero-period">.</span>
           </span>
         </h1>
+        <p>Expert roofing, repairs and storm damage assessments.</p>
+        <div className="hero-actions">
+          <Link className="button button-light" href="/contact">
+            Request an inspection <span aria-hidden="true">+</span>
+          </Link>
+          <Link className="hero-explore" href="#services">
+            Our services <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
       </div>
-      <div className="hero-bottom">
-        <p>
-          Life happens under your roof.
-          <br />
-          We help you take care of it.
-        </p>
-        <Link className="button button-light" href="/contact">
-          Request an inspection <span aria-hidden="true">+</span>
-        </Link>
-        <Link className="hero-explore" href="#services">
-          Explore our services
-          <span className="scroll-line" aria-hidden="true" />
-        </Link>
-      </div>
-      <span className="image-caption hero-caption">ARCHITECTURAL STUDY · EDITORIAL IMAGE</span>
     </section>
   );
 }
