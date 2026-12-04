@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 const layers = [
   {
@@ -18,13 +18,53 @@ const layers = [
     text: 'The deck supports the roof covering. Its condition, ventilation and the structure below need assessment before new materials are installed.',
   },
 ];
+
+function isAssemblyOpen(surface: SVGGElement | null) {
+  if (!surface) return false;
+  const transform = getComputedStyle(surface).transform;
+  return transform !== 'none' && new DOMMatrixReadOnly(transform).m42 < -1;
+}
+
 export function RoofSystem() {
   const [open, setOpen] = useState(false);
+  const [autoOpen, setAutoOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [manual, setManual] = useState(false);
+  const surface = useRef<SVGGElement>(null);
+  const expanded = manual ? open : autoOpen;
+
+  useEffect(() => {
+    if (manual) return;
+    let frame = 0;
+    const sync = () => {
+      frame = 0;
+      setAutoOpen(isAssemblyOpen(surface.current));
+    };
+    const scheduleSync = () => {
+      if (frame) return;
+      // Sample after the browser has updated the native scroll animation.
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(sync);
+      });
+    };
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    scheduleSync();
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync);
+    window.addEventListener('pageshow', scheduleSync);
+    reducedMotion.addEventListener('change', scheduleSync);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', scheduleSync);
+      window.removeEventListener('pageshow', scheduleSync);
+      reducedMotion.removeEventListener('change', scheduleSync);
+    };
+  }, [manual]);
+
   return (
     <section
-      className={`roof-system section ${open ? 'is-open' : ''}`}
+      className={`roof-system section ${manual && open ? 'is-open' : ''}`}
       id="materials"
       data-manual={manual}
       aria-labelledby="roof-system-title"
@@ -70,13 +110,14 @@ export function RoofSystem() {
           <button
             className="button button-violet system-open"
             onClick={() => {
+              const currentlyOpen = manual ? open : isAssemblyOpen(surface.current);
               setManual(true);
-              setOpen(!open);
+              setOpen(!currentlyOpen);
             }}
-            aria-pressed={open}
+            aria-pressed={expanded}
           >
-            {open ? 'Bring it together' : 'Look beneath the surface'}
-            <span aria-hidden="true">{open ? '−' : '+'}</span>
+            {expanded ? 'Bring it together' : 'Look beneath the surface'}
+            <span aria-hidden="true">{expanded ? '−' : '+'}</span>
           </button>
         </div>
         <div className="assembly">
@@ -127,7 +168,10 @@ export function RoofSystem() {
               <path d="M118 275L440 130L675 255L353 400Z" fill="url(#barrier-grain)" />
               <path d="M118 275v7l235 125 322-145v-7L353 400Z" fill="#26332c" />
             </g>
-            <g className={`roof-layer layer-surface ${active === 0 ? 'selected' : ''}`}>
+            <g
+              ref={surface}
+              className={`roof-layer layer-surface ${active === 0 ? 'selected' : ''}`}
+            >
               <path d="M118 262L440 117L675 242L353 387Z" fill="url(#metal-seams)" />
               <path d="M118 262v8l235 125 322-145v-8L353 387Z" fill="#3e4b40" />
               <path

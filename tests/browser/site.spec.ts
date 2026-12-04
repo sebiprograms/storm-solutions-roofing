@@ -133,6 +133,16 @@ test('service index changes content and follows the matching service', async ({ 
 test('roof assembly remains interactive with reduced motion and a keyboard', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  const toggle = page.locator('.system-open');
+  await expect(toggle).toHaveAccessibleName('Look beneath the surface');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAccessibleName('Bring it together');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAccessibleName('Look beneath the surface');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   const barrier = page.getByRole('button', { name: 'Weather barrier', exact: true });
   await barrier.focus();
   await page.keyboard.press('Enter');
@@ -251,7 +261,7 @@ test('core content and contact alternatives remain available without JavaScript'
   await context.close();
 });
 
-test('desktop roof separation follows scroll until a manual control takes over', async ({
+test('roof toggle follows scroll and restored reload state before manual takeover', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -268,6 +278,22 @@ test('desktop roof separation follows scroll until a manual control takes over',
       .locator('.layer-surface')
       .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
   await expect.poll(surfaceY).toBeLessThan(-40);
+  const toggle = page.locator('.system-open');
+  await expect(toggle).toHaveAccessibleName('Bring it together');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  // A reload restores the scroll position and the CSS-open assembly, before any manual input.
+  await page.reload();
+  await expect.poll(surfaceY).toBeLessThan(-40);
+  await expect(toggle).toHaveAccessibleName('Bring it together');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(page.locator('#materials')).toHaveAttribute('data-manual', 'true');
+  await expect.poll(surfaceY).toBe(0);
+  await expect(toggle).toHaveAccessibleName('Look beneath the surface');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await expect.poll(surfaceY).toBeLessThan(-40);
+  await expect(toggle).toHaveAccessibleName('Bring it together');
   await page.getByRole('button', { name: 'Roof deck', exact: true }).click();
   await expect(page.locator('#materials')).toHaveAttribute('data-manual', 'true');
   await page.getByRole('button', { name: 'Bring it together', exact: true }).click();
@@ -278,6 +304,39 @@ test('desktop roof separation follows scroll until a manual control takes over',
       window.scrollTo({ top: (el as HTMLElement).offsetTop + 200, behavior: 'instant' }),
     );
   await expect.poll(surfaceY).toBe(0);
+});
+
+test('automatic roof toggle follows reduced-motion and mobile layout changes', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  test.skip(
+    !(await page.evaluate(() => CSS.supports('animation-timeline', 'view()'))),
+    'Native scroll animation is unavailable; manual controls are covered separately.',
+  );
+  await page
+    .locator('#materials')
+    .evaluate((el) => window.scrollTo({ top: (el as HTMLElement).offsetTop, behavior: 'instant' }));
+  const toggle = page.locator('.system-open');
+  const surfaceY = () =>
+    page
+      .locator('.layer-surface')
+      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
+  await expect.poll(surfaceY).toBeLessThan(-40);
+  await expect(toggle).toHaveAccessibleName('Bring it together');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(surfaceY).toBe(0);
+  await expect(toggle).toHaveAccessibleName('Look beneath the surface');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(surfaceY).toBeLessThan(-40);
+  await expect(toggle).toHaveAccessibleName('Bring it together');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(surfaceY).toBe(0);
+  await expect(toggle).toHaveAccessibleName('Look beneath the surface');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName('Bring it together');
+  await expect.poll(surfaceY).toBeLessThan(-40);
 });
 
 test('keyboard visitors can reveal the skip link and reach main content', async ({ page }) => {
