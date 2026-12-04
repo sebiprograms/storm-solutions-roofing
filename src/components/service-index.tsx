@@ -3,45 +3,40 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { services } from '@/lib/services';
-export function ServiceIndex() {
+export function ServiceIndex({ eager = false }: { eager?: boolean }) {
   const [active, setActive] = useState(0);
-  const [alternateRequested, setAlternateRequested] = useState(false);
-  const [alternateReady, setAlternateReady] = useState(false);
-  const visibleImage = active % 2 === 1 && alternateReady ? 1 : 0;
+  const [requested, setRequested] = useState([0]);
+  const [ready, setReady] = useState([0]);
+  const [visibleImage, setVisibleImage] = useState(0);
   return (
     <div className="service-index">
       <div className="service-visual">
         <div className="service-images">
-          {services.slice(0, alternateRequested ? 2 : 1).map((service, index) => (
+          {requested.map((index) => (
             <Image
-              key={service.slug}
+              key={services[index].slug}
               className={visibleImage === index ? 'is-visible' : ''}
-              src={index === 0 ? '/images/metal-detail.webp' : service.image}
+              src={index === 0 ? '/images/metal-detail.webp' : services[index].image}
               alt={
                 visibleImage === index
                   ? index === 0
                     ? 'Editorial illustration of rain beading along standing seam metal panels'
-                    : service.imageAlt
+                    : services[index].imageAlt
                   : ''
               }
               aria-hidden={visibleImage !== index}
               onLoad={() => {
-                if (index === 1) setAlternateReady(true);
+                setReady((current) => (current.includes(index) ? current : [...current, index]));
+                if (active === index) setVisibleImage(index);
               }}
+              loading={eager || index !== 0 ? 'eager' : 'lazy'}
               fill
               sizes="(max-width: 760px) 100vw, 48vw"
             />
           ))}
         </div>
-        <span className="image-caption">MATERIAL STUDY · EDITORIAL IMAGE</span>
         <span className="service-image-title display" aria-hidden="true">
-          {active === 0
-            ? 'SEAMLESS\nBY DESIGN.'
-            : active === 1
-              ? 'A FAMILIAR\nFOUNDATION.'
-              : active === 2
-                ? 'A CLOSER\nLOOK.'
-                : 'DETAILS\nMATTER.'}
+          {services[visibleImage].shortName}
         </span>
       </div>
       <div className="service-list">
@@ -51,7 +46,10 @@ export function ServiceIndex() {
               <button
                 onClick={() => {
                   setActive(index);
-                  if (index % 2 === 1) setAlternateRequested(true);
+                  if (ready.includes(index)) setVisibleImage(index);
+                  setRequested((current) =>
+                    current.includes(index) ? current : [...current, index],
+                  );
                 }}
                 aria-expanded={active === index}
                 aria-controls={`service-panel-${index}`}
@@ -74,8 +72,7 @@ export function ServiceIndex() {
           </div>
         ))}
         <p className="service-help">
-          Not sure what your roof needs?{' '}
-          <Link href="/contact">Let’s start with a conversation.</Link>
+          Unsure what you need? <Link href="/contact">Ask our team.</Link>
         </p>
       </div>
     </div>

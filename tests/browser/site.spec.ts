@@ -22,6 +22,7 @@ for (const width of [375, 390, 430, 768, 1024, 1440, 1920]) {
       width,
     );
     await expect(page.locator('.hero .button')).toBeVisible();
+    await expect(page.locator('.hero .button')).toBeInViewport({ ratio: 1 });
   });
 }
 
@@ -30,11 +31,13 @@ test('every page is accessible, crawlable and free of horizontal overflow', asyn
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.locator('main h1')).toHaveCount(1);
-    await page.setViewportSize({ width: 390, height: 844 });
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-      path,
-    ).toBeLessThanOrEqual(390);
+    for (const width of [1440, 1920, 768, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        `${path} at ${width}px`,
+      ).toBeLessThanOrEqual(width);
+    }
     const result = await new AxeBuilder({ page })
       .exclude('nextjs-portal')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -63,17 +66,64 @@ for (const menuWidth of [390, 768]) {
 }
 
 test('service index changes content and follows the matching service', async ({ page }) => {
+  const isStormImage = (url: URL) =>
+    url.pathname === '/_next/image' && url.searchParams.get('url') === '/images/storm-roof.webp';
+  let releaseStormImage!: () => void;
+  const stormImageGate = new Promise<void>((resolve) => {
+    releaseStormImage = resolve;
+  });
+  await page.route(isStormImage, async (route) => {
+    await stormImageGate;
+    await route.continue();
+  });
   await page.goto('/services');
   await expect(page.locator('.service-images img')).toHaveCount(1);
+  const choices = [
+    { name: 'Standing seam metal', image: 'metal-detail.webp', alt: /standing seam metal panels/ },
+    { name: 'Asphalt shingles', image: 'shingle-roof.webp', alt: /asphalt shingles/ },
+    { name: 'Inspections & storm damage', image: 'storm-roof.webp', alt: /storm clouds/ },
+    { name: 'Maintenance & repairs', image: 'roofing-craft.webp', alt: /shingle installation/ },
+  ];
+  for (const [index, choice] of choices.entries()) {
+    const button = page.getByRole('button', { name: choice.name, exact: true });
+    const stormRequest =
+      index === 2
+        ? page.waitForRequest((request) => isStormImage(new URL(request.url())), { timeout: 5000 })
+        : null;
+    await button.click();
+    if (stormRequest) {
+      try {
+        await stormRequest;
+        await expect(page.locator('.service-images img.is-visible')).toHaveAttribute(
+          'alt',
+          /asphalt shingles/,
+        );
+      } finally {
+        releaseStormImage();
+      }
+    }
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const image = page.locator('.service-images img.is-visible');
+    await expect(image).toHaveCount(1);
+    await expect(image).toHaveAttribute('alt', choice.alt);
+    await expect(image).toHaveAttribute('src', new RegExp(choice.image.replace('.', '\\.')));
+    await expect(image).toHaveAttribute('aria-hidden', 'false');
+    await expect
+      .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(page.locator('.service-images img')).toHaveCount(index + 1);
+    await expect(page.locator('.service-row button[aria-expanded="true"]')).toHaveCount(1);
+    await expect(
+      page.locator('.service-images img:not(.is-visible)[aria-hidden="true"]'),
+    ).toHaveCount(index);
+  }
+  // Returning to a loaded service reuses its photograph and preserves the matching links.
   await page.getByRole('button', { name: 'Asphalt shingles', exact: true }).click();
   await expect(page.locator('.service-images img.is-visible')).toHaveAttribute(
     'alt',
     /asphalt shingles/,
   );
-  await expect(page.getByRole('button', { name: 'Asphalt shingles', exact: true })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  );
+  await expect(page.locator('.service-images img')).toHaveCount(4);
   await page.getByRole('link', { name: 'Explore shingle roofing', exact: true }).click();
   await expect(page).toHaveURL('/services/asphalt-shingle-roofing');
   await page.locator('.faq-list summary').first().click();

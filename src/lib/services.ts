@@ -5,7 +5,7 @@ export const services = [
     shortName: 'Metal roofing',
     eyebrow: 'CLEAN LINES. CONSIDERED PROTECTION.',
     image: '/images/metal-roof.webp',
-    imageAlt: 'Editorial illustration of a dark standing seam metal roof',
+    imageAlt: 'Generated editorial photograph of a dark standing seam metal roof',
     description:
       'A crisp architectural profile. Concealed fasteners. A roofing system chosen as carefully for its function as its finish.',
     intro:
@@ -41,7 +41,7 @@ export const services = [
     shortName: 'Shingle roofing',
     eyebrow: 'FAMILIAR MATERIAL. THOUGHTFUL EXECUTION.',
     image: '/images/shingle-roof.webp',
-    imageAlt: 'Editorial illustration of graphite architectural asphalt shingles',
+    imageAlt: 'Generated editorial photograph of graphite architectural asphalt shingles',
     description:
       'Versatile in style and practical for many homes. A familiar roofing material, installed with attention to the details that matter.',
     intro:
@@ -76,8 +76,8 @@ export const services = [
     name: 'Inspections & storm damage',
     shortName: 'Roof inspections',
     eyebrow: 'CLARITY AFTER THE WEATHER.',
-    image: '/images/metal-roof.webp',
-    imageAlt: 'Editorial illustration of a roof beneath a clearing sky',
+    image: '/images/storm-roof.webp',
+    imageAlt: 'Generated editorial photograph of a suburban roof beneath storm clouds',
     description:
       'A closer look when something feels wrong. Understand the condition of your roof and make your next decision with clearer information.',
     intro:
@@ -112,8 +112,8 @@ export const services = [
     name: 'Maintenance & repairs',
     shortName: 'Roof repairs',
     eyebrow: 'SMALL DETAILS. REAL DIFFERENCE.',
-    image: '/images/shingle-roof.webp',
-    imageAlt: 'Editorial illustration of an asphalt shingle roof detail',
+    image: '/images/roofing-craft.webp',
+    imageAlt: 'Generated editorial photograph of careful asphalt shingle installation',
     description:
       'Targeted repairs and scheduled tune-ups. Give the small things attention before they become bigger decisions.',
     intro:
