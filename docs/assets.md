@@ -1,15 +1,18 @@
 # Asset provenance
 
-All production photography is generated editorial imagery, created with the built-in imagegen tool. None is represented as a completed Storm Solutions project. No photos from the company website are republished because ownership and usage permissions could not be established. The editorial gallery and image captions disclose this distinction.
+All production photography is generated editorial imagery, created with the built-in imagegen tool. None is represented as a completed Storm Solutions project or an actual Storm Solutions employee. No photos from the company website are republished because ownership and usage permissions could not be established. Keep the shared photography disclosure visible and distinguish editorial images from company projects in accessible descriptions. There is no project portfolio claim.
 
 The generated originals remain outside the repository. Only optimized, locally served WebP production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The social JPEG is a browser capture of the website's own hero.
 
-| Production asset                  | Purpose                                                            |
-| --------------------------------- | ------------------------------------------------------------------ |
-| `public/images/metal-roof.webp`   | Cinematic architectural opening, roofing study and service imagery |
-| `public/images/shingle-roof.webp` | Asphalt-shingle study and service imagery                          |
-| `public/images/metal-detail.webp` | Macro material view in the interactive service index               |
-| `public/images/social.jpg`        | 1200 × 630 social sharing composition                              |
+| Production asset                        | Purpose                                                                          |
+| --------------------------------------- | -------------------------------------------------------------------------------- |
+| `public/images/metal-roof.webp`         | Standing seam roofing and material context                                       |
+| `public/images/shingle-roof.webp`       | Detailed asphalt-shingle material and service imagery                            |
+| `public/images/metal-detail.webp`       | Macro material view in the interactive service index                             |
+| `public/images/residential-aerial.webp` | Residential roof and suburban property context; 1536 × 1024, 332,064 bytes       |
+| `public/images/roofing-craft.webp`      | Shingle installation detail; 1536 × 1024, 383,636 bytes                          |
+| `public/images/storm-roof.webp`         | Wet roof and clearing weather for inspection context; 1536 × 1024, 267,508 bytes |
+| `public/images/social.jpg`              | 1200 × 630 social sharing composition                                            |
 
 ## Generation prompts
 
@@ -26,6 +29,39 @@ Use case: photorealistic-natural. Asset type: architectural editorial photograph
 ### Metal detail
 
 Use case: photorealistic-natural. Asset type: architectural material editorial photograph for a roofing website, portrait 4:5. Extremely close photographic study of a precisely installed charcoal graphite standing seam metal roof, only metal surface visible, no house, sky or landscape. One raised folded seam runs from lower left toward upper right, adjacent parallel seams visible at left and right with beautiful strong diagonal geometry. Slightly wet metal with fine irregular beads of rain, matte coated steel texture, subtle highlights along carefully folded raised seams, authentic technically believable standing seam profile. Shot with a professional macro lens under diffuse overcast light, neutral grey and warm pewter colors, rich tonal detail, understated editorial architecture magazine style. No dramatic effects, text, logos, watermarks, people, tools or other objects. Photoreal photograph, not CGI or a diagram.
+
+## Second refinement photography — 4 December 2026
+
+The original three images were visually audited. The standing-seam roof, shingle geometry and metal macro remain useful, but reuse of the standing-seam photograph across the opening, services, gallery and storm context made those compositions repetitive. Three additional photographs provide a suburban property scale, human craftsmanship and a separate weather scene. They were generated independently, visually inspected and converted with Sharp to opaque WebP at quality 82. Generated PNG originals remain outside the repository.
+
+The aerial presents a modest brick home rather than an unverifiable company project. The craft image shows anatomically credible gloved hands and a close material view without a hazardous roof edge; it is illustrative, not installation guidance. The weather image uses a naturally clearing sky with no lightning or fabricated storm damage. These are supplementary editorial scenes; none establishes business credentials, service areas, completed work or employee identity.
+
+### Residential aerial
+
+Use case: photorealistic-natural.
+Asset type: wide landscape editorial photograph for a premium residential roofing website, 3:2 aspect ratio.
+Primary request: a realistic low aerial photograph of a well-kept ordinary suburban American single-story brick home with a substantial dark charcoal architectural asphalt shingle hip roof. The roof is the main subject, with crisp believable straight shingle courses, conventional hips and valleys, correct proportions, simple unbroken roof planes. Show a little warm brick facade and white fascia along the lower edge, restrained mature trees and green yard around the house, neighboring roofs subtly in the distance.
+Composition: oblique drone view from just above roof height, roof occupies lower two thirds and stretches diagonally across the frame; keep the left and center dark roof planes relatively quiet to support white website typography. Wide usable composition with roof identity clear even when cropped on mobile.
+Light and style: natural overcast late afternoon with a restrained warm break of sunlight on the right, realistic property photography, gentle atmospheric depth, nuanced charcoal and grey, muted greens and warm brick, tactile granules. Professional documentary quality, not glossy CGI.
+Constraints: single finished editorial photograph, not a collage; no text, watermark, logo, workers, cars, solar panels, ornamental impossible roof shapes, mansion, extreme storm or lightning. This is illustrative editorial imagery and must not contain company branding.
+
+### Roofing craftsmanship
+
+Use case: photorealistic-natural.
+Asset type: wide landscape documentary detail photograph for a residential roofing company's service and about pages, 3:2.
+Primary request: a believable close view of professional roof repair craftsmanship: one pair of work-gloved hands carefully aligning a charcoal architectural asphalt shingle course along an ordinary shallow-pitched roof. A small natural portion of dark work trousers is visible at upper right; crop excludes the person's face and body, with no implied unsafe roof edge. A conventional roofing hammer and a few loose galvanized roofing nails rest off to one side on a finished shingle course, without clutter. Show a small exposed black underlayment strip in the upper frame, correct straight aligned staggered shingle courses and tactile granule texture.
+Composition: camera near the roof plane, diagonal roofing geometry and hands in right half, material detail fills foreground; shallow but not excessive depth of field; no exposed roof edge in frame.
+Light/style: soft overcast daylight, real documentary photograph with natural hands and true-to-life material sizes, charcoal shingles, slightly worn leather grey gloves, subtle warm skin at wrists.
+Constraints: one real-looking editorial photograph, not instructional diagram, not a render. No text, logos, brand markings, watermarks, pneumatic nailgun, cords, falling person, bizarre anatomy, loose unsafe ladders or dramatic effects. Hands must look anatomically credible and all roofing materials technically plausible.
+
+### Storm and inspection context
+
+Use case: photorealistic-natural.
+Asset type: wide landscape atmospheric editorial photograph for a roof inspections and storm assessment website section, 3:2.
+Primary request: a quiet authentic American suburban scene just after heavy rain: the dark charcoal shingle roof of a modest brick home occupies the lower third, with mature trees beyond and a broad layered grey storm sky clearing gently toward the right. Fine wet highlights on believable shingle courses, white fascia visible at lower right. Ordinary lived-in home, no visible damage staged for drama.
+Composition: roof seen from a modestly elevated angle, long simple ridge runs across lower frame, grey sky dominates top half, treetops soften right and far background. Subject clearly distinct from a close metal roofing photograph.
+Light/style: moody but naturally exposed documentary weather photography, restrained blue grey and charcoal with muted green foliage, soft silver light after rain, tactile realistic material detail. Premium editorial realism, never cinematic fantasy.
+Constraints: no lightning, funnel cloud, tornado, fake catastrophic damage, text, logos, watermarks, humans, dramatic beams, oversaturation, mountains, impossible roof geometries, or collage. This image illustrates weather conditions, not an actual company project.
 
 ## Fonts and brand
 
