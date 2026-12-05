@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 const layers = [
   {
@@ -31,7 +31,36 @@ export function RoofSystem() {
   const [active, setActive] = useState(0);
   const [manual, setManual] = useState(false);
   const surface = useRef<SVGGElement>(null);
+  const handoffLayers = useRef<SVGGElement[]>([]);
   const expanded = manual ? open : autoOpen;
+
+  function controlAssembly(nextOpen: boolean) {
+    if (!manual) {
+      const elements = Array.from(
+        surface.current?.ownerSVGElement?.querySelectorAll<SVGGElement>('.roof-layer') ?? [],
+      );
+      const transforms = elements.map((element) => getComputedStyle(element).transform);
+      elements.forEach((element, index) => {
+        element.style.transitionProperty = 'filter';
+        element.style.transform = transforms[index];
+      });
+      handoffLayers.current = elements;
+    }
+    setManual(true);
+    setOpen(nextOpen);
+  }
+
+  useLayoutEffect(() => {
+    const elements = handoffLayers.current;
+    if (!manual || !elements.length) return;
+    // Establish the visible scroll positions before releasing them to CSS transitions.
+    elements[0].getBoundingClientRect();
+    elements.forEach((element) => {
+      element.style.removeProperty('transition-property');
+      element.style.removeProperty('transform');
+    });
+    handoffLayers.current = [];
+  }, [manual]);
 
   useEffect(() => {
     if (manual) return;
@@ -111,8 +140,7 @@ export function RoofSystem() {
             className="button button-violet system-open"
             onClick={() => {
               const currentlyOpen = manual ? open : isAssemblyOpen(surface.current);
-              setManual(true);
-              setOpen(!currentlyOpen);
+              controlAssembly(!currentlyOpen);
             }}
             aria-pressed={expanded}
           >
@@ -198,9 +226,8 @@ export function RoofSystem() {
             <button
               key={layer.name}
               onClick={() => {
-                setManual(true);
+                controlAssembly(true);
                 setActive(index);
-                setOpen(true);
               }}
               aria-pressed={active === index}
             >

@@ -407,7 +407,34 @@ test('roof toggle follows scroll and restored reload state before manual takeove
   await expect.poll(surfaceY).toBeLessThan(-40);
   await expect(toggle).toHaveAccessibleName('Bring it together');
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await toggle.click();
+  const firstCollapse = await toggle.evaluate(async (button) => {
+    const elements = Array.from(document.querySelectorAll('.roof-layer'));
+    const positions = elements.map((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
+    (button as HTMLButtonElement).click();
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    return elements.map((el, index) => {
+      const transition = el
+        .getAnimations()
+        .find(
+          (animation) =>
+            animation instanceof CSSTransition && animation.transitionProperty === 'transform',
+        );
+      const effect = transition?.effect;
+      const firstFrame =
+        effect instanceof KeyframeEffect ? effect.getKeyframes()[0].transform : null;
+      return {
+        start: positions[index],
+        from: firstFrame ? new DOMMatrix(String(firstFrame)).m42 : null,
+        duration: effect?.getComputedTiming().duration,
+      };
+    });
+  });
+  for (const layer of firstCollapse) {
+    expect(layer.duration).toBe(1100);
+    expect(layer.from).toBeCloseTo(layer.start, 2);
+  }
   await expect(page.locator('#materials')).toHaveAttribute('data-manual', 'true');
   await expect.poll(surfaceY).toBe(0);
   await expect(toggle).toHaveAccessibleName('Look beneath the surface');
