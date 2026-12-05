@@ -2,17 +2,18 @@
 
 All production photography is generated editorial imagery, created with the built-in imagegen tool. None is represented as a completed Storm Solutions project or an actual Storm Solutions employee. No photos from the company website are republished because ownership and usage permissions could not be established. At the user's request, the public photography disclaimer and provenance labels in image descriptions were removed. Image alt text describes its subject; this document retains the asset provenance. There is no project portfolio claim.
 
-The generated originals remain outside the repository. Only optimized, locally served WebP production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The social JPEG is a browser capture of the website's own hero, refreshed on 5 December 2026 at 1200 × 630 to match the updated headline and Houston copy.
+The generated originals remain outside the repository. Only optimized, locally served WebP production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The current 1200 × 630 social card uses the site's geometric logo, company name and purple Houston, Texas label on the cream brand background. It is rendered from local fonts and the existing vector mark with `npm run social:render`, then compressed with Sharp. The previous hero JPEG remains available for older image links.
 
-| Production asset                        | Purpose                                                                          |
-| --------------------------------------- | -------------------------------------------------------------------------------- |
-| `public/images/metal-roof.webp`         | Original cinematic hero and standing seam service imagery                        |
-| `public/images/shingle-roof.webp`       | Detailed asphalt-shingle material and service imagery                            |
-| `public/images/metal-detail.webp`       | Macro material view in the interactive service index                             |
-| `public/images/residential-aerial.webp` | Residential material composition; 1536 × 1024, 332,064 bytes                     |
-| `public/images/roofing-craft.webp`      | Shingle installation detail; 1536 × 1024, 383,636 bytes                          |
-| `public/images/storm-roof.webp`         | Wet roof and clearing weather for inspection context; 1536 × 1024, 267,508 bytes |
-| `public/images/social.jpg`              | 1200 × 630 social sharing composition                                            |
+| Production asset                         | Purpose                                                                          |
+| ---------------------------------------- | -------------------------------------------------------------------------------- |
+| `public/images/metal-roof.webp`          | Original cinematic hero and standing seam service imagery                        |
+| `public/images/shingle-roof.webp`        | Detailed asphalt-shingle material and service imagery                            |
+| `public/images/metal-detail.webp`        | Macro material view in the interactive service index                             |
+| `public/images/residential-aerial.webp`  | Residential material composition; 1536 × 1024, 332,064 bytes                     |
+| `public/images/roofing-craft.webp`       | Shingle installation detail; 1536 × 1024, 383,636 bytes                          |
+| `public/images/storm-roof.webp`          | Wet roof and clearing weather for inspection context; 1536 × 1024, 267,508 bytes |
+| `public/images/social.jpg`               | 1200 × 630 social sharing composition                                            |
+| `public/images/storm-solutions-card.png` | 1200 × 630 branded link preview with company name and Houston, Texas             |
 
 ## Generation prompts
 
