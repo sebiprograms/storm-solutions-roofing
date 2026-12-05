@@ -29,6 +29,8 @@ Import the repository root, which contains `package.json`. `vercel.json` selects
 
 After pushing a change, wait for its deployment to finish and open the project's current domain. A previous deployment URL continues to show that previous build.
 
+The branded sharing image uses the public Vercel project domain so messaging apps can fetch it without deployment authentication. Outside Vercel it uses `SITE_URL`. To regenerate the card from the existing mark, local fonts and company information, run `npm run social:render`; this uses installed Google Chrome or Playwright Chromium.
+
 ## Checks
 
 ```sh

@@ -7,3 +7,16 @@ export const site = {
   serviceArea: 'Houston, Texas',
   url: process.env.SITE_URL || 'https://www.stormsolutionsroofing.net',
 } as const;
+
+export const socialImage = {
+  url: new URL(
+    '/images/storm-solutions-card.png',
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : site.url,
+  ).href,
+  width: 1200,
+  height: 630,
+  type: 'image/png',
+  alt: `${site.name} — ${site.serviceArea}`,
+} as const;

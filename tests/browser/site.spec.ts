@@ -337,6 +337,22 @@ test('metadata, legacy redirects and custom 404 respond correctly', async ({ pag
     'href',
     /^http:\/\/127\.0\.0\.1:3100\/?$/,
   );
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    'content',
+    'Storm Solutions Roofing & Construction',
+  );
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    'content',
+    /Houston, Texas/,
+  );
+  const imageUrl = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(imageUrl).toMatch(/^https?:\/\//);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', imageUrl!);
+  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content', '1200');
+  await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630');
+  const image = await request.get(imageUrl!);
+  expect(image.status()).toBe(200);
+  expect(image.headers()['content-type']).toContain('image/png');
   for (const [oldPath, destination] of [
     ['/home', '/'],
     ['/appointments', '/contact'],

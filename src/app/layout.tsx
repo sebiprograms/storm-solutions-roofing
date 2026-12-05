@@ -3,7 +3,7 @@ import localFont from 'next/font/local';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { services } from '@/lib/services';
-import { site } from '@/lib/site';
+import { site, socialImage } from '@/lib/site';
 import './globals.css';
 
 const display = localFont({
@@ -21,6 +21,7 @@ const body = localFont({
 const title = 'Built to weather anything. | Storm Solutions Roofing';
 const description =
   'Standing seam metal roofing, asphalt shingles, storm damage inspections and repairs. Talk to Storm Solutions about lasting protection for your roof.';
+const socialDescription = `Roofing, repairs and storm damage inspections in ${site.serviceArea}.`;
 const indexable = process.env.SITE_INDEXABLE === 'true';
 
 export const metadata: Metadata = {
@@ -33,22 +34,15 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     siteName: site.name,
-    title,
-    description,
-    images: [
-      {
-        url: '/images/social.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'Storm Solutions — built to weather anything.',
-      },
-    ],
+    title: site.name,
+    description: socialDescription,
+    images: [socialImage],
   },
   twitter: {
     card: 'summary_large_image',
-    title,
-    description,
-    images: ['/images/social.jpg'],
+    title: site.name,
+    description: socialDescription,
+    images: [socialImage],
   },
 };
 
@@ -60,7 +54,7 @@ const business = {
   url: site.url,
   telephone: site.phoneHref.replace('tel:', ''),
   email: site.email,
-  image: new URL('/images/social.jpg', site.url).href,
+  image: socialImage.url,
   hasOfferCatalog: {
     '@type': 'OfferCatalog',
     name: 'Roofing services',
