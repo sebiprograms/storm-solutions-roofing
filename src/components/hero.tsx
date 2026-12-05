@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { site } from '@/lib/site';
 export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-heading">
@@ -15,12 +16,12 @@ export function Hero() {
       <div className="hero-shade" />
       <div className="hero-title-wrap">
         <h1 id="hero-heading">
-          <span>BUILT TO</span> <span>WEATHER</span>{' '}
-          <span>
-            ANYTHING<span className="hero-period">.</span>
-          </span>
+          <span>BUILT TO WEATHER</span> <span className="hero-accent">ANYTHING</span>
         </h1>
-        <p>Expert roofing, repairs and storm damage assessments.</p>
+        <p>
+          Roofing, repairs and storm damage inspections in{' '}
+          <span className="hero-accent">{site.serviceArea}</span>.
+        </p>
         <div className="hero-actions">
           <Link className="button button-light" href="/contact">
             Request an inspection <span aria-hidden="true">+</span>

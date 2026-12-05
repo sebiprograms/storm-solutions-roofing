@@ -2,7 +2,7 @@
 
 All production photography is generated editorial imagery, created with the built-in imagegen tool. None is represented as a completed Storm Solutions project or an actual Storm Solutions employee. No photos from the company website are republished because ownership and usage permissions could not be established. At the user's request, the public photography disclaimer and provenance labels in image descriptions were removed. Image alt text describes its subject; this document retains the asset provenance. There is no project portfolio claim.
 
-The generated originals remain outside the repository. Only optimized, locally served WebP production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The social JPEG is a browser capture of the website's own hero, refreshed on 4 December 2026 at 1200 × 630 to match the refined opening.
+The generated originals remain outside the repository. Only optimized, locally served WebP production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The social JPEG is a browser capture of the website's own hero, refreshed on 5 December 2026 at 1200 × 630 to match the updated headline and Houston copy.
 
 | Production asset                        | Purpose                                                                          |
 | --------------------------------------- | -------------------------------------------------------------------------------- |

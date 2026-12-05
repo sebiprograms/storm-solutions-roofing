@@ -319,7 +319,7 @@ textarea:focus-visible {
 .hero h1 > span:nth-child(3) {
   animation-delay: 0.18s;
 }
-.hero-period {
+.hero-accent {
   color: var(--lavender);
 }
 .hero-explore {
@@ -1739,15 +1739,16 @@ h2 {
 }
 .hero-title-wrap {
   margin-top: 0;
-  max-width: 620px;
+  max-width: 1000px;
 }
 .hero h1 {
   font-size: clamp(6rem, 8.25vw, 9rem);
   line-height: 0.9;
   letter-spacing: -0.015em;
+  max-width: none;
 }
 .hero-title-wrap > p {
-  max-width: 29ch;
+  max-width: 44ch;
   font-size: 1rem;
   line-height: 1.6;
   margin-top: 28px;
@@ -2244,7 +2245,7 @@ h2 {
   .hero-title-wrap > p {
     font-size: 0.9375rem;
     margin-top: 24px;
-    max-width: 25ch;
+    max-width: 30ch;
   }
   .hero-actions {
     flex-direction: column;
