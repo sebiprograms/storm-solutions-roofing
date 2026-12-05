@@ -1254,7 +1254,7 @@ button[aria-pressed='true'] .layer-swatch {
 }
 .form-field input::placeholder,
 .form-field textarea::placeholder {
-  color: #757a6e;
+  color: var(--muted);
   opacity: 1;
 }
 .form-field select {

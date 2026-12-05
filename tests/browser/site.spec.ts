@@ -235,11 +235,13 @@ test('roof assembly remains interactive with reduced motion and a keyboard', asy
   ).toBe('0s');
 });
 
+const propertyAddress = '123 Example Street, Unit 2, Houston, TX 77001';
+
 async function fillInquiry(page: Page) {
   await page.getByLabel('Your name', { exact: true }).fill('Browser Test Homeowner');
   await page.getByLabel('Phone number', { exact: true }).fill('7135550123');
   await page.getByLabel('Email address', { exact: true }).fill('browser-test@example.invalid');
-  await page.getByLabel('Property ZIP code', { exact: true }).fill('77001');
+  await page.getByLabel('Property address', { exact: true }).fill(propertyAddress);
   await page.getByRole('checkbox').check();
 }
 
@@ -254,6 +256,11 @@ test('inquiry preselection, native validation and real local capture are truthfu
   await page.getByRole('button', { name: 'Send inquiry', exact: true }).click();
   await expect(page.getByLabel('Your name', { exact: true })).toBeFocused();
   await fillInquiry(page);
+  const address = page.getByLabel('Property address', { exact: true });
+  await address.fill('');
+  await page.getByRole('button', { name: 'Send inquiry', exact: true }).click();
+  await expect(address).toBeFocused();
+  await address.fill(propertyAddress);
   await page.waitForTimeout(2100); // the real server intentionally rejects implausibly fast submissions
   const response = page.waitForResponse(
     (r) => r.url().includes('/api/inquiries') && r.request().method() === 'POST',
@@ -272,6 +279,8 @@ test('inquiry preselection, native validation and real local capture are truthfu
     const saved = JSON.parse(await readFile(localFile, 'utf8'));
     expect(saved.inquiry.email).toBe('browser-test@example.invalid');
     expect(saved.inquiry.service).toBe('standing-seam-metal-roofing');
+    expect(saved.inquiry.address).toBe(propertyAddress);
+    expect(saved.inquiry).not.toHaveProperty('zip');
   } finally {
     await unlink(localFile);
   }
@@ -293,8 +302,33 @@ test('delivery errors retain input and never show a success confirmation', async
   await page.getByRole('button', { name: 'Send inquiry', exact: true }).click();
   await expect(page.locator('.form-status')).toContainText('We could not send your inquiry.');
   await expect(page.getByLabel('Your name', { exact: true })).toHaveValue('Browser Test Homeowner');
+  await expect(page.getByLabel('Property address', { exact: true })).toHaveValue(propertyAddress);
   await expect(page.getByRole('button', { name: 'Send inquiry', exact: true })).toBeEnabled();
   await expect(page.locator('.form-status')).toBeFocused();
+});
+
+test('address validation errors identify and focus the property address field', async ({
+  page,
+}) => {
+  await page.route('**/api/inquiries', (route) =>
+    route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ok: false,
+        message: 'Please check the highlighted fields.',
+        errors: { address: 'Enter the property address.' },
+      }),
+    }),
+  );
+  await page.goto('/contact');
+  await fillInquiry(page);
+  await page.getByRole('button', { name: 'Send inquiry', exact: true }).click();
+  const address = page.getByLabel('Property address', { exact: true });
+  await expect(address).toBeFocused();
+  await expect(address).toHaveAttribute('aria-invalid', 'true');
+  await expect(address).toHaveAccessibleDescription('Enter the property address.');
+  await expect(address).toHaveValue(propertyAddress);
 });
 
 test('metadata, legacy redirects and custom 404 respond correctly', async ({ page, request }) => {

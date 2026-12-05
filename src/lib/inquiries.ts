@@ -36,10 +36,11 @@ export const inquirySchema = z
       ],
       { error: 'Choose a service.' },
     ),
-    zip: z
+    address: z
       .string()
       .trim()
-      .regex(/^\d{5}$/, 'Enter a five-digit ZIP code.'),
+      .min(5, 'Enter the property address.')
+      .max(300, 'Use 300 characters or fewer.'),
     details: z.string().trim().max(3000, 'Use 3,000 characters or fewer.').optional().default(''),
     consent: z.literal(true, { error: 'Please agree to be contacted about your inquiry.' }),
     website: z.string().max(200).optional().default(''),
@@ -49,7 +50,7 @@ export const inquirySchema = z
 
 export type Inquiry = Pick<
   z.infer<typeof inquirySchema>,
-  'name' | 'phone' | 'email' | 'service' | 'zip' | 'details' | 'consent'
+  'name' | 'phone' | 'email' | 'service' | 'address' | 'details' | 'consent'
 >;
 
 type Environment = {

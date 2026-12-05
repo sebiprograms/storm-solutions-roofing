@@ -5,11 +5,19 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } fro
 import { services } from '@/lib/services';
 import { site } from '@/lib/site';
 
-type FieldName = 'name' | 'phone' | 'email' | 'service' | 'zip' | 'details' | 'consent';
+type FieldName = 'name' | 'phone' | 'email' | 'service' | 'address' | 'details' | 'consent';
 type Outcome =
   | { kind: 'success'; message: string }
   | { kind: 'error'; message: string; errors: Partial<Record<FieldName, string>> };
-const fieldNames: FieldName[] = ['name', 'phone', 'email', 'service', 'zip', 'details', 'consent'];
+const fieldNames: FieldName[] = [
+  'name',
+  'phone',
+  'email',
+  'service',
+  'address',
+  'details',
+  'consent',
+];
 const fallbackMessage = 'We could not send your inquiry. Please try again or call (713) 909-4794.';
 
 function FieldError({ name, message }: { name: FieldName; message?: string }) {
@@ -82,7 +90,7 @@ export function InquiryForm({ initialService }: { initialService?: string }) {
           phone: data.get('phone'),
           email: data.get('email'),
           service: data.get('service'),
-          zip: data.get('zip'),
+          address: data.get('address'),
           details: data.get('details'),
           consent: data.get('consent') === 'on',
           website: data.get('website') || '',
@@ -225,21 +233,21 @@ export function InquiryForm({ initialService }: { initialService?: string }) {
               <FieldError name="service" message={errors.service} />
             </div>
             <div className="form-field">
-              <label htmlFor="inquiry-zip">Property ZIP code</label>
+              <label htmlFor="inquiry-address">Property address</label>
               <input
-                id="inquiry-zip"
-                name="zip"
-                autoComplete="postal-code"
-                inputMode="numeric"
-                pattern="[0-9]{5}"
+                id="inquiry-address"
+                name="address"
+                type="text"
+                autoComplete="street-address"
+                placeholder="Street address, city, state"
                 required
                 minLength={5}
-                maxLength={5}
-                title="Enter a five-digit ZIP code."
+                maxLength={300}
+                title="Enter the property address."
                 disabled={pending}
-                {...fieldAccessibility('zip')}
+                {...fieldAccessibility('address')}
               />
-              <FieldError name="zip" message={errors.zip} />
+              <FieldError name="address" message={errors.address} />
             </div>
             <div className="form-field field-wide">
               <label htmlFor="inquiry-details">

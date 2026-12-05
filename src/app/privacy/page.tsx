@@ -25,7 +25,7 @@ export default function PrivacyPage() {
             <h3>Information you choose to share</h3>
             <p>
               The inquiry form asks for your name, phone number, email address, requested service
-              and property ZIP code. You can add optional project details. It also asks for
+              and property address. You can add optional project details. It also asks for
               permission to contact you about that inquiry.
             </p>
             <p>

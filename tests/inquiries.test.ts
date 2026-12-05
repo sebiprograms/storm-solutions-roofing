@@ -4,12 +4,13 @@ import { createInquiryHandler, createRateLimiter } from '../src/lib/inquiries';
 
 const time = 1_800_000_000_000;
 const origin = 'https://storm.example';
+const propertyAddress = '123 Example Street, Unit 2, Houston, TX 77001';
 const valid = {
   name: 'Test Homeowner',
   phone: '(713) 555-0123',
   email: 'HOMEOWNER@example.test',
   service: 'standing-seam-metal-roofing',
-  zip: '77001',
+  address: `  ${propertyAddress}  `,
   details: 'A metal roof assessment.',
   consent: true,
   website: '',
@@ -55,6 +56,8 @@ test('accepts only after the webhook confirms; sends normalized JSON without spa
       const sent = JSON.parse(String(options?.body));
       assert.equal(sent.inquiry.email, 'homeowner@example.test');
       assert.equal(sent.inquiry.consent, true);
+      assert.equal(sent.inquiry.address, propertyAddress);
+      assert.equal(sent.inquiry.zip, undefined);
       assert.equal(sent.inquiryId, 'test-inquiry-id');
       assert.equal(sent.submittedAt, new Date(time).toISOString());
       assert.equal(sent.inquiry.website, undefined);
@@ -78,23 +81,51 @@ test('rejects invalid fields together, including missing consent, without echoin
       name: 'x',
       email: 'private-bad-email',
       phone: 'private-bad-phone',
-      zip: 'Texas',
+      address: '   ',
       service: 'invented-service',
       consent: false,
     }),
   );
   assert.equal(response.status, 400);
   const result = await response.json();
-  for (const field of ['name', 'email', 'phone', 'zip', 'service', 'consent'])
+  for (const field of ['name', 'email', 'phone', 'address', 'service', 'consent'])
     assert.equal(typeof result.errors[field], 'string');
   const output = JSON.stringify(result);
-  assert.doesNotMatch(output, /private-bad|invented-service|Texas/);
+  assert.doesNotMatch(output, /private-bad|invented-service/);
   assert.equal(result.ok, false);
 });
 
 test('rejects unknown request fields instead of forwarding unvalidated data', async () => {
-  const response = await handler()(request({ ...valid, admin: true }));
-  assert.equal(response.status, 400);
+  for (const extra of [{ admin: true }, { zip: '77001' }]) {
+    const response = await handler()(request({ ...valid, ...extra }));
+    assert.equal(response.status, 400);
+  }
+});
+
+test('invalid property addresses never reach delivery or local capture', async () => {
+  for (const deliveryEnv of [env, { NODE_ENV: 'development', LEAD_DELIVERY_MODE: 'local' }]) {
+    let deliveries = 0;
+    let captures = 0;
+    const submit = handler({
+      env: deliveryEnv,
+      fetchImpl: async () => {
+        deliveries++;
+        return new Response(null, { status: 202 });
+      },
+      captureLocal: async () => {
+        captures++;
+      },
+    });
+    for (const address of [undefined, '   ', '1234', 'private-address-'.repeat(21)]) {
+      const response = await submit(request({ ...valid, address }));
+      assert.equal(response.status, 400);
+      const result = await response.json();
+      assert.equal(typeof result.errors.address, 'string');
+      assert.doesNotMatch(JSON.stringify(result), /private-address-/);
+    }
+    assert.equal(deliveries, 0);
+    assert.equal(captures, 0);
+  }
 });
 
 test('rejects wrong or missing origin before any delivery', async () => {
@@ -201,6 +232,9 @@ test('local capture is explicit, truthful, and impossible to activate in product
   const captureLocal = async (_id: string, payload: object) => {
     captured = true;
     assert.ok('inquiry' in payload);
+    const inquiry = payload.inquiry as Record<string, unknown>;
+    assert.equal(inquiry.address, propertyAddress);
+    assert.equal(inquiry.zip, undefined);
   };
   const local = handler({
     env: { NODE_ENV: 'development', LEAD_DELIVERY_MODE: 'local' },

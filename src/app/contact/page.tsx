@@ -32,7 +32,7 @@ export default async function ContactPage({
             {site.email}
           </a>
           <div className="contact-guidance">
-            <p>Share your property ZIP code and what you’ve noticed.</p>
+            <p>Share your property address and what you’ve noticed.</p>
             <p>Please leave payment details and sensitive documents out of your message.</p>
           </div>
         </aside>
