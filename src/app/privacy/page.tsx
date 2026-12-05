@@ -64,8 +64,8 @@ export default function PrivacyPage() {
             <h3>Cookies and external services</h3>
             <p>
               This website does not install advertising trackers or analytics cookies. Fonts and
-              editorial images are served with the website. Calling or emailing us opens the phone
-              or email application you choose; those applications have their own privacy practices.
+              images are served with the website. Calling or emailing us opens the phone or email
+              application you choose; those applications have their own privacy practices.
             </p>
           </article>
           <article>

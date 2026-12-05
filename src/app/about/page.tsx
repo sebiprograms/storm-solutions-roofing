@@ -24,7 +24,7 @@ export default function AboutPage() {
           <Image
             loading="eager"
             src="/images/roofing-craft.webp"
-            alt="Generated editorial photograph of careful asphalt shingle installation"
+            alt="Careful asphalt shingle installation"
             width={1536}
             height={1024}
             sizes="(max-width: 1000px) 100vw, 48vw"

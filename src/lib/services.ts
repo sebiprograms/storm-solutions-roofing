@@ -4,7 +4,7 @@ export const services = [
     name: 'Standing seam metal',
     shortName: 'Metal roofing',
     image: '/images/metal-roof.webp',
-    imageAlt: 'Generated editorial photograph of a dark standing seam metal roof',
+    imageAlt: 'Dark standing seam metal roof',
     description:
       'Standing seam panels with concealed fasteners. Assess the profile, gauge and installation requirements for your home.',
     intro:
@@ -39,7 +39,7 @@ export const services = [
     name: 'Asphalt shingles',
     shortName: 'Shingle roofing',
     image: '/images/shingle-roof.webp',
-    imageAlt: 'Generated editorial photograph of graphite architectural asphalt shingles',
+    imageAlt: 'Graphite architectural asphalt shingles',
     description:
       'Asphalt shingle roofing and replacement, with profiles and colors to suit your home.',
     intro:
@@ -74,7 +74,7 @@ export const services = [
     name: 'Inspections & storm damage',
     shortName: 'Roof inspections',
     image: '/images/storm-roof.webp',
-    imageAlt: 'Generated editorial photograph of a suburban roof beneath storm clouds',
+    imageAlt: 'Suburban roof beneath storm clouds',
     description:
       'Roof assessments after storms, leaks or signs of wear. Understand the condition and your repair options.',
     intro:
@@ -109,7 +109,7 @@ export const services = [
     name: 'Maintenance & repairs',
     shortName: 'Roof repairs',
     image: '/images/roofing-craft.webp',
-    imageAlt: 'Generated editorial photograph of careful asphalt shingle installation',
+    imageAlt: 'Careful asphalt shingle installation',
     description:
       'Targeted roof repairs and scheduled tune-ups for damaged shingles, leaks and general wear.',
     intro: 'Assess the source of the problem, then match the repair to the roof’s condition.',

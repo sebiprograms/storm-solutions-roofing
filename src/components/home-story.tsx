@@ -21,7 +21,7 @@ export function HomeStory() {
         <div className="storm-image">
           <Image
             src="/images/storm-roof.webp"
-            alt="Editorial view of residential rooftops beneath storm clouds"
+            alt="Residential rooftops beneath storm clouds"
             fill
             sizes="(max-width: 760px) 100vw, 55vw"
           />

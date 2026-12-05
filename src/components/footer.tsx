@@ -26,9 +26,6 @@ export function Footer() {
           <a href={`mailto:${site.email}`}>{site.email}</a>
         </div>
       </div>
-      <p className="footer-disclosure">
-        Photography is AI-generated editorial imagery, not completed Storm Solutions projects.
-      </p>
       <div className="footer-bottom">
         <span>
           © {new Date().getFullYear()} {site.name}

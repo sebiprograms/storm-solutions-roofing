@@ -20,7 +20,7 @@ export function ServiceIndex({ eager = false }: { eager?: boolean }) {
               alt={
                 visibleImage === index
                   ? index === 0
-                    ? 'Editorial illustration of rain beading along standing seam metal panels'
+                    ? 'Rain beading along standing seam metal panels'
                     : services[index].imageAlt
                   : ''
               }

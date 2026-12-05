@@ -83,7 +83,7 @@ export function RoofSystem() {
         <figure>
           <Image
             src="/images/residential-aerial.webp"
-            alt="Residential shingle roof, generated editorial image"
+            alt="Residential shingle roof"
             width={1536}
             height={1024}
             sizes="(max-width: 760px) 55vw, 54vw"
@@ -93,7 +93,7 @@ export function RoofSystem() {
         <figure>
           <Image
             src="/images/shingle-roof.webp"
-            alt="Architectural asphalt shingles, generated editorial image"
+            alt="Architectural asphalt shingles"
             width={1536}
             height={1024}
             sizes="(max-width: 760px) 40vw, 34vw"

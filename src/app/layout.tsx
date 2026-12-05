@@ -40,7 +40,7 @@ export const metadata: Metadata = {
         url: '/images/social.jpg',
         width: 1200,
         height: 630,
-        alt: 'Storm Solutions — built to weather anything. Editorial roofing image.',
+        alt: 'Storm Solutions — built to weather anything.',
       },
     ],
   },
