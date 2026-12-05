@@ -1,6 +1,6 @@
 # Storm Solutions Roofing & Construction
 
-A bespoke architectural website built with Next.js App Router, React, TypeScript and custom CSS. The design retains the existing purple brand family with a new typographic presentation, cinematic editorial imagery, an interactive service index and a roof assembly that separates with scrolling or direct controls.
+The Storm Solutions Roofing & Construction website uses Next.js App Router, React, TypeScript and CSS. It includes roofing services, an interactive roof assembly, contact information and an inquiry form.
 
 ## Run locally
 
@@ -47,14 +47,14 @@ The roof assembly uses native CSS scroll timelines on supported desktop browsers
 - `src/components/` — mostly server-rendered presentation; small client components for the index, roof system, menu and form.
 - `src/app/api/inquiries/route.ts` and `src/lib/inquiries.ts` — validated, bounded, spam-protected inquiry delivery.
 - `public/fonts/` — self-hosted licensed fonts and OFL licenses.
-- `public/images/` — optimized local editorial images, clearly distinguished from company projects.
+- `public/images/` — optimized local images.
 
 ## Handoff
 
 - [Research and art direction](docs/design-research.md)
-- [Asset provenance and generation prompts](docs/assets.md)
+- [Asset documentation](docs/assets.md)
 - [Lead delivery contract and configuration](docs/lead-delivery.md)
 - [Verification and measured performance](docs/verification.md)
 - [Launch dependencies and migration](docs/launch.md)
 
-The original live website and DNS have not been changed. Deployment and real lead delivery require the documented production configuration and business review. Commits preserve the actual incremental development sequence and real timestamps.
+Deployment and inquiry delivery require the documented production configuration and business review. Run production previews with `npm run build` followed by `npm run start`. Project documentation, tests and source files belong outside the public asset directory.

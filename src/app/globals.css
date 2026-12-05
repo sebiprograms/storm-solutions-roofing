@@ -572,7 +572,7 @@ textarea:focus-visible {
     transition: none !important;
   }
 }
-/* A service index, an architectural assembly and a shifting editorial rhythm. */
+/* Services and roofing materials. */
 .services-section {
   background: var(--ink);
   color: var(--paper);
@@ -999,7 +999,7 @@ button[aria-pressed='true'] .layer-swatch {
     margin-top: 25px;
   }
 }
-/* Shared interior-page typography and editorial content layouts. */
+/* Interior page layouts. */
 .page-heading {
   padding-top: 75px;
   padding-bottom: 85px;
@@ -1172,7 +1172,7 @@ button[aria-pressed='true'] .layer-swatch {
     font-size: 17vw;
   }
 }
-/* An inquiry is a conversation, with a clear and accessible path to contact. */
+/* Inquiry form. */
 .contact-heading {
   padding-top: 65px;
   padding-bottom: 65px;
@@ -1492,7 +1492,7 @@ button[aria-pressed='true'] .layer-swatch {
     gap: 7px;
   }
 }
-/* Refinement pass one: readable copy and a tighter mobile roof composition. */
+/* Responsive typography. */
 .intro-copy p,
 .section-heading > p:last-child,
 .service-panel p,
@@ -1595,7 +1595,7 @@ button[aria-pressed='true'] .layer-swatch {
 .layer-controls button[aria-pressed='true'] {
   color: var(--violet);
 }
-/* Native scroll choreography: manual controls always take over. */
+/* Roof layer scroll animation and manual controls. */
 @supports (animation-timeline: view()) {
   @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
     .roof-system {
@@ -1643,7 +1643,7 @@ button[aria-pressed='true'] .layer-swatch {
     transform: translateY(65px);
   }
 }
-/* Refinement pass two: material-scale photography and clearer image crops. */
+/* Image sizing. */
 .service-images img {
   object-position: center;
 }
@@ -1654,7 +1654,7 @@ button[aria-pressed='true'] .layer-swatch {
   display: revert;
 }
 
-/* Give tablet navigation the same deliberate disclosure as smaller screens. */
+/* Tablet navigation. */
 @media (min-width: 761px) and (max-width: 1000px) {
   .desktop-nav {
     display: none;
@@ -1702,14 +1702,14 @@ button[aria-pressed='true'] .layer-swatch {
   }
 }
 
-/* Keep the mobile opening static for immediate rendering. */
+/* Mobile hero rendering. */
 @media (max-width: 760px) {
   .hero-photo {
     animation: none;
   }
 }
 
-/* Second creative pass: measured scale, distinct images and a shorter narrative. */
+/* Homepage layouts. */
 h2 {
   font-size: clamp(3.25rem, 4.8vw, 5.5rem);
   line-height: 0.97;
@@ -2047,7 +2047,7 @@ h2 {
   font-size: 0.6875rem;
   border-color: #4a5043;
 }
-/* Interior pages keep the same grid with a quieter, practical hierarchy. */
+/* Interior page hierarchy. */
 .page-heading {
   padding-block: 62px;
 }
@@ -2552,7 +2552,7 @@ h2 {
   }
 }
 
-/* Rendered review: align the contact introduction and open up the About copy. */
+/* About and contact layouts. */
 .about-copy > .page-lead {
   margin-top: 18px;
   font-size: 1rem;
