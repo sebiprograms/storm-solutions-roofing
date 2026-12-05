@@ -23,6 +23,12 @@ npm run start
 
 Use the same exact `SITE_URL` as the preview origin. Keep `SITE_INDEXABLE=false` for previews.
 
+## Vercel preview
+
+Import the repository root, which contains `package.json`. `vercel.json` selects the Next.js framework, runs `npm run build` and uses the framework's default output directory. This overrides stale static-site settings from an import made before the application files were pushed. Do not select `public` as the output directory: it contains images and fonts, not the application pages.
+
+After pushing a change, wait for its deployment to finish and open the project's current domain. A previous deployment URL continues to show that previous build.
+
 ## Checks
 
 ```sh
