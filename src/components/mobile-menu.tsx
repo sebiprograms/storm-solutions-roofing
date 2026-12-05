@@ -1,27 +1,54 @@
 'use client';
 import Link from 'next/link';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { site } from '@/lib/site';
 export function MobileMenu() {
   const menu = useRef<HTMLDetailsElement>(null);
+  const navigation = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const disclosure = menu.current;
+    const links = navigation.current;
+    if (!disclosure || !links) return;
+    links.inert = !disclosure.open;
+    disclosure.dataset.animated = 'true';
+    return () => {
+      delete disclosure.dataset.animated;
+      links.inert = false;
+    };
+  }, []);
+
+  function closeMenu() {
+    if (navigation.current) navigation.current.inert = true;
+    menu.current?.removeAttribute('open');
+  }
+
   return (
     <details
       className="mobile-menu"
       ref={menu}
+      onToggle={(event) => {
+        if (navigation.current) navigation.current.inert = !event.currentTarget.open;
+      }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
-          menu.current?.removeAttribute('open');
+          closeMenu();
           menu.current?.querySelector('summary')?.focus();
         }
       }}
     >
-      <summary>
+      <summary
+        onClick={() => {
+          if (navigation.current) navigation.current.inert = Boolean(menu.current?.open);
+        }}
+      >
         Menu <span aria-hidden="true">+</span>
       </summary>
       <nav
+        ref={navigation}
         aria-label="Mobile navigation"
         onClick={(event) => {
-          if ((event.target as HTMLElement).closest('a')) menu.current?.removeAttribute('open');
+          if ((event.target as HTMLElement).closest('a')) closeMenu();
         }}
       >
         <Link href="/services">Our services</Link>

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readdir, readFile, unlink } from 'node:fs/promises';
 const paths = [
@@ -49,21 +49,101 @@ test('every page is accessible, crawlable and free of horizontal overflow', asyn
   }
 });
 
+async function sampleMenuMotion(menu: Locator, finish = false) {
+  return menu.evaluate(async (element, finish) => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const animations = element.getAnimations({ subtree: true });
+    for (const animation of animations) {
+      if (finish) animation.finish();
+      else {
+        animation.pause();
+        animation.currentTime = 100;
+      }
+    }
+    const icon = element.querySelector('summary > span')!;
+    const navigation = element.querySelector('nav')!;
+    const iconMatrix = new DOMMatrix(getComputedStyle(icon).transform);
+    return {
+      animations: animations.length,
+      angle: (Math.atan2(iconMatrix.b, iconMatrix.a) * 180) / Math.PI,
+      offset: new DOMMatrix(getComputedStyle(navigation).transform).m42,
+    };
+  }, finish);
+}
+
 for (const menuWidth of [390, 768]) {
-  test(`navigation disclosure works at ${menuWidth}px`, async ({ page }) => {
+  test(`navigation motion and disclosure work at ${menuWidth}px`, async ({ page }) => {
     await page.setViewportSize({ width: menuWidth, height: 844 });
     await page.goto('/');
     const menu = page.locator('.mobile-menu');
-    await menu.locator('summary').click();
+    const summary = menu.locator('summary');
+    const navigation = menu.locator('nav');
+    const opacity = () =>
+      menu.evaluate((el) => Number(getComputedStyle(el, '::details-content').opacity));
+    await expect(menu).toHaveAttribute('data-animated', 'true');
+    await summary.click();
+    const opening = await sampleMenuMotion(menu);
+    expect(opening.animations).toBeGreaterThanOrEqual(2);
+    expect(opening.angle).toBeGreaterThan(0);
+    expect(opening.angle).toBeLessThan(45);
+    expect(opening.offset).toBeGreaterThan(-12);
+    expect(opening.offset).toBeLessThan(0);
+    expect(await navigation.evaluate((el: HTMLElement) => el.inert)).toBe(false);
+    const opened = await sampleMenuMotion(menu, true);
+    expect(opened.angle).toBeCloseTo(45, 2);
+    expect(opened.offset).toBe(0);
+    await expect.poll(opacity).toBe(1);
+
+    await summary.click();
+    expect(await navigation.evaluate((el: HTMLElement) => el.inert)).toBe(true);
+    const closing = await sampleMenuMotion(menu);
+    expect(closing.angle).toBeGreaterThan(0);
+    expect(closing.angle).toBeLessThan(45);
+    expect(closing.offset).toBeGreaterThan(-12);
+    expect(closing.offset).toBeLessThan(0);
+    await page.keyboard.press('Tab');
+    await expect(menu.locator('nav a:focus')).toHaveCount(0);
+    await sampleMenuMotion(menu, true);
+    await expect.poll(opacity).toBe(0);
+
+    // Reverse the opening twice before it finishes; native state and focusability must agree.
+    await summary.click();
+    await summary.evaluate((element: HTMLElement) => {
+      element.click();
+      element.click();
+    });
+    await expect(menu).toHaveAttribute('open');
+    expect(await navigation.evaluate((el: HTMLElement) => el.inert)).toBe(false);
+    await sampleMenuMotion(menu, true);
     await menu.getByRole('link', { name: 'Our services', exact: true }).click();
     await expect(page).toHaveURL('/services');
     await expect(menu).not.toHaveAttribute('open');
-    await menu.locator('summary').click();
+    await summary.click();
     await page.keyboard.press('Escape');
     await expect(menu).not.toHaveAttribute('open');
-    await expect(menu.locator('summary')).toBeFocused();
+    await expect(summary).toBeFocused();
+    expect(await navigation.evaluate((el: HTMLElement) => el.inert)).toBe(true);
   });
 }
+
+test('navigation opens and closes immediately with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [390, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const menu = page.locator('.mobile-menu');
+    await expect(menu).toHaveAttribute('data-animated', 'true');
+    await menu.locator('summary').click();
+    const opened = await sampleMenuMotion(menu);
+    expect(opened.animations).toBe(0);
+    expect(opened.angle).toBeCloseTo(45, 2);
+    expect(opened.offset).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(menu).not.toHaveAttribute('open');
+    expect((await sampleMenuMotion(menu)).animations).toBe(0);
+    await expect(menu.locator('summary')).toBeFocused();
+  }
+});
 
 test('service index changes content and follows the matching service', async ({ page }) => {
   const isStormImage = (url: URL) =>
@@ -253,6 +333,13 @@ test('core content and contact alternatives remain available without JavaScript'
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:3100/');
   await expect(page.locator('main h1')).toContainText('BUILT TO');
+  const menu = page.locator('.mobile-menu');
+  await expect(menu).not.toHaveAttribute('data-animated');
+  await menu.locator('summary').click();
+  await expect(menu).toHaveAttribute('open');
+  await expect(menu.locator('nav')).not.toHaveAttribute('inert');
+  await menu.getByRole('link', { name: 'Our services', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3100/services');
   await page.goto('http://127.0.0.1:3100/contact');
   await expect(page.locator('.contact-phone')).toBeVisible();
   await expect(page.locator('.contact-email')).toBeVisible();
