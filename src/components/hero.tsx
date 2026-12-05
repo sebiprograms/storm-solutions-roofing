@@ -27,21 +27,7 @@ export function Hero() {
             Request an inspection <span aria-hidden="true">+</span>
           </Link>
           <Link className="hero-explore" href="#services">
-            Our services
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M5 19 19 5M5 5h14v14" />
-            </svg>
+            Our services <span aria-hidden="true">{'\u2197\uFE0E'}</span>
           </Link>
         </div>
       </div>
