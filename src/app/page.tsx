@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Hero } from '@/components/hero';
 import { HomeStory } from '@/components/home-story';
+import { TextArrow } from '@/components/text-arrow';
 export default function Home() {
   return (
     <main id="main">
@@ -17,7 +18,7 @@ export default function Home() {
             your roof, explain the options and help you plan the right work.
           </p>
           <Link href="/about" className="text-link">
-            About Storm Solutions <span aria-hidden="true">↗</span>
+            About Storm Solutions <TextArrow />
           </Link>
         </div>
       </section>

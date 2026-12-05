@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { site } from '@/lib/site';
+import { TextArrow } from './text-arrow';
 export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-heading">
@@ -27,7 +28,7 @@ export function Hero() {
             Request an inspection <span aria-hidden="true">+</span>
           </Link>
           <Link className="hero-explore" href="#services">
-            Our services <span aria-hidden="true">{'\u2197\uFE0E'}</span>
+            Our services <TextArrow />
           </Link>
         </div>
       </div>
