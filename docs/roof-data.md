@@ -1,52 +1,43 @@
-# Roof data and estimator pricing
+# Public roof data and estimator pricing
 
-Reviewed 6 December 2026. The estimator runs deterministic geometry and arithmetic. It does not call an LLM or consume GPT tokens.
+Reviewed 6 December 2026. The current measurement path uses public geographic data, customer-confirmed roof boundaries and slope, and deterministic arithmetic. No LLM or paid per-property measurement service is called. Google Solar, EagleView, ROOFLE and GEOSPAN are not part of this path.
 
-## Data paths
+## Public building outlines
 
-The backend must persist the lead and authorize its estimation session before calling `locateProperty`. The submitted structured address is reused; no address, contact detail, provider credential or session token belongs in a customer URL.
+`src/lib/public-roof-data.ts` queries two fixed public ArcGIS endpoints after the backend has saved the lead and authorized its session. Only a bounded location envelope is sent; contact information is never sent to the geographic services. The adapter returns nearby candidate polygons for the customer to select. It never identifies the nearest building as the customer's home.
 
-1. **A licensed measurement service** can be connected through `ROOF_PROPERTY_PROVIDER_URL`. The server sends one JSON POST containing only the property address and validates the normalized response. Enable this path only after confirming the provider contract permits this website to display the outline and retain the measurements, source and derived estimate in the CRM. Set `ROOF_PROPERTY_PROVIDER_LICENSE_CONFIRMED=true`, a source name and a public source/license URL after that review. The optional bearer token remains server-only.
-2. **Open geographic data** uses the U.S. Census Bureau's single-row batch POST geocoder and an explicitly configured owned or contracted Overpass endpoint. The Census point is interpolated along a street address range. It is used to search the area, never treated as a roof measurement or as evidence that the nearest building is correct. An OSM building is accepted only when its address tags match, or a matching address node lies inside exactly one building polygon. Missing, ambiguous, open, self-intersecting or unsupported geometry produces a manual assessment.
-3. **Manual assessment** retains the saved lead when either service is unavailable or the result is unreliable. No building or price is fabricated. If geocoding succeeds but outline lookup fails, its approximate location and the interpolation assumption remain available to the team.
+| Source                                                                                                                                       | Rights and provenance                                                                                                                                                                                                                                             | Coverage and limitations                                                                                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [TxGIO 2026 building footprints](https://feature.geographic.texas.gov/arcgis/rest/services/Buidlings/TxGIO_Building_Footprints/MapServer/0)  | The [official collection record](https://api.tnris.org/api/v1/collections/f60f199e-055e-4c8e-954e-7bf11f493c24) explicitly declares **CC0-1.0**. Commercial use, modification and retention do not require a per-property license. Source credit remains visible. | Derived from StratMap Class 6 lidar building points, generally for structures at least 400 sq ft. The 2026 release date is not each building's acquisition date: retain `sourceyear` when supplied. Coverage is incomplete and outlines may be generalized. |
+| [H-GAC / Harris County 2018 lidar footprints](https://www.gis.hctx.net/arcgishcpid/rest/services/HCFCD/Building_Footprints_2018/MapServer/0) | The publisher's layer description permits use/reproduction subject to acknowledging **Houston-Galveston Area Council**; its copyright credit also includes Esri. The returned attribution preserves that credit and link. This is not represented as CC0.         | Public fallback for Harris County, derived from 2018 lidar and delivered in 2019. Misclassified objects and outdated geometry are possible. It is not a surveyed boundary or a guarantee of current roof conditions.                                        |
 
-The public Overpass instances are not the production backend. Their [resource-use guidance](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) specifically identifies depending on public instances as an app backend as problematic. Configure an owned or contracted endpoint in `ROOF_FOOTPRINT_OVERPASS_URL`. Do not silently rotate public mirrors when a query is rejected.
+The adapter requests WGS84 GeoJSON with `outSR=4326` and `returnZ=false`. Native source projections are not assumed to be latitude/longitude. It retains every supported ring vertex, computes projected horizontal area using the existing geometry validator, and rejects open, intersecting, excessively large, distant or unsupported polygons. Polygon holes are rejected rather than silently filled; supported multipart geometry becomes separately selectable parts. Source object IDs, acquisition years where known, source URLs and credit remain with the candidates.
 
-[Census geocoder documentation](https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html) describes both interpolation and the batch POST format. A live request using the Census Bureau's published headquarters example returned an exact address match during implementation. That proves endpoint availability, not coverage or accuracy for every Houston roof.
+Neither dataset gives a universally verified distinction between a surveyed wall outline and a current roof edge. The candidates therefore record `outlineKind: unknown`; no automatic overhang enlargement is applied. TxGIO's `Slope_HL` describes adjacent-ground grade, and `ChkPolyV` describes HAG/LAG checks. **Neither is roof pitch or roof-area confidence.** No pitch is inferred from ground grades, building height or the source's `GeomType` category.
 
-[OpenStreetMap data is licensed under ODbL](https://www.openstreetmap.org/copyright). The customer interface must show the returned attribution link whenever it displays an OSM outline, and any future export of the data must preserve its source/license information. Customer contact information is separate from the geographic source data. Review ODbL obligations before publicly redistributing a database of outlines.
+Queries cover a 150 m radius by default, with an allowed 50–200 m radius, at most 200 candidates and 500 vertices per ring. Each response is limited to 2 MB and eight seconds. The endpoints, SQL predicate and requested field lists are fixed. Redirects and arbitrary target URLs are refused. A truncated collection is not presented as a complete neighborhood result. If outlines are unavailable, the existing lead remains saved and the aerial interface can offer manual tracing or a professional inspection.
 
-### Normalized licensed-service response
+## Public aerial imagery
 
-The configured adapter accepts the following JSON response. Coordinates are decimal degrees; the footprint is a closed ring of 4–500 latitude/longitude objects, with the last point equal to the first. The server calculates its area from the polygon rather than trusting a supplied bounding box or client-entered area. Optional roof surface area and slope must come from data the provider is permitted to supply and retain.
+`PUBLIC_ROOF_IMAGERY` uses the official [USGS NAIP Plus ImageServer](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer), with a fixed mosaic filter selecting **agency = USDA**. This avoids silently mixing the service's other partner imagery into the application. USGS explicitly identifies CONUS NAIP imagery as [public domain](https://www.usgs.gov/programs/national-geospatial-program/supporting-themes), supporting commercial display without an imagery subscription. Attribution is **USDA, USGS The National Map: Orthoimagery**. No Google, Esri World Imagery or Maxar layer is used.
 
-```ts
-{
-  address: { line1, city, state, postalCode },
-  coordinates: { latitude, longitude },
-  footprint: [
-    { latitude, longitude },
-    // Remaining ring vertices, ending at the first vertex.
-  ],
-  roofAreaSqFt?: number,
-  pitchRise?: number, // Rise in inches per 12 inches of horizontal run.
-  confidence: 'high' | 'medium',
-  assumptions?: string[]
-}
-```
+The map uses the ImageServer's dynamic raster export with a Web Mercator bounding-box substitution. The exact Katy test location's source catalog identified **USDA NAIP, acquired 13 September 2022, 0.6-meter resolution**. Its 150-meter-wide export returned a real aerial JPEG and was visually checked. A separate, older National Map cached zoom-19 tile returned 404; the dynamic ImageServer path avoids relying on unpopulated cache levels.
 
-The echoed address must match the submitted street, city, state and ZIP after conservative normalization. Geometry has to be local to the returned coordinates, within supported size limits and consistent with any measured roof area. The adapter rejects redirects and non-HTTPS/private destinations, bounds response size, uses a timeout and never sends credentials to the browser. It is an operator-configured server integration; customers cannot choose its URL.
+The default descriptor uses a native zoom of 18 for this imagery class. Enlarging it further does not create new ground detail, and the verified 0.6-meter figure applies to the tested image, not every address. `publicRoofImagery` performs one USDA-only catalog query for the property's point, limited to 12 seconds and 2 MB, ordered by source year/acquisition date, and locks the raster export to that validated image's object ID. It returns the actual catalog year, a consistent acquisition date and meter resolution where supplied; native zoom is derived from that resolution. Ambiguous units are not converted. Missing or failed metadata leaves the permitted default with unknown acquisition year instead of inventing a date. The service was refreshed in March 2025, which is not an image acquisition date.
 
-### Practical production choices
+The UI must not describe the imagery as current or imply that it resolves shingle condition. Trees, image age and limited resolution can prevent reliable tracing. Locking a raster keeps the displayed source consistent with its metadata; viewing beyond that source tile's coverage may show no imagery. This CONUS NAIP permission must not be generalized to commercially sourced imagery in other government services or regions.
 
-| Option                                                                                                                    | Current commercial context                                                                                                                                                                                                                                                                                       | Integration decision                                                                                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Eagleview API](https://company.eagleview.com/developer/)                                                                 | Official developer tools support aerial measurements and estimating integrations. [Published pricing](https://www.eagleview.com/pricing/) lists Bid Perfect residential reports at $18, and Premium small-roof reports from $24.25–$32.75 depending on account tier. Larger roofs and account agreements differ. | A realistic provider to evaluate for a JobNimbus-connected workflow. Confirm API entitlement, delivery latency, usage cost and CRM retention/display rights, then normalize the licensed response. A report price does not establish instant API access. |
-| [Roofr reports](https://roofr.com/measurement-reports)                                                                    | The official measurements page advertises reports from $13 and delivery as fast as two hours; [plan details](https://roofr.com/pricing) affect report cost.                                                                                                                                                      | Useful for a team-reviewed estimate, not proof of a synchronous instant-measurement API. Verify account/API access and rights before building an adapter.                                                                                                |
-| [Google Solar API](https://developers.google.com/maps/documentation/solar/reference/rest/v1/buildingInsights/findClosest) | The API supplies building/roof statistics with a billed Google Cloud project. Its [current policies](https://developers.google.com/maps/documentation/solar/policies) restrict storing and deriving content and impose attribution requirements.                                                                 | Not enabled by default. Indefinite CRM storage of coordinates, outlines and derived estimates needs a contract/use-case review. A successful API call alone is not permission for the requested historical CRM workflow.                                 |
-| Owned or contracted regional OSM service                                                                                  | Open data has licensing obligations; operating or contracting a reliable query endpoint has its own infrastructure/service cost. Mapped-address and roof-slope coverage varies.                                                                                                                                  | Supported through the Overpass path. It has conservative fallbacks and is not a promise of complete residential roof coverage.                                                                                                                           |
+## Address location and live verification
 
-No provider account, billable report order or paid resource was created by the measurement code.
+The [Census batch geocoder](https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html) accepts the complete property address in a single-row POST. Its interpolated street-range point is used to center the search, not as a rooftop location. Customer confirmation of the actual building is required.
+
+On 6 December 2026, a real Katy 77449 test address returned an exact Census address match. TxGIO returned no local candidates, while the integrated H-GAC fallback returned **87 valid nearby outlines in 3.89 seconds** at the default search radius. A USGS dynamic export returned a nonempty aerial JPEG. These checks establish endpoint functionality and local availability; they do not validate any selected roof's area against an onsite measurement. The count and latency are one observation, not a coverage or performance guarantee.
+
+## Slope, accuracy and remaining work
+
+Phase 1 calculates horizontal polygon area and applies the customer's confirmed slope category: flat 0/12, shallow 4/12, medium 7/12 or steep 10/12. The multiplier is `sqrt(1 + (rise / 12)^2)`. These are representative assumptions, not measurements of the roof's individual planes. A suggested medium category is a starting selection, not a lidar result. Each structure needs its own confirmed outline and slope; overlapping areas must not be counted twice.
+
+No automatic lidar plane reconstruction is claimed by this public-outline adapter. The source data may originate from lidar, but a 2D outline, average height or coarse DEM is not a reconstructed roof. Spatially bounded 3DEP point retrieval, roof-plane fitting and comparison against independently verified measurements remain separate enhancements. There is no validated 5–10% accuracy claim or statistical confidence interval. Until held-out onsite/reference measurements establish accuracy, results are assumption-based preliminary estimates.
 
 ## Authorized preliminary pricing
 
@@ -60,7 +51,7 @@ On 6 December 2026, the site owner authorized the preliminary ranges below for o
 
 The authorized ranges apply to roof surface area, not living area or lot size. An onsite inspection must establish the actual measurements, materials, scope and final price. Decking damage, tear-off layers, access, roof complexity, permits and regional/service availability can change the final quote. Supplier/report charges are business costs, not a customer payment step.
 
-Installed market rates often already include material waste. The authorized preliminary schedule therefore uses zero additional waste rather than counting it twice. The software supports an explicit 0–30% allowance if a future approved rate basis requires one. Pitch is separate: footprint area is multiplied by `sqrt(1 + (pitchRise / 12)^2)` when roof surface area is not supplied by the licensed measurement. That model assumes a uniform slope and does not measure individual facets, overhangs or repairs. A visitor-supplied slope remains an assumption. A calculated uniform-slope estimate is not labeled high confidence.
+Installed market rates often already include material waste. The authorized preliminary schedule therefore uses zero additional waste rather than counting it twice. The software supports an explicit 0–30% allowance for pitched materials if a future approved rate basis requires one. Pitch is separate: a confirmed horizontal outline is multiplied by `sqrt(1 + (pitchRise / 12)^2)`. That model assumes a uniform slope within each structure and does not measure individual facets, overhangs or repairs. A visitor-supplied slope remains an assumption. A calculated uniform-slope estimate is not labeled high confidence.
 
 The estimator rounds the low end down and high end up to the nearest $100. It requires a confirmed, reliably identified outline and an available slope before generating a price. The same lead retains its measurements, selections, assumptions and pricing version. A final scope and price still require professional inspection; submitting the form or viewing an estimate does not book one.
 
@@ -89,3 +80,57 @@ Set this JSON in `ROOF_ESTIMATE_PRICING_JSON` on the intended deployment to enab
 ```
 
 Only a reviewed schedule with `approved: true` is accepted in server-only `ROOF_ESTIMATE_PRICING_JSON`. Missing, malformed, inverted or unapproved rates produce a saved manual-pricing request with no invented dollar amount. Never put the schedule's configuration credentials or geographic-service tokens in `NEXT_PUBLIC_` variables.
+
+### Provisional flat-roof review
+
+The owner requested a separate **$6–$12 per roof square foot installed** flat-roof range for review on 6 December 2026. Contractor approval is pending. The preview schedule adds the entry below without changing the authorized shingle or metal rates:
+
+```json
+"flat-roofing": {
+  "lowPerSqFt": 6,
+  "highPerSqFt": 12,
+  "wastePercent": 0,
+  "contractorApproved": false,
+  "maxAreaSqFt": 10000
+}
+```
+
+Unapproved flat pricing also requires server-only `ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT=true` in a Vercel preview or explicit local test/development environment. That override never enables an unapproved flat rate in Vercel production. The production schedule has not been given a flat rate. Restored estimates are checked too: `pricingApproval` records whether a flat result was provisional or approved, and production withholds provisional or older unmarked cached prices until an approved recalculation. The stored measurements and audit remain intact. After contractor approval, an authorized operator can publish a separately reviewed schedule with `contractorApproved:true`; merely changing the preview flag is insufficient.
+
+Flat roofing is independent of shingle and standing-seam materials. A 0/12 selected slope uses a 1.0 multiplier, so its estimated surface area equals its confirmed horizontal area. The all-inclusive flat rate requires zero added waste, labor or material charges. Standard single-structure flat roofs can receive the provisional preview range; mixed pitched/flat structures, multiple flat structures, more than 20 outline corners, areas above the configured ceiling, invalid geometry or missing approved configuration retain a professional-assessment fallback. The default 10,000 sq ft ceiling and corner limit are conservative screening rules, not measured accuracy thresholds or proof that every smaller roof is standard. Unusual systems, drainage, concealed damage and actual scope still require professional inspection. All selections, assumptions, measurements and results stay on the captured lead.
+
+Pricing is presently managed through restricted server configuration. No employee dashboard existed to extend, and this pass does not claim to deliver a pricing dashboard or JobNimbus settings screen.
+
+## Internal accuracy benchmarking
+
+`npm run roofs:benchmark -- /path/to/verified-roofs.json --output .local/roof-benchmark.json` reads verified reference observations and produces aggregate JSON. CSV input is also supported. Existing output files are never overwritten; without `--output`, aggregate JSON is printed to stdout. `--help` describes the command. Input is limited to 10 MiB and 10,000 observations.
+
+JSON input is an array of records with exactly these fields; CSV uses the same nine headers in any order:
+
+```csv
+propertyId,split,roofType,method,provider,region,complexity,estimatedAreaSqFt,verifiedAreaSqFt
+```
+
+Use opaque property IDs, not addresses, customer names or contact details. `split` is `calibration` or `validation`. Area units are square feet; verified area must be positive and finite. A zero estimate remains a 100% error, not a successful result silently dropped from the sample. Repeated observations for the same property/method/provider are rejected, and one property's reference area must agree across methods. A property cannot appear in both splits. No reference measurements, vendor reports or production benchmark rows are supplied with this utility.
+
+The report keeps calibration and held-out validation separate. Within each split it reports overall observations and unique property counts, groups by method/provider/roof type/region/complexity/property size, and combined cohorts. Property-size cohorts use only verified area, with static square-foot ranges below 2,000; 2,000 to below 5,000; 5,000 to below 10,000; and 10,000 or more. Estimated area never determines a property's size cohort. Metrics include mean absolute percentage error (MAPE), median absolute percentage error, root mean squared error in square feet, maximum absolute percentage error, mean signed area error, mean signed percentage error, and percentages within inclusive 5%, 10% and 15% error thresholds. Positive signed error indicates overestimation. Overall metrics count observations; comparing methods on the same roofs does not create additional independent properties.
+
+Empty inputs produce no accuracy statistics. Synthetic arithmetic fixtures exist only in automated tests. The utility has not been run against a representative set of independently verified Houston roofs, so it establishes no achieved area accuracy, statistical interval, geographic coverage or unrestricted-release approval. Tune assumptions on calibration properties, freeze the method, then evaluate a separate representative validation set covering roof forms, sizes and complexity before making accuracy claims.
+
+## Phase 2: actual 3DEP availability and processing status
+
+The [AWS 3DEP registry](https://registry.opendata.aws/usgs-lidar/) identifies the anonymous **`usgs-lidar-public` EPT bucket** as public access and US Government Public Domain. Its separate raw **`usgs-lidar` bucket is requester pays** and is not used. The [USGS 3DEP program](https://www.usgs.gov/3d-elevation-program) states that its products are available without use restrictions.
+
+Read-only checks on 6 December 2026 confirmed that the Katy test neighborhood intersects [TX_Coastal_B1_2018 EPT metadata](https://usgs-lidar-public.s3.us-west-2.amazonaws.com/TX_Coastal_B1_2018/ept.json). Its declared horizontal CRS is EPSG:3857 and its point schema includes classification/return fields. The local hierarchy cell `11-714-456-1022` reports 41,356 points; an anonymous HEAD request to its [206,930-byte LAZ chunk](https://usgs-lidar-public.s3.us-west-2.amazonaws.com/TX_Coastal_B1_2018/ept-data/11-714-456-1022.laz) returned HTTP 200 with byte-range support. The hierarchy cell is roughly 95 m wide in the dataset projection. This demonstrates local point-cloud availability, not verified roof point density, classification quality, complete roof coverage or reconstructed roof planes. No LAZ point cloud was downloaded or fitted during this check.
+
+The local Python interpreter is 3.14.4. PDAL and the inspected processing modules (NumPy, SciPy, Open3D, Shapely, PyProj, Laspy, Rasterio and FastAPI) are not installed. No container, processing service or paid infrastructure was provisioned. **Automatic lidar slope/plane reconstruction is not operational**; the public footprint-and-confirmed-slope path operates independently.
+
+A reproducible bounded enhancement should:
+
+1. Start from the customer's confirmed building polygon, not the interpolated street point. Cache the public EPT metadata and intersecting hierarchy pages from the fixed dataset URL above.
+2. Transform a small buffered roof window to the EPT CRS and read only intersecting chunks using PDAL's documented [EPT reader `bounds` option](https://pdal.io/en/stable/stages/readers.ept.html). Cap the window, chunk count, download bytes, point count and processing time. Do not fetch the regional dataset or access requester-pays resources.
+3. Confirm source vertical units/datum from authoritative acquisition metadata before combining horizontal distances and Z. Reproject horizontal coordinates to a suitable local metric CRS, such as UTM zone 15N around Katy, rather than measuring roof slope directly in Web Mercator.
+4. Within the selected polygon, exclude ground, vegetation, noise and adjacent structures, then fit roof planes using PDAL/NumPy/SciPy and polygon tools. Record actual retained point density, plane residuals, vegetation gaps, reconstruction completeness and data age. A generic ground DEM is insufficient.
+5. Sum independently reconstructed plane surfaces only when those checks support a result. Otherwise retain the confirmed-footprint method. Run queued CPU/memory-bounded processing outside Next.js serverless requests, cache by geometry/dataset/version, and evaluate held-out reference properties with the benchmarking utility before exposing inferred slopes or claiming accuracy.
+
+These steps are an implementation plan, not a claim that the roof reconstruction pipeline has been run successfully.

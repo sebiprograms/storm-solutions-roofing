@@ -42,13 +42,13 @@ npm run format:check
 npm run build
 ```
 
-The browser suite starts its own development server on port 3100 with an isolated, ignored local PostgreSQL directory. It explicitly clears production database, CRM and property-provider credentials and uses synthetic details. Stop any other Next development server first. macOS automatically uses installed Google Chrome. Elsewhere, run `npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to a supported Chromium binary. Test traces and screenshots are ignored.
+The browser suite starts its own development server on port 3100 with an isolated, ignored local PostgreSQL directory. It explicitly clears production database and CRM credentials, disables external property lookup and uses synthetic details. The map interaction test supplies an explicit imagery fixture; hosted checks separately exercise real public sources. Stop any other Next development server first. macOS automatically uses installed Google Chrome. Elsewhere, run `npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to a supported Chromium binary. Test traces and screenshots are ignored.
 
 ## Pages and interactions
 
 Home; services overview; standing seam metal; asphalt shingles; inspections and storm damage; maintenance and repairs; about; project gallery; contact; privacy; custom 404. Legacy Squarespace product and appointment routes have permanent redirects.
 
-The homepage work showcase uses company photos and a controllable background video. The estimator opens from a fixed green desktop tab or the mobile contact bar, saves contact details first and requires a valid server session before geographic lookup or pricing. Its calculations are deterministic and use no LLM inference. The mobile/tablet menu uses a native disclosure enhanced with link-close and Escape behavior.
+The homepage work showcase uses company photos and a controllable background video. The estimator opens from a fixed green desktop tab or the mobile contact bar, saves contact details first and requires a valid server session before geographic lookup or pricing. Customers confirm or trace their roof over public aerial imagery and choose Flat, Shallow, Medium or Steep. Area and pricing calculations are deterministic and use no LLM inference or paid per-property service. The mobile/tablet menu uses a native disclosure enhanced with link-close and Escape behavior.
 
 ## Architecture
 
@@ -57,7 +57,9 @@ The homepage work showcase uses company photos and a controllable background vid
 - `src/components/` — server-rendered presentation with client components for navigation, forms, the work showcase and estimator drawer.
 - `src/lib/leads/` — shared PostgreSQL storage, session authorization, lead lifecycle, delivery outbox and restricted management service.
 - `src/app/api/inquiries/` and `src/app/api/estimator/` — validated, bounded, spam-protected lead and estimate endpoints.
-- `src/lib/roof-estimate.ts` — licensed-data adapters and deterministic roof/pricing calculations.
+- `src/lib/public-roof-data.ts` and `public-roof-property.ts` — bounded public footprint, aerial imagery and address lookup.
+- `src/lib/confirmed-roof.ts` and `roof-estimate.ts` — confirmed geometry, slope, overlap validation and approved pricing calculations.
+- `src/lib/roof-benchmark.ts` — comparison with independently verified roof areas, with separate calibration and validation sets.
 - `db/` — reviewed database migration and setup tooling.
 - `public/fonts/` — self-hosted licensed fonts and OFL licenses.
 - `public/images/` — optimized local images.
@@ -67,7 +69,8 @@ The homepage work showcase uses company photos and a controllable background vid
 - [Research and art direction](docs/design-research.md)
 - [Asset documentation](docs/assets.md)
 - [Lead delivery contract and configuration](docs/lead-delivery.md)
-- [Roof data and inactive market-pricing review](docs/roof-data.md)
+- [Public roof data, licensing and approved preliminary pricing](docs/roof-data.md)
+- [Quote implementation report and remaining dependencies](docs/quote-system.md)
 - [Verification and measured performance](docs/verification.md)
 - [Launch dependencies and migration](docs/launch.md)
 
