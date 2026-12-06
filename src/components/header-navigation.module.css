@@ -1,0 +1,143 @@
+.desktopLinks,
+.desktopDropdown,
+.mobileDropdown {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desktopLinks {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 1120px) {
+  .desktopLinks {
+    font-size: 0.8125rem;
+  }
+}
+
+.desktopLinks > li {
+  display: flex;
+  align-items: center;
+}
+
+.desktopLinks > li > a {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  white-space: nowrap;
+}
+
+.desktopGroup {
+  position: relative;
+}
+
+.desktopGroup:has(details[open]) > a,
+.desktopLinks a:hover,
+.desktopSummary:hover,
+.mobileGroup[open] > summary,
+.mobileDropdown a:hover {
+  color: var(--violet);
+}
+
+.desktopSummary,
+.mobileGroup > summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.desktopSummary::-webkit-details-marker,
+.mobileGroup > summary::-webkit-details-marker {
+  display: none;
+}
+
+.desktopSummary {
+  justify-content: center;
+  width: 26px;
+  min-height: 42px;
+}
+
+.chevron {
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+details[open] > summary .chevron {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.desktopDropdown {
+  position: absolute;
+  inset: 100% auto auto 0;
+  width: max-content;
+  min-width: 15rem;
+  max-width: 20rem;
+  max-height: calc(100dvh - var(--header-height));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 7px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 24px #0002;
+}
+
+.desktopGroup:nth-last-child(-n + 3) .desktopDropdown {
+  inset-inline: auto 0;
+}
+
+.desktopDropdown a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.desktopDropdown a:focus-visible {
+  outline-offset: -3px;
+}
+
+.desktopDropdown a:hover {
+  background: #61409a0d;
+}
+
+.mobileGroups {
+  margin-bottom: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.mobileGroup {
+  border-bottom: 1px solid var(--line);
+}
+
+.mobileGroup > summary {
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 8px 8px 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.mobileDropdown {
+  padding: 0 12px 8px;
+}
+
+.mobileDropdown a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 7px 0;
+  font-size: 0.9375rem;
+}
