@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { propertyServices } from '@/lib/services';
+import { propertyServices, propertyServicesIntro } from '@/lib/services';
 import { TextArrow } from './text-arrow';
 import styles from './property-services.module.css';
 
@@ -16,10 +16,7 @@ export function PropertyServices() {
         <p className={styles.lead}>
           Roofing for Houston homes, businesses & multi-family properties
         </p>
-        <p className={styles.intro}>
-          Every project starts with a look at the property. We’ll help you work out whether the roof
-          needs a repair or replacement, and what the job is likely to involve.
-        </p>
+        <p className={styles.intro}>{propertyServicesIntro}</p>
       </div>
       <div className={styles.grid}>
         {propertyServices.map((service) => (

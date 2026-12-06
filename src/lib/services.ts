@@ -144,6 +144,9 @@ export function getService(slug: string) {
   return services.find((service) => service.slug === slug);
 }
 
+export const propertyServicesIntro =
+  'Every roofing and siding job comes with its own set of variables, different structures, different budgets, and different goals. We look at what you own and build a plan around what makes the most sense for you.';
+
 export const propertyServices = [
   {
     slug: 'residential-roofing',
