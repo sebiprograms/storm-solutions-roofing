@@ -446,6 +446,24 @@ test('a mocked saved-session fixture covers footprint confirmation and completed
   await expect(
     dialog.getByRole('link', { name: 'Browser test fixture', exact: true }),
   ).toHaveAttribute('href', 'https://example.invalid/property-data');
+  const materialInput = dialog.getByLabel('Roofing material', { exact: true });
+  const roofConfirmation = dialog.getByRole('checkbox');
+  await roofConfirmation.check();
+  await dialog.getByRole('radio', { name: 'Flat', exact: true }).check();
+  await expect(roofConfirmation).not.toBeChecked();
+  await expect(materialInput).toHaveValue('flat-roofing');
+  await expect(materialInput.getByRole('option')).toHaveCount(1);
+  await expect(
+    materialInput.getByRole('option', { name: 'Flat roofing', exact: true }),
+  ).toHaveCount(1);
+  await roofConfirmation.check();
+  await dialog.getByRole('radio', { name: 'Medium Suggested', exact: true }).check();
+  await expect(roofConfirmation).not.toBeChecked();
+  await expect(materialInput).toHaveValue('asphalt-shingles');
+  await expect(materialInput.getByRole('option')).toHaveCount(2);
+  await expect(
+    materialInput.getByRole('option', { name: 'Flat roofing', exact: true }),
+  ).toHaveCount(0);
   await dialog.getByLabel('Roofing material', { exact: true }).selectOption('standing-seam-metal');
   await dialog.getByRole('button', { name: 'Calculate my estimate', exact: true }).click();
   await expect(dialog.getByRole('checkbox')).toBeFocused();

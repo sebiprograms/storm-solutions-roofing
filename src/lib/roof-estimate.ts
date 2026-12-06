@@ -13,6 +13,8 @@ import {
 
 export type RoofEnvironment = {
   NODE_ENV?: string;
+  VERCEL_ENV?: string;
+  ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT?: string;
   ROOF_PROPERTY_PROVIDER_URL?: string;
   ROOF_PROPERTY_PROVIDER_TOKEN?: string;
   ROOF_PROPERTY_PROVIDER_LICENSE_CONFIRMED?: string;
@@ -68,6 +70,17 @@ const rateSchema = z
   .strict()
   .refine((value) => value.highPerSqFt >= value.lowPerSqFt);
 
+const flatRateSchema = z
+  .object({
+    lowPerSqFt: z.number().finite().positive().max(500),
+    highPerSqFt: z.number().finite().positive().max(500),
+    wastePercent: z.literal(0),
+    contractorApproved: z.boolean(),
+    maxAreaSqFt: z.number().finite().min(200).max(200_000).optional().default(10_000),
+  })
+  .strict()
+  .refine((value) => value.highPerSqFt >= value.lowPerSqFt);
+
 const pricingSchema = z
   .object({
     approved: z.literal(true),
@@ -77,6 +90,7 @@ const pricingSchema = z
       .object({
         'asphalt-shingles': rateSchema.optional(),
         'standing-seam-metal': rateSchema.optional(),
+        'flat-roofing': flatRateSchema.optional().catch(undefined),
       })
       .strict(),
   })
@@ -675,6 +689,60 @@ export function approvedRoofPricing(env: RoofEnvironment = process.env) {
   }
 }
 
+export function roofMaterialPricing(material: RoofMaterial, env: RoofEnvironment = process.env) {
+  const pricing = approvedRoofPricing(env);
+  if (!pricing) return null;
+  if (material === 'flat-roofing') {
+    const rate = pricing.materials['flat-roofing'];
+    const provisionalAllowed =
+      env.ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT === 'true' &&
+      env.VERCEL_ENV !== 'production' &&
+      (env.VERCEL_ENV === 'preview' || ['test', 'development'].includes(env.NODE_ENV ?? ''));
+    if (!rate || (!rate.contractorApproved && !provisionalAllowed)) return null;
+    return {
+      version: pricing.version,
+      rate,
+      provisional: !rate.contractorApproved,
+      maxAreaSqFt: rate.maxAreaSqFt,
+    };
+  }
+  const rate = pricing.materials[material];
+  return rate ? { version: pricing.version, rate, provisional: false, maxAreaSqFt: null } : null;
+}
+
+export function flatRoofReviewReason({
+  material,
+  footprints,
+  pitchRises,
+  footprintSqFt,
+  confidence,
+  maxAreaSqFt = 10_000,
+}: {
+  material: RoofMaterial;
+  footprints: PropertyCoordinates[][];
+  pitchRises: number[];
+  footprintSqFt: number;
+  confidence: RoofProperty['confidence'];
+  maxAreaSqFt?: number;
+}): string | null {
+  const hasFlat = pitchRises.some((rise) => rise === 0);
+  if (!hasFlat && material !== 'flat-roofing') return null;
+  if (hasFlat && pitchRises.some((rise) => rise !== 0))
+    return 'Your property combines flat and pitched roofs. Our team will review the roofing systems and price each section separately.';
+  if (material !== 'flat-roofing')
+    return 'Flat roofs need a suitable roofing system and drainage assessment. Select flat roofing or request a free professional inspection.';
+  if (pitchRises.some((rise) => rise !== 0))
+    return 'Flat roofing pricing requires a confirmed flat roof. Our team will review the selected slope and suitable roofing system.';
+  if (!['high', 'medium'].includes(confidence))
+    return 'The roof data needs to be verified before we can price this flat roof. Your information is saved for a professional inspection.';
+  const corners = footprints[0]
+    ? new Set(footprints[0].map((point) => `${point.latitude},${point.longitude}`)).size
+    : 0;
+  if (footprints.length !== 1 || footprintSqFt > maxAreaSqFt || corners > 20)
+    return 'This flat roof needs a professional review of its size, layout, roofing system and drainage before we can provide a price.';
+  return null;
+}
+
 export function calculateEstimate(
   property: RoofProperty,
   selectionInput: EstimateSelection,
@@ -721,6 +789,7 @@ export function calculateEstimate(
   const calculatedArea = calculateRoofSurfaceArea(property.footprintSqFt, pitchRise);
   if (calculatedArea === null) return base;
   const measuredSurface =
+    material !== 'flat-roofing' &&
     property.roofAreaSqFt !== null &&
     (selection.data.pitchRise === undefined || selection.data.pitchRise === property.pitchRise);
   const roofAreaSqFt = measuredSurface ? property.roofAreaSqFt : calculatedArea;
@@ -731,8 +800,17 @@ export function calculateEstimate(
       : `Roof surface area assumes a uniform ${pitchRise}:12 slope across the mapped footprint.`,
     'The final scope and price require a professional inspection. No inspection is booked by this estimate.',
   ];
-  const pricing = approvedRoofPricing(env);
-  const rate = pricing?.materials[material];
+  const pricing = roofMaterialPricing(material, env);
+  const rate = pricing?.rate;
+  const flatReview = flatRoofReviewReason({
+    material,
+    footprints: [property.footprint],
+    pitchRises: [pitchRise],
+    footprintSqFt: property.footprintSqFt,
+    confidence: property.confidence,
+    maxAreaSqFt: pricing?.maxAreaSqFt ?? 10_000,
+  });
+  if (flatReview) return { ...base, roofAreaSqFt, assumptions, message: flatReview };
   if (!rate)
     return {
       ...base,
@@ -762,7 +840,14 @@ export function calculateEstimate(
     confidence: measuredSurface ? property.confidence : 'medium',
     assumptions: [
       ...assumptions,
-      `The material allowance includes ${rate.wastePercent}% waste.`,
+      ...(pricing?.provisional
+        ? [
+            'Flat roofing uses provisional preview rates that have not been approved by the contractor for production.',
+          ]
+        : []),
+      material === 'flat-roofing'
+        ? 'The flat-roof installed rate includes labor and material allowance; no separate labor charge or extra waste percentage is added. Roof slope multiplier: 1.0.'
+        : `The material allowance includes ${rate.wastePercent}% waste.`,
       'Repairs or additional work discovered during inspection may change the final price.',
     ],
     pricingVersion: pricing!.version,

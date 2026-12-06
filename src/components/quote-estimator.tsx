@@ -421,6 +421,18 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
     setFields((current) => ({ ...current, [key]: value }));
   }
 
+  function updateStructures(next: RoofStructure[]) {
+    setStructures(next);
+    setFootprintConfirmed(false);
+    const flat = next.length ? next.some((item) => item.slope === 'flat') : slope === 'flat';
+    setMaterial((current) =>
+      flat ? 'flat-roofing' : current === 'flat-roofing' ? 'asphalt-shingles' : current,
+    );
+    if (!next.some((item) => item.id === slopeStructureId)) {
+      setSlopeStructureId(next[0]?.id || null);
+    }
+  }
+
   function fieldAccessibility(name: string) {
     return {
       'aria-invalid': errors[name] ? (true as const) : undefined,
@@ -567,6 +579,12 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
     typeof estimate.priceLow === 'number' &&
     typeof estimate.priceHigh === 'number';
   const manual = snapshot?.stage === 'manual_assessment' && !editingEstimate;
+  const flatRoof = structures.length
+    ? structures.some((item) => item.slope === 'flat')
+    : slope === 'flat';
+  const materialChoices = roofMaterials.filter((item) =>
+    flatRoof ? item.value === 'flat-roofing' : item.value !== 'flat-roofing',
+  );
   const formatted = (value: number) =>
     new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);
   const money = (value: number) =>
@@ -986,13 +1004,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                       key={`${snapshot.leadId}-${property.status}`}
                       property={property}
                       structures={structures}
-                      onChange={(next) => {
-                        setStructures(next);
-                        setFootprintConfirmed(false);
-                        if (!next.some((item) => item.id === slopeStructureId)) {
-                          setSlopeStructureId(next[0]?.id || null);
-                        }
-                      }}
+                      onChange={updateStructures}
                       onReadyChange={setMapReady}
                       disabled={pending !== null}
                     />
@@ -1025,7 +1037,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                       disabled={pending !== null}
                       {...fieldAccessibility('material')}
                     >
-                      {roofMaterials.map((item) => (
+                      {materialChoices.map((item) => (
                         <option key={item.value} value={item.value}>
                           {item.label}
                         </option>
@@ -1059,10 +1071,20 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     onChange={(value) => {
                       setSlope(value);
                       const target = slopeStructureId || structures[0]?.id;
-                      setStructures((current) =>
-                        current.map((item) =>
-                          item.id === target ? { ...item, slope: value } : item,
-                        ),
+                      const next = structures.map((item) =>
+                        item.id === target ? { ...item, slope: value } : item,
+                      );
+                      setStructures(next);
+                      setFootprintConfirmed(false);
+                      const flat = next.length
+                        ? next.some((item) => item.slope === 'flat')
+                        : value === 'flat';
+                      setMaterial((current) =>
+                        flat
+                          ? 'flat-roofing'
+                          : current === 'flat-roofing'
+                            ? 'asphalt-shingles'
+                            : current,
                       );
                     }}
                     disabled={pending !== null}

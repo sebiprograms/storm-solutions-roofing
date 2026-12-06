@@ -68,6 +68,21 @@ const env = {
   SITE_URL: 'https://roof.example',
   ROOF_ESTIMATE_PRICING_JSON: rates,
 };
+function flatEnvironment(contractorApproved = false, maxAreaSqFt?: number) {
+  const pricing = JSON.parse(rates);
+  pricing.materials['flat-roofing'] = {
+    lowPerSqFt: 6,
+    highPerSqFt: 12,
+    wastePercent: 0,
+    contractorApproved,
+    ...(maxAreaSqFt === undefined ? {} : { maxAreaSqFt }),
+  };
+  return {
+    ...env,
+    ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT: 'true',
+    ROOF_ESTIMATE_PRICING_JSON: JSON.stringify(pricing),
+  };
+}
 function selection(slope: RoofSlope = 'medium'): EstimateSelection {
   return {
     material: 'asphalt-shingles',
@@ -77,6 +92,184 @@ function selection(slope: RoofSlope = 'medium'): EstimateSelection {
     ],
   };
 }
+
+function flatSelection(): EstimateSelection {
+  return { ...selection('flat'), material: 'flat-roofing' };
+}
+
+test('flat roofing is priced separately with a 1.0 slope multiplier and one installed charge', () => {
+  const { property: confirmed, estimate } = estimateConfirmedRoof(
+    property(),
+    flatSelection(),
+    flatEnvironment(),
+  );
+  assert.equal(estimate.status, 'completed');
+  assert.equal(estimate.material, 'flat-roofing');
+  assert.equal(estimate.pitchRise, 0);
+  assert.equal(estimate.roofAreaSqFt, estimate.footprintSqFt);
+  assert.equal(estimate.priceLow, 12000);
+  assert.equal(estimate.priceHigh, 24000);
+  assert.equal(estimate.wastePercent, 0);
+  assert.equal(confirmed.structures![0].slope, 'flat');
+  assert.match(estimate.assumptions.join(' '), /provisional preview rates/);
+  assert.match(estimate.assumptions.join(' '), /no separate labor charge or extra waste/);
+  assert.match(estimate.assumptions.join(' '), /multiplier: 1\.0/);
+});
+
+test('unapproved flat prices require explicit preview or local permission and cannot run in production', () => {
+  const rates = flatEnvironment();
+  for (const context of [
+    { NODE_ENV: 'production', VERCEL_ENV: 'preview' },
+    { NODE_ENV: 'test' },
+    { NODE_ENV: 'development' },
+  ]) {
+    assert.equal(
+      estimateConfirmedRoof(property(), flatSelection(), { ...rates, ...context }).estimate.status,
+      'completed',
+    );
+  }
+  for (const context of [
+    { NODE_ENV: 'production', VERCEL_ENV: 'production' },
+    { NODE_ENV: 'test', VERCEL_ENV: 'production' },
+    { NODE_ENV: 'development', VERCEL_ENV: 'production' },
+    { NODE_ENV: 'production' },
+    { NODE_ENV: 'test', ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT: 'false' },
+    { VERCEL_ENV: 'preview', ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT: undefined },
+  ]) {
+    const result = estimateConfirmedRoof(property(), flatSelection(), { ...rates, ...context });
+    assert.equal(result.estimate.status, 'manual_assessment');
+    assert.equal(result.estimate.priceLow, null);
+    assert.equal(result.estimate.priceHigh, null);
+    assert.equal(result.property.confirmedOutline, true);
+  }
+  const approved = estimateConfirmedRoof(property(), flatSelection(), {
+    ...flatEnvironment(true),
+    NODE_ENV: 'production',
+    VERCEL_ENV: 'production',
+    ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT: undefined,
+  });
+  assert.equal(approved.estimate.status, 'completed');
+  assert.equal(
+    approved.estimate.assumptions.some((entry) => /provisional preview/.test(entry)),
+    false,
+  );
+  const globallyUnapproved = JSON.parse(flatEnvironment(true).ROOF_ESTIMATE_PRICING_JSON);
+  globallyUnapproved.approved = false;
+  assert.equal(
+    estimateConfirmedRoof(property(), flatSelection(), {
+      ...flatEnvironment(),
+      ROOF_ESTIMATE_PRICING_JSON: JSON.stringify(globallyUnapproved),
+    }).estimate.priceLow,
+    null,
+  );
+});
+
+test('flat configuration cannot change approved pitched rates or add a second waste allowance', () => {
+  for (const flat of [
+    { lowPerSqFt: 6, highPerSqFt: 12, contractorApproved: false, wastePercent: 10 },
+    { lowPerSqFt: 12, highPerSqFt: 6, contractorApproved: false, wastePercent: 0 },
+    { lowPerSqFt: 6, highPerSqFt: 12, wastePercent: 0 },
+    { lowPerSqFt: 6, highPerSqFt: 12, contractorApproved: true, wastePercent: 0, maxAreaSqFt: -1 },
+  ]) {
+    const configured = JSON.parse(rates);
+    configured.materials['flat-roofing'] = flat;
+    const invalidFlat = {
+      ...flatEnvironment(),
+      ROOF_ESTIMATE_PRICING_JSON: JSON.stringify(configured),
+    };
+    assert.equal(
+      estimateConfirmedRoof(property(), flatSelection(), invalidFlat).estimate.priceLow,
+      null,
+    );
+    for (const material of ['asphalt-shingles', 'standing-seam-metal'] as const) {
+      const input = { ...selection(), material };
+      assert.deepEqual(
+        estimateConfirmedRoof(property(), input, invalidFlat).estimate,
+        estimateConfirmedRoof(property(), input, env).estimate,
+      );
+    }
+  }
+});
+
+test('flat material/slope mismatches and mixed systems retain measurements for manual review', () => {
+  for (const slope of ['shallow', 'medium', 'steep'] as const) {
+    const result = estimateConfirmedRoof(
+      property(),
+      { ...selection(slope), material: 'flat-roofing' },
+      flatEnvironment(),
+    );
+    assert.equal(result.estimate.priceLow, null);
+    assert.match(result.estimate.message, /requires a confirmed flat roof/);
+  }
+  for (const material of ['asphalt-shingles', 'standing-seam-metal'] as const) {
+    const result = estimateConfirmedRoof(
+      property(),
+      { ...selection('flat'), material },
+      flatEnvironment(),
+    );
+    assert.equal(result.estimate.priceLow, null);
+    assert.equal(result.property.structures![0].slope, 'flat');
+  }
+  for (const material of ['asphalt-shingles', 'flat-roofing'] as const) {
+    const input = { ...flatSelection(), material };
+    input.structures!.push({
+      id: 'pitched',
+      name: 'Pitched addition',
+      footprint: rectangle(20, 20, 100),
+      slope: 'steep',
+    });
+    const result = estimateConfirmedRoof(property(), input, flatEnvironment());
+    assert.equal(result.estimate.priceLow, null);
+    assert.match(result.estimate.message, /combines flat and pitched/);
+    assert.equal(result.property.structures!.length, 2);
+  }
+});
+
+test('conservative flat review guards cover large, multiple, complex and unreliable outlines', () => {
+  const large = flatSelection();
+  large.structures![0].footprint = rectangle(110, 100);
+  const multiple = flatSelection();
+  multiple.structures!.push({
+    id: 'garage',
+    name: 'Flat garage',
+    footprint: rectangle(20, 20, 100),
+    slope: 'flat',
+  });
+  const complex = flatSelection();
+  const latitudePerFoot = ((180 / Math.PI) * 0.3048) / 6_371_008.8;
+  const longitudePerFoot = latitudePerFoot / Math.cos((origin.latitude * Math.PI) / 180);
+  const points = Array.from({ length: 21 }, (_, index) => ({
+    latitude: origin.latitude + Math.sin((index * 2 * Math.PI) / 21) * 30 * latitudePerFoot,
+    longitude: origin.longitude + Math.cos((index * 2 * Math.PI) / 21) * 30 * longitudePerFoot,
+  }));
+  complex.structures![0].footprint = [...points, points[0]];
+  for (const input of [large, multiple, complex]) {
+    const result = estimateConfirmedRoof(property(), input, flatEnvironment());
+    assert.equal(result.estimate.status, 'manual_assessment');
+    assert.equal(result.estimate.priceLow, null);
+    assert.match(result.estimate.message, /professional review/);
+    assert.ok(result.estimate.roofAreaSqFt! > 0);
+  }
+  assert.equal(
+    estimateConfirmedRoof(property(), flatSelection(), flatEnvironment(false, 1500)).estimate
+      .priceLow,
+    null,
+  );
+  assert.equal(
+    estimateConfirmedRoof(property(), flatSelection(), flatEnvironment(false, 2500)).estimate
+      .status,
+    'completed',
+  );
+  for (const confidence of ['low', 'unavailable'] as const) {
+    const result = estimateConfirmedRoof(
+      { ...property(), confidence },
+      flatSelection(),
+      flatEnvironment(),
+    );
+    assert.equal(result.estimate.priceLow, null);
+    assert.match(result.estimate.message, /needs to be verified/);
+  }
+});
 
 test('four illustrated slope assumptions use exact pitch arithmetic, not a hardcoded area multiplier', () => {
   for (const [slope, rise] of [
@@ -266,6 +459,53 @@ test('the real session API keeps one lead through public outline confirmation, s
     (await database.query('SELECT count(*) AS count FROM storm_leads.leads')).rows[0].count,
     1,
   );
+});
+
+test('the session API persists flat prices and later manual review on the same durable lead', async () => {
+  const service = createLeadService({
+    db: database,
+    env: flatEnvironment(),
+    locateProperty: async () => property(),
+  });
+  const { handlers, cookie, leadId } = await start(service);
+  await handlers.property(request('property', {}, cookie));
+  const completed = await handlers.estimate(request('estimate', flatSelection(), cookie));
+  assert.equal(completed.status, 200);
+  let lead = (await service.findLead(leadId))!;
+  assert.equal(lead.estimatorStatus, 'completed');
+  assert.equal(lead.estimate!.material, 'flat-roofing');
+  assert.equal(lead.estimate!.priceLow, 12000);
+  assert.equal(lead.estimate!.roofAreaSqFt, lead.estimate!.footprintSqFt);
+  assert.match(lead.estimate!.assumptions.join(' '), /provisional preview/);
+  const mixed = flatSelection();
+  mixed.structures!.push({
+    id: 'addition',
+    name: 'Pitched addition',
+    footprint: rectangle(20, 20, 100),
+    slope: 'steep',
+  });
+  const reviewed = await handlers.estimate(request('estimate', mixed, cookie));
+  assert.equal(reviewed.status, 200);
+  const snapshot = (await reviewed.json()).estimation;
+  assert.equal(snapshot.leadId, leadId);
+  assert.equal(snapshot.stage, 'manual_assessment');
+  lead = (await service.findLead(leadId))!;
+  assert.equal(lead.email, 'map-test@example.invalid');
+  assert.equal(lead.estimate!.priceLow, null);
+  assert.equal(lead.estimate!.priceHigh, null);
+  assert.equal(lead.property!.structures!.length, 2);
+  assert.equal(
+    (await database.query('SELECT count(*) AS count FROM storm_leads.leads')).rows[0].count,
+    1,
+  );
+  const events = (
+    await database.query(
+      `SELECT event_name FROM storm_leads.outbox WHERE lead_id=$1 AND channel='crm' ORDER BY event_sequence`,
+      [leadId],
+    )
+  ).rows.map((event) => event.event_name);
+  assert.ok(events.includes('roofing.estimate.completed'));
+  assert.ok(events.includes('roofing.estimate.manual_assessment'));
 });
 
 test('a saved manual data failure can retry the map without duplicating the lead or erasing contact details', async () => {

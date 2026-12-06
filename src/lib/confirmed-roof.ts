@@ -11,7 +11,9 @@ import {
   approvedRoofPricing,
   calculateRoofSurfaceArea,
   distanceMeters,
+  flatRoofReviewReason,
   footprintAreaSqFt,
+  roofMaterialPricing,
   type RoofEnvironment,
 } from './roof-estimate';
 
@@ -146,7 +148,8 @@ export function estimateConfirmedRoof(
     message: 'Your roof outline and slope selection are saved.',
   };
   const pricing = approvedRoofPricing(env);
-  const rate = pricing?.materials[selection.material];
+  const materialPricing = roofMaterialPricing(selection.material, env);
+  const rate = materialPricing?.rate;
   const base: RoofEstimate = {
     status: 'manual_assessment',
     material: selection.material,
@@ -165,17 +168,24 @@ export function estimateConfirmedRoof(
     message:
       'Your roof information is saved. Our team can provide a free inspection and confirm the price.',
   };
-  if (!rate) return { property, estimate: base };
-  if (measured.some((roof) => roof.slope === 'flat')) {
+  const flatReview = flatRoofReviewReason({
+    material: selection.material,
+    footprints: structures.map((structure) => structure.footprint),
+    pitchRises: measured.map((roof) => roof.pitchRise),
+    footprintSqFt,
+    confidence: saved.confidence,
+    maxAreaSqFt: materialPricing?.maxAreaSqFt ?? 10_000,
+  });
+  if (flatReview) {
     return {
       property,
       estimate: {
         ...base,
-        message:
-          'Flat roofs need a suitable roofing system and drainage assessment. Your information is saved for a free professional inspection.',
+        message: flatReview,
       },
     };
   }
+  if (!rate) return { property, estimate: base };
   const pricingArea = roofAreaSqFt * (1 + rate.wastePercent / 100);
   const low = Math.floor((pricingArea * rate.lowPerSqFt) / 100) * 100;
   const high = Math.ceil((pricingArea * rate.highPerSqFt) / 100) * 100;
@@ -190,6 +200,16 @@ export function estimateConfirmedRoof(
       priceHigh: high,
       assumptions: [
         ...assumptions,
+        ...(materialPricing?.provisional
+          ? [
+              'Flat roofing uses provisional preview rates that have not been approved by the contractor for production.',
+            ]
+          : []),
+        ...(selection.material === 'flat-roofing'
+          ? [
+              'The flat-roof installed rate includes labor and material allowance; no separate labor charge or extra waste percentage is added. Roof slope multiplier: 1.0.',
+            ]
+          : []),
         rate.wastePercent === 0
           ? 'The installed rate includes the material allowance; no extra waste percentage is added.'
           : `An additional ${rate.wastePercent}% material allowance is included in the pricing basis.`,

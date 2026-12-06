@@ -79,7 +79,7 @@ export const propertyAddressSchema = z
   .strict();
 
 export type PropertyAddress = z.infer<typeof propertyAddressSchema>;
-export type RoofMaterial = 'asphalt-shingles' | 'standing-seam-metal';
+export type RoofMaterial = 'asphalt-shingles' | 'standing-seam-metal' | 'flat-roofing';
 export type MeasurementConfidence = 'high' | 'medium' | 'low' | 'unavailable';
 export type PropertyCoordinates = { latitude: number; longitude: number };
 export type DataAttribution = { label: string; url: string };
@@ -123,6 +123,7 @@ export type RoofStructure = {
 export const roofMaterials: { value: RoofMaterial; label: string }[] = [
   { value: 'asphalt-shingles', label: 'Asphalt shingles' },
   { value: 'standing-seam-metal', label: 'Standing-seam metal' },
+  { value: 'flat-roofing', label: 'Flat roofing' },
 ];
 
 export type RoofProperty = {
@@ -182,7 +183,7 @@ export type EstimatorSnapshot = {
 
 export const estimateSelectionSchema = z
   .object({
-    material: z.enum(['asphalt-shingles', 'standing-seam-metal']),
+    material: z.enum(['asphalt-shingles', 'standing-seam-metal', 'flat-roofing']),
     pitchRise: z.number().finite().min(0).max(18).optional(),
     footprintConfirmed: z.literal(true, {
       error: 'Confirm that the building outline matches your property.',

@@ -396,6 +396,50 @@ test('visitor slope assumptions update area, while a supplied measured surface i
   );
 });
 
+test('the measurement-adapter path independently gates flat rates and uses horizontal area once', () => {
+  const configured = {
+    ...pricing,
+    materials: {
+      ...pricing.materials,
+      'flat-roofing': {
+        lowPerSqFt: 6,
+        highPerSqFt: 12,
+        wastePercent: 0,
+        contractorApproved: false,
+      },
+    },
+  };
+  const preview: RoofEnvironment = {
+    NODE_ENV: 'production',
+    VERCEL_ENV: 'preview',
+    ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT: 'true',
+    ROOF_ESTIMATE_PRICING_JSON: JSON.stringify(configured),
+  };
+  const selection = { material: 'flat-roofing' as const, footprintConfirmed: true as const };
+  const flat = property({ pitchRise: 0, roofAreaSqFt: 3000 });
+  const estimate = calculateEstimate(flat, selection, preview);
+  assert.equal(estimate.status, 'completed');
+  assert.equal(estimate.roofAreaSqFt, flat.footprintSqFt);
+  assert.equal(estimate.pitchRise, 0);
+  assert.equal(estimate.wastePercent, 0);
+  assert.equal(estimate.priceLow, 14400);
+  assert.equal(estimate.priceHigh, 28800);
+  assert.match(estimate.assumptions.join(' '), /provisional preview/);
+  assert.equal(
+    calculateEstimate(flat, selection, { ...preview, VERCEL_ENV: 'production' }).priceLow,
+    null,
+  );
+  assert.equal(calculateEstimate(property(), selection, preview).priceLow, null);
+  for (const material of ['asphalt-shingles', 'standing-seam-metal'] as const) {
+    assert.equal(calculateEstimate(flat, { ...selection, material }, preview).priceLow, null);
+    const input = { ...selection, material };
+    assert.deepEqual(
+      calculateEstimate(property(), input, preview),
+      calculateEstimate(property(), input, withPricing),
+    );
+  }
+});
+
 test('endpoint validation rejects plaintext, credentials, queries and private destinations', () => {
   assert.equal(isPublicHttpsEndpoint('https://measurements.example/lookup'), true);
   for (const url of [
