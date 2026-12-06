@@ -449,6 +449,45 @@ test('work showcase plays inline, pauses motion and opens the selected gallery p
     .toBeGreaterThanOrEqual(header.height);
 });
 
+test('background video recovers from browser interruptions while respecting explicit pause', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  const work = page.getByRole('region', { name: 'Explore our work', exact: true });
+  const video = work.locator('video');
+  await work.scrollIntoViewIfNeeded();
+  const playing = () => video.evaluate((el: HTMLVideoElement) => !el.paused && el.readyState >= 2);
+  await expect.poll(playing).toBe(true);
+
+  await video.evaluate((el: HTMLVideoElement) => el.pause());
+  await expect(work).toHaveAttribute('data-motion', 'playing');
+  await expect.poll(playing).toBe(true);
+
+  await video.evaluate((el: HTMLVideoElement) => el.pause());
+  await page.mouse.wheel(0, 40);
+  await expect.poll(playing).toBe(true);
+
+  await work.getByRole('button', { name: 'Pause motion', exact: true }).click();
+  await page.mouse.wheel(0, -40);
+  await page.waitForTimeout(500);
+  expect(await video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await work.scrollIntoViewIfNeeded();
+  expect(await video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
+  await work.getByRole('button', { name: 'Play motion', exact: true }).click();
+  await expect.poll(playing).toBe(true);
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(work).toHaveAttribute('data-motion', 'paused');
+  expect(await video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
+  await work.scrollIntoViewIfNeeded();
+  await expect.poll(playing).toBe(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(video).not.toHaveAttribute('src');
+  expect(await video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
+});
+
 test('touching and focusing project photos does not pause the mobile background video', async ({
   page,
 }) => {

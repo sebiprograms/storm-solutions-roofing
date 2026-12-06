@@ -60,8 +60,63 @@ export function WorkShowcase() {
   useEffect(() => {
     const player = video.current;
     if (!player) return;
-    if (moving && loadVideo) void player.play().catch(() => {});
-    else player.pause();
+    if (!moving || !loadVideo) {
+      player.pause();
+      return;
+    }
+
+    let active = true;
+    let playPending = false;
+    let recoveryUsed = false;
+    let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
+    let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+    const canPlay = () =>
+      active && document.visibilityState === 'visible' && !prefersReducedMotion() && !player.error;
+
+    const resume = () => {
+      if (!canPlay() || !player.paused || playPending) return;
+      playPending = true;
+      void player
+        .play()
+        .catch(() => recover())
+        .finally(() => {
+          playPending = false;
+        });
+    };
+
+    const recover = () => {
+      if (!canPlay() || !player.paused || recoveryUsed || recoveryTimer !== undefined) return;
+      recoveryTimer = setTimeout(() => {
+        recoveryTimer = undefined;
+        if (!canPlay() || !player.paused) return;
+        recoveryUsed = true;
+        resume();
+      }, 120);
+    };
+
+    const recoverAfterScroll = () => {
+      if (scrollTimer !== undefined) return;
+      scrollTimer = setTimeout(() => {
+        scrollTimer = undefined;
+        recoveryUsed = false;
+        recover();
+      }, 180);
+    };
+
+    player.addEventListener('pause', recover);
+    player.addEventListener('canplay', recover);
+    window.addEventListener('scroll', recoverAfterScroll, { passive: true });
+    window.addEventListener('pageshow', recoverAfterScroll);
+    resume();
+    return () => {
+      active = false;
+      clearTimeout(recoveryTimer);
+      clearTimeout(scrollTimer);
+      player.removeEventListener('pause', recover);
+      player.removeEventListener('canplay', recover);
+      window.removeEventListener('scroll', recoverAfterScroll);
+      window.removeEventListener('pageshow', recoverAfterScroll);
+    };
   }, [moving, loadVideo]);
 
   const movePhotos = useCallback(
