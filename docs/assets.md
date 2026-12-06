@@ -93,3 +93,7 @@ The user supplied the Google review text, reviewer names and public profile link
 ## Storm-damage section photograph — 5 December 2026
 
 `public/images/storm-damage-roofing.webp` is the user's supplied `dji_fly_20240406_114426_378_1712339010156_photo.webp`, showing an aerial view of a shingle roof replacement in progress. It replaces only the homepage photograph beside “Storm damage?”. The image is not attributed to a named crew, company or location. Sharp preserves its 1714 × 1211 dimensions and converts it to quality-85 WebP (600,496 bytes), removing EXIF and XMP metadata. The source remains outside the repository.
+
+## Homepage hero photograph — 5 December 2026
+
+`public/images/residential-roofing-hero.webp` is the user's supplied Curtis Adams photograph, `pexels-curtis-adams-1694007-5178034.jpg` (Pexels photo 5178034), used under the [Pexels license](https://www.pexels.com/license/). It shows an aerial view of a shingle-roofed home with neighboring homes and a golf course behind it. No location or completed Storm Solutions project is claimed. Sharp preserves the source composition and aspect ratio, resizing the 4000 × 2998 original to 2400 × 1799 at WebP quality 82 (1,057,156 bytes), without EXIF, IPTC or XMP metadata. Responsive crops are handled by CSS and Next Image. The JPEG source remains outside the repository; `metal-roof.webp` remains available for its other service uses.

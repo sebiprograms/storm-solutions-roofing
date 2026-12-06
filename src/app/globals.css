@@ -1730,11 +1730,11 @@ h2 {
   padding-block: 60px 105px;
 }
 .hero-photo {
-  object-position: 58% 57%;
+  object-position: 50% 45%;
 }
 .hero-shade {
   background:
-    linear-gradient(90deg, #111a1ddd 0%, #111a1d65 42%, #111a1d05 78%),
+    linear-gradient(90deg, #111a1ddd 0%, #111a1d80 55%, #111a1d25 100%),
     linear-gradient(0deg, #111a1d80, transparent 28%);
 }
 .hero-title-wrap {
@@ -1742,10 +1742,10 @@ h2 {
   max-width: 1000px;
 }
 .hero h1 {
-  font-size: clamp(6rem, 8.25vw, 9rem);
-  line-height: 0.9;
+  font-size: clamp(3.75rem, 5.8vw, 6.5rem);
+  line-height: 1.02;
   letter-spacing: -0.015em;
-  max-width: none;
+  max-width: 1000px;
 }
 .hero-title-wrap > p {
   max-width: 44ch;
@@ -2203,16 +2203,16 @@ h2 {
     justify-content: flex-start;
   }
   .hero-photo {
-    object-position: 57% center;
+    object-position: 58% center;
   }
   .hero-shade {
     background:
-      linear-gradient(90deg, #111a1dbb, #111a1d1f 90%),
+      linear-gradient(90deg, #111a1dbb, #111a1d66),
       linear-gradient(0deg, #111a1d66, transparent 35%);
   }
   .hero h1 {
-    font-size: clamp(4rem, 17.5vw, 6.5rem);
-    line-height: 0.92;
+    font-size: clamp(2.75rem, 11.5vw, 3.5rem);
+    line-height: 1.02;
   }
   .hero-title-wrap {
     margin-top: 0;

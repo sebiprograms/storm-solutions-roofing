@@ -8,8 +8,8 @@ export function Hero() {
     <section className="hero" aria-labelledby="hero-heading">
       <Image
         className="hero-photo"
-        src="/images/metal-roof.webp"
-        alt="Graphite standing seam roof beneath a clearing sky"
+        src="/images/residential-roofing-hero.webp"
+        alt="Aerial view of a home with architectural shingle roofing"
         fill
         sizes="100vw"
         loading="eager"
@@ -18,12 +18,9 @@ export function Hero() {
       <div className="hero-shade" />
       <div className="hero-title-wrap">
         <h1 id="hero-heading">
-          <span>BUILT TO WEATHER</span> <span className="hero-accent">ANYTHING</span>
+          <span>Roofing, repairs and storm damage inspections in</span>{' '}
+          <span className="hero-accent">{site.serviceArea}</span>
         </h1>
-        <p>
-          Roofing, repairs and storm damage inspections in{' '}
-          <span className="hero-accent">{site.serviceArea}</span>.
-        </p>
         <div className="hero-actions">
           <Link className="button button-light" href="/contact">
             Request an inspection <span aria-hidden="true">+</span>
