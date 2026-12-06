@@ -196,6 +196,13 @@ export function estimateConfirmedRoof(
     estimate: {
       ...base,
       status: 'completed',
+      ...(selection.material === 'flat-roofing'
+        ? {
+            pricingApproval: materialPricing!.provisional
+              ? ('provisional' as const)
+              : ('approved' as const),
+          }
+        : {}),
       priceLow: low,
       priceHigh: high,
       assumptions: [

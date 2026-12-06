@@ -10,7 +10,11 @@ import {
   type RoofEstimate,
   type RoofProperty,
 } from '../estimator-contract';
-import { calculateEstimate } from '../roof-estimate';
+import {
+  calculateEstimate,
+  provisionalFlatPricingAllowed,
+  roofMaterialPricing,
+} from '../roof-estimate';
 import { locatePublicRoofProperty } from '../public-roof-property';
 import { estimateConfirmedRoof, InvalidRoofOutline } from '../confirmed-roof';
 import { getLeadDatabase, type LeadDatabase } from './database';
@@ -82,11 +86,27 @@ function tokenHash(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }
 
-function snapshot(lead: LeadRecord, expiresAt: string): EstimatorSnapshot {
-  const estimate =
+function snapshot(lead: LeadRecord, expiresAt: string, env: LeadEnvironment): EstimatorSnapshot {
+  let estimate =
     lead.estimatorStatus === 'manual_assessment' && lead.estimate?.status === 'completed'
       ? null
       : lead.estimate;
+  const flatPriceWithheld =
+    estimate?.material === 'flat-roofing' &&
+    estimate.status === 'completed' &&
+    (!roofMaterialPricing('flat-roofing', env) ||
+      (estimate.pricingApproval !== 'approved' &&
+        !(estimate.pricingApproval === 'provisional' && provisionalFlatPricingAllowed(env))));
+  if (flatPriceWithheld && estimate) {
+    estimate = {
+      ...estimate,
+      status: 'manual_assessment',
+      priceLow: null,
+      priceHigh: null,
+      message:
+        'Your roof information is saved. Our team will confirm the flat roofing system and price after a free inspection.',
+    };
+  }
   const property =
     lead.estimatorStatus === 'manual_assessment' && lead.property?.status === 'located' && !estimate
       ? {
@@ -98,8 +118,9 @@ function snapshot(lead: LeadRecord, expiresAt: string): EstimatorSnapshot {
     leadId: lead.id,
     expiresAt,
     address: lead.address,
-    stage:
-      lead.estimatorStatus === 'completed'
+    stage: flatPriceWithheld
+      ? 'manual_assessment'
+      : lead.estimatorStatus === 'completed'
         ? 'completed'
         : lead.estimatorStatus === 'manual_assessment'
           ? 'manual_assessment'
@@ -290,7 +311,7 @@ export function createLeadService({
           new Date(time + ESTIMATOR_ABSOLUTE_MS).toISOString(),
         ],
       );
-      return { token, estimation: snapshot(record, expiresAt) };
+      return { token, estimation: snapshot(record, expiresAt, env) };
     });
   }
 
@@ -354,7 +375,7 @@ export function createLeadService({
       if (expired.rows[0]) await expireSessions(String(expired.rows[0].lead_id));
       return null;
     }
-    return snapshot(row.lead, row.expiresAt);
+    return snapshot(row.lead, row.expiresAt, env);
   }
 
   async function requireSession(token: string) {

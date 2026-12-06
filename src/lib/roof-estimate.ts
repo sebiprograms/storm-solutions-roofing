@@ -689,15 +689,20 @@ export function approvedRoofPricing(env: RoofEnvironment = process.env) {
   }
 }
 
+export function provisionalFlatPricingAllowed(env: RoofEnvironment = process.env): boolean {
+  return (
+    env.ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT === 'true' &&
+    env.VERCEL_ENV !== 'production' &&
+    (env.VERCEL_ENV === 'preview' || ['test', 'development'].includes(env.NODE_ENV ?? ''))
+  );
+}
+
 export function roofMaterialPricing(material: RoofMaterial, env: RoofEnvironment = process.env) {
   const pricing = approvedRoofPricing(env);
   if (!pricing) return null;
   if (material === 'flat-roofing') {
     const rate = pricing.materials['flat-roofing'];
-    const provisionalAllowed =
-      env.ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT === 'true' &&
-      env.VERCEL_ENV !== 'production' &&
-      (env.VERCEL_ENV === 'preview' || ['test', 'development'].includes(env.NODE_ENV ?? ''));
+    const provisionalAllowed = provisionalFlatPricingAllowed(env);
     if (!rate || (!rate.contractorApproved && !provisionalAllowed)) return null;
     return {
       version: pricing.version,
@@ -851,6 +856,9 @@ export function calculateEstimate(
       'Repairs or additional work discovered during inspection may change the final price.',
     ],
     pricingVersion: pricing!.version,
+    ...(material === 'flat-roofing'
+      ? { pricingApproval: pricing!.provisional ? ('provisional' as const) : ('approved' as const) }
+      : {}),
     message:
       'Your free preliminary estimate is ready. A professional inspection is needed to confirm the roof, scope and price.',
   };

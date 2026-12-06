@@ -160,6 +160,7 @@ export type RoofEstimate = {
   confidence: MeasurementConfidence;
   assumptions: string[];
   pricingVersion: string | null;
+  pricingApproval?: 'approved' | 'provisional';
   message: string;
   structures?: {
     id: string;

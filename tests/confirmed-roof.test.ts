@@ -110,6 +110,7 @@ test('flat roofing is priced separately with a 1.0 slope multiplier and one inst
   assert.equal(estimate.priceLow, 12000);
   assert.equal(estimate.priceHigh, 24000);
   assert.equal(estimate.wastePercent, 0);
+  assert.equal(estimate.pricingApproval, 'provisional');
   assert.equal(confirmed.structures![0].slope, 'flat');
   assert.match(estimate.assumptions.join(' '), /provisional preview rates/);
   assert.match(estimate.assumptions.join(' '), /no separate labor charge or extra waste/);
@@ -149,6 +150,7 @@ test('unapproved flat prices require explicit preview or local permission and ca
     ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT: undefined,
   });
   assert.equal(approved.estimate.status, 'completed');
+  assert.equal(approved.estimate.pricingApproval, 'approved');
   assert.equal(
     approved.estimate.assumptions.some((entry) => /provisional preview/.test(entry)),
     false,
@@ -506,6 +508,73 @@ test('the session API persists flat prices and later manual review on the same d
   ).rows.map((event) => event.event_name);
   assert.ok(events.includes('roofing.estimate.completed'));
   assert.ok(events.includes('roofing.estimate.manual_assessment'));
+});
+
+test('cached flat quotes honor runtime approval on resume and require approved recalculation for production', async () => {
+  const preview = createLeadService({
+    db: database,
+    env: flatEnvironment(),
+    locateProperty: async () => property(),
+  });
+  const submission = {
+    name: 'Flat Resume Test',
+    email: 'flat-resume@example.invalid',
+    phone: '7135550127',
+    address: {
+      line1: '123 Example Street',
+      city: 'Katy',
+      state: 'TX' as const,
+      postalCode: '77449',
+    },
+    consent: true as const,
+    service: 'roofing-estimate',
+    source: 'instant_estimate' as const,
+    requestId: randomUUID(),
+  };
+  const { token, estimation: receipt } = await preview.startEstimator(submission);
+  await preview.locateProperty(token);
+  const savedPreview = await preview.completeEstimate(token, flatSelection());
+  assert.equal(savedPreview.estimate!.pricingApproval, 'provisional');
+  assert.equal((await preview.getSession(token))!.estimate!.priceLow, 12000);
+  const stored = (await preview.findLead(receipt.leadId))!.estimate;
+  const production = createLeadService({
+    db: database,
+    env: { ...flatEnvironment(), NODE_ENV: 'production', VERCEL_ENV: 'production' },
+  });
+  for (const restored of [
+    (await production.getSession(token))!,
+    (await production.startEstimator(submission)).estimation,
+  ]) {
+    assert.equal(restored.stage, 'manual_assessment');
+    assert.equal(restored.estimate!.status, 'manual_assessment');
+    assert.equal(restored.estimate!.priceLow, null);
+    assert.equal(restored.estimate!.priceHigh, null);
+    assert.ok(restored.property!.roofAreaSqFt! > 0);
+  }
+  assert.deepEqual((await preview.findLead(receipt.leadId))!.estimate, stored);
+  const approvedProduction = createLeadService({
+    db: database,
+    env: { ...flatEnvironment(true), NODE_ENV: 'production', VERCEL_ENV: 'production' },
+  });
+  assert.equal((await approvedProduction.getSession(token))!.estimate!.priceLow, null);
+  const legacy = { ...stored! };
+  delete legacy.pricingApproval;
+  await database.query('UPDATE storm_leads.leads SET estimate_result=$1::jsonb WHERE id=$2', [
+    JSON.stringify(legacy),
+    receipt.leadId,
+  ]);
+  assert.equal((await approvedProduction.getSession(token))!.estimate!.priceLow, null);
+  assert.equal((await preview.getSession(token))!.estimate!.priceLow, null);
+  const recalculated = await approvedProduction.completeEstimate(token, flatSelection());
+  assert.equal(recalculated.stage, 'completed');
+  assert.equal(recalculated.estimate!.pricingApproval, 'approved');
+  assert.equal(recalculated.estimate!.priceLow, 12000);
+  assert.equal((await approvedProduction.getSession(token))!.estimate!.priceLow, 12000);
+  assert.equal((await production.getSession(token))!.estimate!.priceLow, null);
+  const pitched = await approvedProduction.completeEstimate(token, selection());
+  const resumedPitched = (await production.getSession(token))!;
+  assert.equal(resumedPitched.stage, 'completed');
+  assert.deepEqual(resumedPitched.estimate, pitched.estimate);
 });
 
 test('a saved manual data failure can retry the map without duplicating the lead or erasing contact details', async () => {

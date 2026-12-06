@@ -422,6 +422,7 @@ test('the measurement-adapter path independently gates flat rates and uses horiz
   assert.equal(estimate.roofAreaSqFt, flat.footprintSqFt);
   assert.equal(estimate.pitchRise, 0);
   assert.equal(estimate.wastePercent, 0);
+  assert.equal(estimate.pricingApproval, 'provisional');
   assert.equal(estimate.priceLow, 14400);
   assert.equal(estimate.priceHigh, 28800);
   assert.match(estimate.assumptions.join(' '), /provisional preview/);
