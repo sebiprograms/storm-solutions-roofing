@@ -4,6 +4,26 @@ import type { LeadEnvironment, LeadRecord } from './types';
 
 export type OutboxResult = { delivered: number; deferred: number; failed: number };
 
+class InvalidOutboxPayload extends Error {}
+
+export function normalizeOutboxPayload(value: unknown): Record<string, unknown> {
+  let payload = value;
+  if (typeof payload === 'string') {
+    try {
+      payload = JSON.parse(payload);
+    } catch {
+      throw new InvalidOutboxPayload('The stored event is not valid JSON.');
+    }
+  }
+  if (
+    payload === null ||
+    typeof payload !== 'object' ||
+    (Object.getPrototypeOf(payload) !== Object.prototype && Object.getPrototypeOf(payload) !== null)
+  )
+    throw new InvalidOutboxPayload('The stored event must be an object.');
+  return payload as Record<string, unknown>;
+}
+
 type OutboxRow = Record<string, unknown> & {
   id: string;
   lead_id: string;
@@ -115,15 +135,15 @@ export async function dispatchLeadOutbox({
             'Idempotency-Key': row.id,
             ...(target.token ? { Authorization: `Bearer ${target.token}` } : {}),
           },
-          body: JSON.stringify(row.payload),
+          body: JSON.stringify(normalizeOutboxPayload(row.payload)),
           redirect: 'error',
           cache: 'no-store',
           signal: AbortSignal.timeout(8_000),
         });
         if (!response.ok) code = `http_${response.status}`;
         await response.body?.cancel().catch(() => {});
-      } catch {
-        code = 'delivery_unavailable';
+      } catch (error) {
+        code = error instanceof InvalidOutboxPayload ? 'invalid_payload' : 'delivery_unavailable';
       }
     }
     const attempts = row.attempts + (target ? 1 : 0);

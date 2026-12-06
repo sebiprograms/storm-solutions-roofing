@@ -22,6 +22,21 @@ export class LeadStorageUnavailable extends Error {
   }
 }
 
+// LeadDatabase parameters carry JSON as wire text for both database drivers.
+export const leadJsonCodec = {
+  to: 3802,
+  from: [114, 3802],
+  serialize(value: unknown): string {
+    if (typeof value === 'string') return value;
+    const encoded = JSON.stringify(value);
+    if (encoded === undefined) throw new TypeError('A JSON value is required.');
+    return encoded;
+  },
+  parse(value: string): unknown {
+    return JSON.parse(value);
+  },
+};
+
 export async function createPGliteLeadDatabase(directory?: string): Promise<LeadDatabase> {
   const { PGlite } = await import('@electric-sql/pglite');
   const client = new PGlite(directory);
@@ -55,6 +70,7 @@ export async function createPostgresLeadDatabase(url: string, ca?: string): Prom
     connect_timeout: 8,
     query_timeout: 10_000,
     ssl: local ? false : { rejectUnauthorized: true, ...(ca ? { ca } : {}) },
+    types: { leadJson: leadJsonCodec },
     onnotice: () => {},
   });
   type Connection = Pick<typeof client, 'unsafe'>;
