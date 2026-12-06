@@ -9,6 +9,6 @@
       <path d="M424 57H550L470 173H528L315 370L397 218H332Z" fill="#61409a" />
     </symbol>
   </defs>
-  <use href="#ssr" x="58" y="120" width="648" height="444" />
-  <use href="#ssr" x="734" y="1520" width="648" height="444" />
+  <use href="#ssr" x="734" y="120" width="648" height="444" />
+  <use href="#ssr" x="58" y="1520" width="648" height="444" />
 </svg>
