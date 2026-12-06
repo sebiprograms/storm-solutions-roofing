@@ -24,16 +24,23 @@ export function PropertyServices() {
       <div className={styles.grid}>
         {propertyServices.map((service) => (
           <article className={styles.card} key={service.name}>
-            <Image
-              className={styles.image}
-              src={service.image}
-              alt={service.imageAlt}
-              width={service.width}
-              height={service.height}
-              sizes="(max-width: 760px) 100vw, 31vw"
-            />
+            <Link
+              href={`/contact?service=${service.slug}`}
+              aria-label={`Ask about ${service.name.toLowerCase()}`}
+            >
+              <Image
+                className={styles.image}
+                src={service.image}
+                alt={service.imageAlt}
+                width={service.width}
+                height={service.height}
+                sizes="(max-width: 760px) 100vw, 31vw"
+              />
+            </Link>
             <div className={styles.content}>
-              <h3>{service.name}</h3>
+              <h3>
+                <Link href={`/contact?service=${service.slug}`}>{service.name}</Link>
+              </h3>
               <p>{service.description}</p>
               <div className={styles.links}>
                 {service.links.map((link) => (

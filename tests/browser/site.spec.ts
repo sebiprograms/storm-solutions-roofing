@@ -329,6 +329,54 @@ async function fillInquiry(page: Page) {
   await page.getByRole('checkbox').check();
 }
 
+test('service enquiries open with the matching title, photo and form selection', async ({
+  page,
+}) => {
+  for (const service of [
+    { name: 'Residential Roofing', slug: 'residential-roofing', image: 'residential-roofing.webp' },
+    { name: 'Multi-Family Roofing', slug: 'multi-family-roofing', image: 'townhome-roofing.webp' },
+    { name: 'Commercial Roofing', slug: 'commercial-roofing', image: 'commercial-metal-roof.webp' },
+  ]) {
+    await page.goto('/');
+    await page.locator('#services').getByRole('link', { name: service.name, exact: true }).click();
+    await expect(page).toHaveURL(`/contact?service=${service.slug}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(service.name);
+    await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue(service.slug);
+    const image = page.locator('main img');
+    await expect(image).toHaveCount(1);
+    await expect
+      .poll(() =>
+        image.evaluate((el) =>
+          new URL(el.getAttribute('src')!, location.origin).searchParams.get('url'),
+        ),
+      )
+      .toBe(`/images/${service.image}`);
+    await expect(
+      page.getByRole('heading', { name: 'Book Your FREE inspection Now', exact: true }),
+    ).toBeVisible();
+  }
+
+  await page.locator('.header-cta').click();
+  await expect(page).toHaveURL('/contact');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Roof inspections');
+  await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue('unsure');
+
+  await page.goto('/services/roof-maintenance-repairs');
+  await page.getByRole('link', { name: 'Discuss your roof', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Roof repairs');
+  await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue(
+    'roof-maintenance-repairs',
+  );
+  await expect(page.locator('main img')).toHaveAttribute(
+    'alt',
+    'Careful asphalt shingle installation',
+  );
+
+  await page.goto('/contact?service=unknown-service');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Roof inspections');
+  await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue('unsure');
+});
+
 test('inquiry preselection, native validation and real local capture are truthful', async ({
   page,
 }) => {

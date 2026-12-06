@@ -146,6 +146,7 @@ export function getService(slug: string) {
 
 export const propertyServices = [
   {
+    slug: 'residential-roofing',
     name: 'Residential Roofing',
     image: '/images/residential-roofing.webp',
     imageAlt: 'Gray home with a pitched asphalt shingle roof',
@@ -159,6 +160,7 @@ export const propertyServices = [
     ],
   },
   {
+    slug: 'multi-family-roofing',
     name: 'Multi-Family Roofing',
     image: '/images/townhome-roofing.webp',
     imageAlt: 'Attached townhomes with gabled roofs and garage entrances',
@@ -166,9 +168,10 @@ export const propertyServices = [
     height: 900,
     description:
       'For apartments, townhomes and properties with several buildings. We’ll work through the roof repairs or replacement with the owner or property manager.',
-    links: [{ label: 'Discuss your property', href: '/contact#inspection' }],
+    links: [{ label: 'Discuss your property', href: '/contact?service=multi-family-roofing' }],
   },
   {
+    slug: 'commercial-roofing',
     name: 'Commercial Roofing',
     image: '/images/commercial-metal-roof.webp',
     imageAlt: 'Aerial view of a large industrial metal roof with skylights',
@@ -176,6 +179,30 @@ export const propertyServices = [
     height: 900,
     description:
       'Roof trouble can interrupt a working day. Talk with us about repairs or replacement for your commercial building.',
-    links: [{ label: 'Request an inspection', href: '/contact#inspection' }],
+    links: [{ label: 'Request an inspection', href: '/contact?service=commercial-roofing' }],
   },
 ] as const;
+
+export const inquiryServices = [
+  ...services.map(({ slug, shortName: name, image, imageAlt }) => ({
+    slug,
+    name,
+    image,
+    imageAlt,
+  })),
+  ...propertyServices.map(({ slug, name, image, imageAlt }) => ({
+    slug,
+    name,
+    image,
+    imageAlt,
+  })),
+];
+
+export const inquiryServiceSlugs = [
+  ...inquiryServices.map((service) => service.slug),
+  'unsure',
+] as const;
+
+export function getInquiryService(slug?: string) {
+  return inquiryServices.find((service) => service.slug === slug);
+}

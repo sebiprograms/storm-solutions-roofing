@@ -1,0 +1,148 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: clamp(32px, 5vw, 80px);
+  max-width: 1680px;
+  margin-inline: auto;
+  padding: 56px var(--gutter) 96px;
+}
+
+.overview {
+  min-width: 0;
+}
+
+.location {
+  margin-bottom: 16px;
+  color: var(--violet);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.overview h1 {
+  font-size: clamp(3.75rem, 5.5vw, 6.25rem);
+  line-height: 0.96;
+}
+
+.intro {
+  max-width: 44ch;
+  margin-top: 24px;
+  color: #555c51;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  margin-top: 30px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #e0e2d9;
+}
+
+.photo img {
+  object-fit: cover;
+}
+
+.contactDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 24px;
+  margin-top: 24px;
+}
+
+.phone {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -0.03em;
+}
+
+.email {
+  padding-block: 8px;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+
+.guidance {
+  margin-top: 16px;
+  color: #555c51;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+.guidance p + p {
+  margin-top: 6px;
+}
+
+.formCard {
+  min-width: 0;
+  padding: clamp(24px, 3.2vw, 46px);
+  border: 1px solid #dedfd6;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 16px 48px #24262309;
+}
+
+.formCard > h2 {
+  margin-bottom: 24px;
+  font-size: clamp(2.125rem, 3.2vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+.formCard :global(.form-field input),
+.formCard :global(.form-field select),
+.formCard :global(.form-field textarea) {
+  border-radius: 4px;
+  background-color: #fbfbf9;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    padding-block: 38px 64px;
+  }
+
+  .overview h1 {
+    font-size: clamp(3.5rem, 9vw, 5rem);
+  }
+
+  .photo {
+    max-height: 440px;
+  }
+
+  .formCard > h2 {
+    max-width: 23ch;
+    font-size: clamp(2.125rem, 5vw, 3.25rem);
+  }
+}
+
+@media (max-width: 480px) {
+  .layout {
+    gap: 28px;
+  }
+
+  .intro {
+    margin-top: 20px;
+    font-size: 0.9375rem;
+  }
+
+  .photo {
+    margin-top: 24px;
+  }
+
+  .formCard {
+    padding: 24px 20px;
+    border-radius: 18px;
+  }
+
+  .formCard > h2 {
+    font-size: 2.125rem;
+  }
+}

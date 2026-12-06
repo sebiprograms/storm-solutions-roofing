@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { services } from '@/lib/services';
+import { getInquiryService, inquiryServices } from '@/lib/services';
 import { site } from '@/lib/site';
 
 type FieldName = 'name' | 'phone' | 'email' | 'service' | 'address' | 'details' | 'consent';
@@ -34,9 +34,7 @@ const serverHydration = () => false;
 
 export function InquiryForm({ initialService }: { initialService?: string }) {
   const hydrated = useSyncExternalStore(subscribeToHydration, clientHydration, serverHydration);
-  const selectedService = services.some((service) => service.slug === initialService)
-    ? initialService
-    : 'unsure';
+  const selectedService = getInquiryService(initialService)?.slug ?? 'unsure';
   const formRef = useRef<HTMLFormElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
@@ -224,7 +222,7 @@ export function InquiryForm({ initialService }: { initialService?: string }) {
                 {...fieldAccessibility('service')}
               >
                 <option value="unsure">I’m not sure yet</option>
-                {services.map((service) => (
+                {inquiryServices.map((service) => (
                   <option key={service.slug} value={service.slug}>
                     {service.name}
                   </option>

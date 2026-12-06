@@ -95,6 +95,21 @@ test('rejects invalid fields together, including missing consent, without echoin
   assert.equal(result.ok, false);
 });
 
+test('property roofing enquiries preserve their category through webhook delivery', async () => {
+  for (const service of ['residential-roofing', 'multi-family-roofing', 'commercial-roofing']) {
+    let deliveredService: string | undefined;
+    const submit = handler({
+      fetchImpl: async (_url, options) => {
+        deliveredService = JSON.parse(String(options?.body)).inquiry.service;
+        return new Response(null, { status: 202 });
+      },
+    });
+    const response = await submit(request({ ...valid, service }));
+    assert.equal(response.status, 202);
+    assert.equal(deliveredService, service);
+  }
+});
+
 test('rejects unknown request fields instead of forwarding unvalidated data', async () => {
   for (const extra of [{ admin: true }, { zip: '77001' }]) {
     const response = await handler()(request({ ...valid, ...extra }));

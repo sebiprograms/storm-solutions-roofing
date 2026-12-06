@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
+import { inquiryServiceSlugs } from './services';
 
 const MAX_BODY_BYTES = 16_384;
 const MIN_FILL_TIME_MS = 2_000;
@@ -26,16 +27,7 @@ export const inquirySchema = z
       .email('Enter a valid email address.')
       .max(254, 'Enter a valid email address.')
       .transform((value) => value.toLowerCase()),
-    service: z.enum(
-      [
-        'standing-seam-metal-roofing',
-        'asphalt-shingle-roofing',
-        'roof-inspections-storm-damage',
-        'roof-maintenance-repairs',
-        'unsure',
-      ],
-      { error: 'Choose a service.' },
-    ),
+    service: z.enum(inquiryServiceSlugs, { error: 'Choose a service.' }),
     address: z
       .string()
       .trim()
