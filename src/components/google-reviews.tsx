@@ -8,7 +8,7 @@ export function GoogleReviews() {
       href={site.googleReviews.url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Read ${site.name} reviews on Google, rated ${site.googleReviews.rating} out of 5`}
+      aria-label={`Check our reviews on Google for ${site.name}, rated ${site.googleReviews.rating} out of 5`}
     >
       <span className={styles.logo} aria-hidden="true">
         <svg viewBox="0 0 48 48" width="32" height="32" fill="none">
@@ -41,7 +41,7 @@ export function GoogleReviews() {
         <span className={styles.caption}>
           <strong>{site.googleReviews.rating}</strong>
           <span className={styles.separator}>·</span>
-          <span className={styles.reviews}>Reviews</span>
+          <span className={styles.reviews}>Check our reviews</span>
         </span>
       </span>
     </a>
