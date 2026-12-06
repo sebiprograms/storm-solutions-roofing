@@ -89,13 +89,35 @@ export default function PrivacyPage() {
             <p>
               When you submit a form, campaign tags and advertising click identifiers already
               present in the page URL may be saved with the request to identify its source. The
-              referring website’s hostname may also be recorded. The website does not install
+              referring website’s hostname may also be recorded. Storm Solutions does not add
               advertising trackers or analytics cookies. Website photographs and fonts are served
-              with the website. The optional roof map loads public aerial imagery from USDA and USGS
-              services, which receive the requested map area and ordinary network request
-              information. Geographic services receive the property location, not your name, phone
-              number or email address. Calling or emailing us opens the application you choose;
-              those applications have their own privacy practices.
+              with the website. The optional roof map loads after your contact details have been
+              saved. Depending on the configured provider, it requests public aerial imagery from
+              USDA and USGS or displays Google Maps satellite imagery. These services receive the
+              requested map area and ordinary network request information. We do not send your name,
+              phone number or email address to geographic providers. Calling or emailing us opens
+              the application you choose; those applications have their own privacy practices.
+            </p>
+            <p>
+              When Google Maps is enabled, Google receives map requests and technical information
+              such as your IP address and browser information, and may process cookies or other
+              information under the{' '}
+              <a
+                href="https://policies.google.com/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Google Privacy Policy
+              </a>
+              . Google Maps features are also subject to the{' '}
+              <a
+                href="https://maps.google.com/help/terms_maps/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Google Maps End User Additional Terms of Service
+              </a>
+              . See our <a href="/terms">website terms</a> for map and estimate information.
             </p>
           </article>
           <article>

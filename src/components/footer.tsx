@@ -54,6 +54,7 @@ export function Footer() {
         </span>
         <div>
           <Link href="/privacy">Privacy information</Link>
+          <Link href="/terms">Website terms</Link>
           <a href="#main">Back to top</a>
         </div>
       </div>
