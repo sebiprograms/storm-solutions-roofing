@@ -13,7 +13,7 @@ export default function AboutPage() {
   return (
     <main id="main">
       <section className="page-heading section about-heading">
-        <h1 className="display">About Storm Solutions.</h1>
+        <h1 className="display">About Storm Solutions</h1>
         <p className="page-lead">
           Roofing, inspections and repairs. We help homeowners assess their roof and choose the
           right work for their property.
@@ -31,28 +31,28 @@ export default function AboutPage() {
           />
         </figure>
         <div className="about-copy">
-          <h2 id="about-approach">A practical approach.</h2>
+          <h2 id="about-approach">A practical approach</h2>
           <p className="page-lead">
             Storm Solutions Roofing & Construction works with standing seam metal, asphalt shingles,
             storm damage, maintenance and repairs.
           </p>
           <div className="detail-list">
             <article>
-              <h3>Assess the condition.</h3>
+              <h3>Assess the condition</h3>
               <p>
                 We start with the existing roof and what you’ve noticed. The findings guide a repair
                 or replacement discussion.
               </p>
             </article>
             <article>
-              <h3>Make the work clear.</h3>
+              <h3>Make the work clear</h3>
               <p>
                 Discuss suitable materials, scope, cost and timing before agreeing on work. Clear
                 communication helps you make an informed decision.
               </p>
             </article>
             <article>
-              <h3>Consider the whole roof.</h3>
+              <h3>Consider the whole roof</h3>
               <p>
                 Workmanship includes what sits beneath the finish: deck condition, underlayment,
                 flashing and ventilation all deserve attention.
@@ -65,7 +65,7 @@ export default function AboutPage() {
         </div>
       </section>
       <section className="page-cta section compact-cta">
-        <h2>Tell us what your roof needs.</h2>
+        <h2>Tell us what your roof needs</h2>
         <Link className="button button-violet" href="/contact">
           Request an inspection <span aria-hidden="true">+</span>
         </Link>

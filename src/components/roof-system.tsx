@@ -4,17 +4,17 @@ import Image from 'next/image';
 const layers = [
   {
     name: 'Roof surface',
-    title: 'The first line of protection.',
+    title: 'The first line of protection',
     text: 'Metal panels or asphalt shingles shed water. Material, pitch and properly installed seams all matter.',
   },
   {
     name: 'Weather barrier',
-    title: 'Protection beneath the finish.',
+    title: 'Protection beneath the finish',
     text: 'Underlayment sheds water beneath the roof covering. Flashing protects joints, edges and transitions.',
   },
   {
     name: 'Roof deck',
-    title: 'Support for the roofing system.',
+    title: 'Support for the roofing system',
     text: 'The deck supports the roof covering. Its condition, ventilation and the structure below need assessment before new materials are installed.',
   },
 ];
@@ -101,7 +101,7 @@ export function RoofSystem() {
       <div className="system-top">
         <h2 id="roof-system-title">
           Materials &<br />
-          workmanship.
+          workmanship
         </h2>
         <p>
           Choose the finish. <br />
@@ -134,7 +134,7 @@ export function RoofSystem() {
         <div className="system-title">
           <h3>
             Explore the <br />
-            roof system.
+            roof system
           </h3>
           <button
             className="button button-violet system-open"
@@ -152,7 +152,7 @@ export function RoofSystem() {
           <svg
             viewBox="0 0 760 520"
             role="img"
-            aria-label="Illustration of three roof layers: roof surface, weather barrier and roof deck"
+            aria-label="Roof layers: roof surface, weather barrier and roof deck"
           >
             <defs>
               <pattern
@@ -209,14 +209,6 @@ export function RoofSystem() {
                 strokeWidth="1"
               />
             </g>
-            <g fill="#77796e" fontFamily="monospace" fontSize="11">
-              <text x="60" y="465">
-                ROOF ASSEMBLY / EXPLORATORY VIEW
-              </text>
-              <text x="585" y="465">
-                NOT TO SCALE
-              </text>
-            </g>
           </svg>
         </div>
       </div>
@@ -240,7 +232,6 @@ export function RoofSystem() {
         <div className="layer-description" aria-live="polite" aria-atomic="true">
           <h3>{layers[active].title}</h3>
           <p>{layers[active].text}</p>
-          <small>Illustrative assembly. Specifications depend on your roof and materials.</small>
         </div>
       </div>
     </section>

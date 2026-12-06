@@ -13,7 +13,7 @@ export default function ServicesPage() {
   return (
     <main id="main">
       <section className="page-heading section">
-        <h1 className="display">Roofing services.</h1>
+        <h1 className="display">Roofing services</h1>
         <p className="page-lead">Metal roofing, asphalt shingles, inspections and repairs.</p>
       </section>
       <section className="service-overview section" aria-label="Explore our services">

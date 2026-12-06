@@ -35,10 +35,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
         <Link className="eyebrow text-link" href="/services">
           ALL SERVICES
         </Link>
-        <h1 className="display">
-          {service.name}
-          <span className="accent">.</span>
-        </h1>
+        <h1 className="display">{service.name}</h1>
         <div className="service-heading-bottom">
           <p className="page-lead">{service.description}</p>
           <Link className="button button-violet" href={inquiryUrl}>
@@ -57,7 +54,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
         />
       </figure>
       <section className="article-section split-section section">
-        <h2>What to consider.</h2>
+        <h2>What to consider</h2>
         <div>
           <p className="page-lead">{service.intro}</p>
           <div className="detail-list">
@@ -71,7 +68,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
         </div>
       </section>
       <section className="article-section split-section section">
-        <h2>Common questions.</h2>
+        <h2>Common questions</h2>
         <div className="faq-list">
           {service.faq.map((item) => (
             <details key={item.q}>
@@ -85,7 +82,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
         </div>
       </section>
       <section className="page-cta section compact-cta">
-        <h2>Arrange a roof assessment.</h2>
+        <h2>Arrange a roof assessment</h2>
         <Link className="button button-violet" href={inquiryUrl}>
           Request an inspection <span aria-hidden="true">+</span>
         </Link>

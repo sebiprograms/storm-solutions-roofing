@@ -10,12 +10,13 @@ export default function Home() {
         <h2>
           Roofing for
           <br />
-          your home.
+          your home
         </h2>
         <div className="intro-copy">
+          <h3>Our mission</h3>
           <p>
-            Storm Solutions handles metal and shingle roofing, inspections and repairs. We assess
-            your roof, explain the options and help you plan the right work.
+            From Katy to Clear Lake, we handle hail claims, windstorm-rated shingles, and
+            standing-seam metal roofs.
           </p>
           <Link href="/about" className="text-link">
             About Storm Solutions <TextArrow />

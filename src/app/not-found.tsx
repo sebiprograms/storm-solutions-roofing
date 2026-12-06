@@ -11,7 +11,7 @@ export default function NotFound() {
           <br />
           under the
           <br />
-          right roof.
+          right roof
         </h1>
         <p className="page-lead">
           This page may have moved. Explore our roofing services or get in touch about your

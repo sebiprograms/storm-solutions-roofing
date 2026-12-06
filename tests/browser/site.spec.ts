@@ -227,7 +227,7 @@ test('roof assembly remains interactive with reduced motion and a keyboard', asy
   await barrier.focus();
   await page.keyboard.press('Enter');
   await expect(barrier).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.layer-description h3')).toHaveText('Protection beneath the finish.');
+  await expect(page.locator('.layer-description h3')).toHaveText('Protection beneath the finish');
   await expect(page.locator('.roof-system')).toHaveClass(/is-open/);
   await expect(page.locator('.roof-system')).toHaveAttribute('data-manual', 'true');
   expect(

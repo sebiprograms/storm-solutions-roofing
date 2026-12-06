@@ -144,7 +144,7 @@ export function InquiryForm({ initialService }: { initialService?: string }) {
     <div className="inquiry-form">
       {outcome?.kind === 'success' ? (
         <div className="form-status" ref={successRef} role="status" tabIndex={-1}>
-          <h2>Thank you for reaching out.</h2>
+          <h2>Thank you for reaching out</h2>
           <p>{outcome.message}</p>
           <button className="text-link" type="button" onClick={startAgain}>
             Start a new inquiry

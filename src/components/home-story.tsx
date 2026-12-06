@@ -11,7 +11,7 @@ export function HomeStory() {
         aria-labelledby="services-heading"
       >
         <div className="section-heading">
-          <h2 id="services-heading">Our services.</h2>
+          <h2 id="services-heading">Our services</h2>
           <p>Installation, inspection and repair.</p>
         </div>
         <ServiceIndex />
@@ -32,7 +32,7 @@ export function HomeStory() {
             <br />
             Start with an
             <br />
-            <span>inspection.</span>
+            <span>inspection</span>
           </h2>
           <div className="storm-copy">
             <p>
@@ -51,7 +51,7 @@ export function HomeStory() {
       </section>
       <section className="process-section section" id="process" aria-labelledby="process-heading">
         <div className="process-heading">
-          <h2 id="process-heading">What to expect.</h2>
+          <h2 id="process-heading">What to expect</h2>
           <p>Clear information at each step.</p>
         </div>
         <ol className="process-list">
@@ -80,7 +80,7 @@ export function HomeStory() {
         <h2>
           Let’s talk
           <br />
-          about your roof.
+          about your roof
         </h2>
         <Link className="button button-dark" href="/contact">
           Request an inspection <span aria-hidden="true">+</span>

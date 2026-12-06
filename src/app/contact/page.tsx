@@ -18,7 +18,7 @@ export default async function ContactPage({
   return (
     <main id="main">
       <section className="contact-heading section">
-        <h1>Let’s talk about your roof.</h1>
+        <h1>Let’s talk about your roof</h1>
         <div className="contact-intro">
           <p>Request an inspection, estimate or speak with our team.</p>
         </div>
