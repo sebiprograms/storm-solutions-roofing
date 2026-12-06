@@ -36,10 +36,12 @@ export function WorkShowcase() {
   const [inView, setInView] = useState(false);
   const [loadVideo, setLoadVideo] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [photosPaused, setPhotosPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
-  const moving = inView && visible && !reducedMotion && !paused && !hovered && !focused;
+  const moving = inView && visible && !reducedMotion && !paused;
+  const photosMoving = moving && !photosPaused && !hovered && !focused;
 
   useEffect(() => {
     const element = section.current;
@@ -67,7 +69,7 @@ export function WorkShowcase() {
       const element = strip.current;
       const first = element?.querySelector('a');
       if (!element || !first) return;
-      if (manual) setPaused(true);
+      if (manual) setPhotosPaused(true);
       const distance = first.getBoundingClientRect().width + 24;
       const end = element.scrollWidth - element.clientWidth;
       let left = element.scrollLeft + distance * direction;
@@ -79,10 +81,10 @@ export function WorkShowcase() {
   );
 
   useEffect(() => {
-    if (!moving) return;
+    if (!photosMoving) return;
     const timer = window.setInterval(() => movePhotos(1, false), 4200);
     return () => window.clearInterval(timer);
-  }, [moving, movePhotos]);
+  }, [photosMoving, movePhotos]);
 
   return (
     <section
@@ -91,6 +93,7 @@ export function WorkShowcase() {
       className={`${styles.showcase} section`}
       aria-labelledby="work-heading"
       data-motion={moving ? 'playing' : 'paused'}
+      data-photo-motion={photosMoving ? 'playing' : 'paused'}
     >
       <Image
         className={styles.poster}
@@ -146,7 +149,7 @@ export function WorkShowcase() {
         onBlurCapture={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
         }}
-        onTouchStart={() => setPaused(true)}
+        onTouchStart={() => setPhotosPaused(true)}
       >
         {roofProjects.map((project) => (
           <Link
@@ -172,7 +175,13 @@ export function WorkShowcase() {
         <p>Select a photo to take a closer look</p>
         <div className={styles.buttons}>
           {!reducedMotion ? (
-            <button className={styles.motion} onClick={() => setPaused((current) => !current)}>
+            <button
+              className={styles.motion}
+              onClick={() => {
+                if (paused) setPhotosPaused(false);
+                setPaused((current) => !current);
+              }}
+            >
               <svg
                 viewBox="0 0 24 24"
                 width="16"

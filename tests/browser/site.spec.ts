@@ -437,6 +437,7 @@ test('work showcase plays inline, pauses motion and opens the selected gallery p
   await expect.poll(() => video.evaluate((el: HTMLVideoElement) => !el.paused)).toBe(true);
   await work.getByRole('button', { name: 'Next project photos', exact: true }).click();
   await expect.poll(() => previews.evaluate((el) => el.scrollLeft)).toBeGreaterThan(20);
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => !el.paused)).toBe(true);
   const selected = previews.getByRole('link').last();
   await selected.click();
   await expect(page).toHaveURL('/gallery#spring-overhead-roof');
@@ -446,6 +447,33 @@ test('work showcase plays inline, pauses motion and opens the selected gallery p
   await expect
     .poll(() => target.evaluate((el) => el.getBoundingClientRect().top))
     .toBeGreaterThanOrEqual(header.height);
+});
+
+test('touching and focusing project photos does not pause the mobile background video', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const work = page.getByRole('region', { name: 'Explore our work', exact: true });
+  const video = work.locator('video');
+  await work.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => video.evaluate((el: HTMLVideoElement) => !el.paused && el.readyState >= 2))
+    .toBe(true);
+  const previews = work.getByRole('group', { name: 'Project previews' });
+  await previews.dispatchEvent('touchstart');
+  await expect(work).toHaveAttribute('data-photo-motion', 'paused');
+  await expect(work).toHaveAttribute('data-motion', 'playing');
+  expect(await video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(false);
+  await previews.getByRole('link').last().focus();
+  await expect(previews.getByRole('link').last()).toBeInViewport();
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => !el.paused)).toBe(true);
+  await page.mouse.move(0, 0);
+  await work.getByRole('button', { name: 'Pause motion', exact: true }).click();
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
+  await work.getByRole('button', { name: 'Play motion', exact: true }).click();
+  await expect(work).toHaveAttribute('data-photo-motion', 'playing');
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => !el.paused)).toBe(true);
 });
 
 test('reduced-motion visitors get a still work backdrop and a manually scrollable photo strip', async ({
