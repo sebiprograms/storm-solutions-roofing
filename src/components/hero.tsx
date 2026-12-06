@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { site } from '@/lib/site';
 import { TextArrow } from './text-arrow';
+import { GoogleReviews } from './google-reviews';
 export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-heading">
@@ -31,6 +32,7 @@ export function Hero() {
             Our services <TextArrow />
           </Link>
         </div>
+        <GoogleReviews />
       </div>
     </section>
   );

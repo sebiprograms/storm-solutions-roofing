@@ -1,0 +1,58 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 14px;
+  min-height: 56px;
+  margin-top: 30px;
+  color: #fff;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.details {
+  display: grid;
+  gap: 4px;
+}
+
+.stars {
+  display: flex;
+  gap: 3px;
+  color: #ffb322;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.separator {
+  color: #dadbd6;
+}
+
+.reviews {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #ffffff80;
+}
+
+.badge:hover .reviews {
+  text-decoration-color: currentColor;
+}
+
+@media (max-width: 760px) {
+  .badge {
+    margin-top: 26px;
+  }
+}

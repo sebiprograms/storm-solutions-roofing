@@ -82,3 +82,6 @@ The approved property-based services section is now part of the homepage. Its th
 
 The [Pexels license](https://www.pexels.com/license/) permits website use and modification without mandatory attribution. The photographs are not used to imply endorsement. JPEG source downloads remain outside the repository; Sharp converts the selected crops to quality-82 WebP without EXIF, IPTC or XMP metadata.
 
+## Google review badge — 5 December 2026
+
+The 5.0 rating was checked directly on the [Google Maps listing](https://www.google.com/maps?cid=13712813624426170649), matching the company name, phone number and website. The badge links to that listing and does not display a review count. The rating is a manually verified snapshot, not a live feed. Google’s multicolor G identifies the review destination and does not imply endorsement.
