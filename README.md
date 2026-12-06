@@ -1,6 +1,6 @@
 # Storm Solutions Roofing & Construction
 
-The Storm Solutions Roofing & Construction website uses Next.js App Router, React, TypeScript and CSS. It includes roofing services, an interactive roof assembly, contact information and an inquiry form.
+The Storm Solutions Roofing & Construction website uses Next.js App Router, React, TypeScript and CSS. It includes roofing services, company project galleries, inspection inquiries and a lead-first roof estimator backed by a shared lead database.
 
 ## Run locally
 
@@ -12,7 +12,9 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open **http://127.0.0.1:3000**. Form delivery is intentionally unavailable until configured. Phone and email links work. To exercise the complete local inquiry flow without contacting the business, uncomment `LEAD_DELIVERY_MODE=local` in `.env.local`; the confirmation clearly states that nothing was sent. Use synthetic details only.
+Open **http://127.0.0.1:3000**. Submissions require a configured database. To exercise local inquiries and estimator sessions without contacting the business, uncomment `LEAD_STORAGE_MODE=local` in `.env.local`. Real PostgreSQL via PGlite persists in the ignored `.local/lead-db` directory; local confirmations clearly state that nothing was sent. Use synthetic details only. Property-data and approved-pricing settings are documented separately; missing data offers a saved manual assessment.
+
+For a production database, set a secure PostgreSQL `DATABASE_URL`, run `npm run leads:migrate` using a migration account, then configure a restricted runtime account. See [lead storage and delivery](docs/lead-delivery.md).
 
 For a production-mode local preview:
 
@@ -40,20 +42,23 @@ npm run format:check
 npm run build
 ```
 
-The browser suite starts its own development server on port 3100, enables development-only local capture and removes its synthetic capture file afterward. Stop any other Next development server first. macOS automatically uses installed Google Chrome. Elsewhere, run `npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to a supported Chromium binary. Test traces and screenshots are ignored.
+The browser suite starts its own development server on port 3100 with an isolated, ignored local PostgreSQL directory. It explicitly clears production database, CRM and property-provider credentials and uses synthetic details. Stop any other Next development server first. macOS automatically uses installed Google Chrome. Elsewhere, run `npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to a supported Chromium binary. Test traces and screenshots are ignored.
 
 ## Pages and interactions
 
-Home; services overview; standing seam metal; asphalt shingles; inspections and storm damage; maintenance and repairs; about; contact; privacy; custom 404. Legacy Squarespace product and appointment routes have permanent redirects. No store, cart, invented portfolio or unverifiable business credentials are included.
+Home; services overview; standing seam metal; asphalt shingles; inspections and storm damage; maintenance and repairs; about; project gallery; contact; privacy; custom 404. Legacy Squarespace product and appointment routes have permanent redirects.
 
-The roof assembly uses native CSS scroll timelines on supported desktop browsers. Direct buttons take over from scrolling. Touch devices, older browsers and reduced-motion users have the same manual controls. The service index supports keyboard buttons and photographic crossfades. The mobile/tablet menu uses a native disclosure enhanced with link-close and Escape behavior.
+The homepage work showcase uses company photos and a controllable background video. The estimator opens from a fixed green desktop tab or the mobile contact bar, saves contact details first and requires a valid server session before geographic lookup or pricing. Its calculations are deterministic and use no LLM inference. The mobile/tablet menu uses a native disclosure enhanced with link-close and Escape behavior.
 
 ## Architecture
 
 - `src/lib/site.ts` — verified business contact information and canonical origin.
 - `src/lib/services.ts` — service content, material context and FAQs.
-- `src/components/` — mostly server-rendered presentation; small client components for the index, roof system, menu and form.
-- `src/app/api/inquiries/route.ts` and `src/lib/inquiries.ts` — validated, bounded, spam-protected inquiry delivery.
+- `src/components/` — server-rendered presentation with client components for navigation, forms, the work showcase and estimator drawer.
+- `src/lib/leads/` — shared PostgreSQL storage, session authorization, lead lifecycle, delivery outbox and restricted management service.
+- `src/app/api/inquiries/` and `src/app/api/estimator/` — validated, bounded, spam-protected lead and estimate endpoints.
+- `src/lib/roof-estimate.ts` — licensed-data adapters and deterministic roof/pricing calculations.
+- `db/` — reviewed database migration and setup tooling.
 - `public/fonts/` — self-hosted licensed fonts and OFL licenses.
 - `public/images/` — optimized local images.
 
@@ -62,6 +67,7 @@ The roof assembly uses native CSS scroll timelines on supported desktop browsers
 - [Research and art direction](docs/design-research.md)
 - [Asset documentation](docs/assets.md)
 - [Lead delivery contract and configuration](docs/lead-delivery.md)
+- [Roof data and inactive market-pricing review](docs/roof-data.md)
 - [Verification and measured performance](docs/verification.md)
 - [Launch dependencies and migration](docs/launch.md)
 

@@ -1,13 +1,13 @@
 # Launch and migration
 
-The application is locally runnable. No production deployment, DNS change, email send or live-site replacement has been performed.
+The application can be run locally and previewed on Vercel. Migrating the company's existing domain or changing DNS requires explicit authorization.
 
 ## Required before a public launch
 
-1. Configure an HTTPS `LEAD_WEBHOOK_URL` owned by the business and its `LEAD_WEBHOOK_TOKEN` if required. The receiver must durably accept, deduplicate and deliver inquiries to the business. See [lead delivery](lead-delivery.md). Confirm a real inquiry reaches the inbox, and verify failure alerts and retention/access policies.
+1. Configure persistent PostgreSQL, apply the reviewed lead migration, use a restricted runtime database account and set independent administrative/rate-limit/job secrets. Configure the CRM and notification endpoints, verify their deduplication contract, and enable a recurring authenticated retry/expiry worker. See [lead storage and delivery](lead-delivery.md). Confirm one authorized business test reaches its intended destination and verify failure alerts and retention/access policies.
 2. Set `SITE_URL` to the exact final HTTPS origin in both build and runtime environments. Keep secrets server-side. Never commit `.env.local` or credentials.
-3. Configure a shared perimeter rate limit for `POST /api/inquiries` when using multiple instances. Ensure the trusted proxy overwrites forwarding headers. The built-in limiter is a bounded single-process safety net.
-4. Reconfirm the published phone/email with the business, approve the new typographic brand presentation and editorial images, and supply a master logo if the original SSR mark must be used.
+3. Verify shared database rate limits and perimeter abuse controls for all submission/estimator endpoints. Ensure the trusted proxy overwrites forwarding headers. The in-memory prefilter alone is not a shared production limit.
+4. Confirm the licensed roof-data provider, display/storage rights and address/roof coverage. Approve or replace the inactive market-pricing draft in [roof data](roof-data.md), including scope, rate basis and assumptions, before showing customer dollar ranges. Uncertain data or missing rates must retain the lead for manual assessment.
 5. Confirm the actual service area before adding location content or `areaServed` schema. No city-targeted pages have been fabricated.
 6. Establish the business's delivery provider, inquiry retention/deletion policy and operational privacy details before publishing the final privacy information.
 7. Set `SITE_INDEXABLE=true` only for the authorized production release, then rebuild. Both metadata and robots are generated at build time. Preview builds intentionally use `noindex, nofollow` and `Disallow: /`.
