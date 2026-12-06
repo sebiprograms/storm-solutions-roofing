@@ -10,8 +10,8 @@ export function HomeStory() {
       <section className="storm-section" aria-labelledby="storm-heading">
         <div className="storm-image">
           <Image
-            src="/images/storm-roof.webp"
-            alt="Residential rooftops beneath storm clouds"
+            src="/images/storm-damage-roofing.webp"
+            alt="Aerial view of a shingle roof replacement in progress"
             fill
             sizes="(max-width: 760px) 100vw, 55vw"
           />

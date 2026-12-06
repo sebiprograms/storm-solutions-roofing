@@ -1947,7 +1947,7 @@ h2 {
 .storm-image img {
   opacity: 1;
   filter: none;
-  object-position: 44% center;
+  object-position: 50% 35%;
 }
 .storm-content {
   display: flex;
@@ -2402,6 +2402,9 @@ h2 {
   }
   .storm-image {
     min-height: 310px;
+  }
+  .storm-image img {
+    object-position: 50% center;
   }
   .storm-content {
     gap: 25px;

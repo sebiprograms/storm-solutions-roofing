@@ -1,6 +1,6 @@
 # Asset provenance
 
-The site uses generated editorial imagery and licensed stock photography, identified below. None is represented as a completed Storm Solutions project or an actual Storm Solutions employee. No photos from the company website are republished because ownership and usage permissions could not be established. At the user's request, the public photography disclaimer and provenance labels in image descriptions were removed. Image alt text describes its subject; this document retains the asset provenance. There is no project portfolio claim.
+The site uses user-supplied photography, generated editorial imagery and licensed stock photography, identified below. None is represented as a completed Storm Solutions project or an actual Storm Solutions employee. No photos from the company website are republished because ownership and usage permissions could not be established. At the user's request, the public photography disclaimer and provenance labels in image descriptions were removed. Image alt text describes its subject; this document retains the asset provenance. There is no project portfolio claim.
 
 The generated originals remain outside the repository. Only optimized, locally served WebP production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The current 1200 × 630 social card uses the site's geometric logo, company name and purple Houston, Texas label on the cream brand background. It is rendered from local fonts and the existing vector mark with `npm run social:render`, then compressed with Sharp. The previous hero JPEG remains available for older image links.
 
@@ -85,3 +85,7 @@ The [Pexels license](https://www.pexels.com/license/) permits website use and mo
 ## Google review badge — 5 December 2026
 
 The 5.0 rating was checked directly on the [Google Maps listing](https://www.google.com/maps?cid=13712813624426170649), matching the company name, phone number and website. The badge links to that listing and does not display a review count. The rating is a manually verified snapshot, not a live feed. Google’s multicolor G identifies the review destination and does not imply endorsement.
+
+## Storm-damage section photograph — 5 December 2026
+
+`public/images/storm-damage-roofing.webp` is the user's supplied `dji_fly_20240406_114426_378_1712339010156_photo.webp`, showing an aerial view of a shingle roof replacement in progress. It replaces only the homepage photograph beside “Storm damage?”. The image is not attributed to a named crew, company or location. Sharp preserves its 1714 × 1211 dimensions and converts it to quality-85 WebP (600,496 bytes), removing EXIF and XMP metadata. The source remains outside the repository.
