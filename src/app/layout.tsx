@@ -7,15 +7,9 @@ import { services } from '@/lib/services';
 import { site, socialImage } from '@/lib/site';
 import './globals.css';
 
-const display = localFont({
-  src: '../../public/fonts/barlow-condensed-latin-700.woff2',
-  weight: '700',
-  variable: '--font-display',
-  display: 'swap',
-});
 const body = localFont({
   src: '../../public/fonts/manrope-latin-variable.woff2',
-  weight: '400 700',
+  weight: '400 800',
   variable: '--font-body',
   display: 'swap',
 });
@@ -79,11 +73,7 @@ const business = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      data-scroll-behavior="smooth"
-      className={`${display.variable} ${body.variable}`}
-    >
+    <html lang="en" data-scroll-behavior="smooth" className={body.variable}>
       <body>
         <script
           type="application/ld+json"

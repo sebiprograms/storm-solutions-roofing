@@ -38,8 +38,8 @@
 }
 
 .overview h1 {
-  font-size: clamp(3.75rem, 5.5vw, 6.25rem);
-  line-height: 0.96;
+  font-size: clamp(3rem, 4.7vw, 5rem);
+  line-height: 1.1;
 }
 
 .intro {
@@ -145,8 +145,8 @@
 
 .formCard > h2 {
   margin-bottom: 24px;
-  font-size: clamp(2.125rem, 3.2vw, 3.25rem);
-  line-height: 1.05;
+  font-size: clamp(1.875rem, 2.5vw, 2.75rem);
+  line-height: 1.15;
   letter-spacing: -0.015em;
 }
 
@@ -165,7 +165,7 @@
   }
 
   .overview h1 {
-    font-size: clamp(3.5rem, 9vw, 5rem);
+    font-size: clamp(2.5rem, 8vw, 4.25rem);
   }
 
   .layout::before {
@@ -177,7 +177,7 @@
 
   .formCard > h2 {
     max-width: 23ch;
-    font-size: clamp(2.125rem, 5vw, 3.25rem);
+    font-size: clamp(1.875rem, 4.5vw, 2.75rem);
   }
 }
 
@@ -206,6 +206,6 @@
   }
 
   .formCard > h2 {
-    font-size: 2.125rem;
+    font-size: 1.875rem;
   }
 }

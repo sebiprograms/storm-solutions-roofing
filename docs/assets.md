@@ -66,7 +66,7 @@ Constraints: no lightning, funnel cloud, tornado, fake catastrophic damage, text
 
 ## Fonts and brand
 
-Barlow Condensed 700 and Manrope variable 400–700, Latin WOFF2, downloaded from Google Fonts. Both use SIL OFL 1.1; license text is included beside each font in `public/fonts`. Font loading is local through `next/font/local` with no Google runtime requests.
+Manrope variable 400–800, Latin WOFF2, is served locally through `next/font/local`: primary headings use weight 800, supporting headings and navigation use 700, and body copy uses 400. The font file's available weight axis is 200–800. It uses SIL OFL 1.1, with the license beside the font in `public/fonts`. The previous Barlow Condensed asset remains for historical references and is no longer loaded by the site. There are no Google font runtime requests.
 
 The SSR mark is a flat vector trace of the roof, window, lightning bolt and italic SSR lettering in the user's supplied business card (`36339.jpg`). The black roof and lettering with purple bolt are served as `public/images/ssr-logo.svg`; the reusable inline mark uses the same geometry and adapts to the dark footer. The business-card background, contact details and surrounding wordmark are excluded from the SVG. The company name is rendered separately beside the header and footer mark. The mark also appears in the favicon, branded share card and low-opacity decorative section backgrounds. The original card remains outside the repository.
 
