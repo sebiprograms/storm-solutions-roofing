@@ -10,11 +10,8 @@
 .section::before {
   position: absolute;
   z-index: -1;
-  top: 4%;
-  right: -7%;
-  width: min(84vw, 1260px);
-  aspect-ratio: 1;
-  background: url('/images/ssr-logo.svg') center / contain no-repeat;
+  inset: 0;
+  background: url('/images/ssr-background.svg') center top / min(100%, 1400px) auto repeat-y;
   opacity: 0.035;
   filter: grayscale(1) brightness(0);
   pointer-events: none;

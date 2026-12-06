@@ -8,7 +8,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: url('/images/ssr-logo.svg') center top / min(90vw, 1320px) auto repeat-y;
+  background: url('/images/ssr-background.svg') center top / min(100%, 1466px) auto repeat-y;
   opacity: 0.028;
   filter: grayscale(1) brightness(0);
   pointer-events: none;

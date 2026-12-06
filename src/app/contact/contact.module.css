@@ -15,11 +15,8 @@
 .layout::before {
   position: absolute;
   z-index: -1;
-  top: 18%;
-  right: 12%;
-  width: min(86vw, 1200px);
-  aspect-ratio: 1;
-  background: url('/images/ssr-logo.svg') center / contain no-repeat;
+  inset: 0;
+  background: url('/images/ssr-background.svg') center top / min(100%, 1333px) auto repeat-y;
   opacity: 0.03;
   filter: grayscale(1) brightness(0);
   pointer-events: none;
@@ -169,9 +166,6 @@
   }
 
   .layout::before {
-    top: 110px;
-    right: -8vw;
-    width: 96vw;
     opacity: 0.022;
   }
 
