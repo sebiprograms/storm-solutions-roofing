@@ -579,6 +579,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
     typeof estimate.priceLow === 'number' &&
     typeof estimate.priceHigh === 'number';
   const manual = snapshot?.stage === 'manual_assessment' && !editingEstimate;
+  const busy = pending !== null || phase === 'checking';
   const flatRoof = structures.length
     ? structures.some((item) => item.slope === 'flat')
     : slope === 'flat';
@@ -689,7 +690,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
               {message}
             </p>
           ) : null}
-          {phase === 'checking' ? (
+          {phase === 'checking' && !snapshot ? (
             <p className={styles.loading} role="status">
               Checking your saved estimate…
             </p>
@@ -711,7 +712,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                   required
                   minLength={2}
                   maxLength={100}
-                  disabled={pending !== null}
+                  disabled={busy}
                   {...fieldAccessibility('name')}
                 />
                 <ErrorText name="name" errors={errors} />
@@ -728,7 +729,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     onChange={(event) => updateField('email', event.target.value)}
                     required
                     maxLength={254}
-                    disabled={pending !== null}
+                    disabled={busy}
                     {...fieldAccessibility('email')}
                   />
                   <ErrorText name="email" errors={errors} />
@@ -744,7 +745,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     onChange={(event) => updateField('phone', event.target.value)}
                     required
                     maxLength={30}
-                    disabled={pending !== null}
+                    disabled={busy}
                     {...fieldAccessibility('phone')}
                   />
                   <ErrorText name="phone" errors={errors} />
@@ -761,7 +762,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                   required
                   minLength={5}
                   maxLength={200}
-                  disabled={pending !== null}
+                  disabled={busy}
                   {...fieldAccessibility('address.line1')}
                 />
                 <ErrorText name="address.line1" errors={errors} />
@@ -778,7 +779,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     required
                     minLength={2}
                     maxLength={100}
-                    disabled={pending !== null}
+                    disabled={busy}
                     {...fieldAccessibility('address.city')}
                   />
                   <ErrorText name="address.city" errors={errors} />
@@ -795,7 +796,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     required
                     minLength={2}
                     maxLength={2}
-                    disabled={pending !== null}
+                    disabled={busy}
                     {...fieldAccessibility('address.state')}
                   />
                   <ErrorText name="address.state" errors={errors} />
@@ -812,7 +813,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     required
                     pattern="[0-9]{5}(-[0-9]{4})?"
                     maxLength={10}
-                    disabled={pending !== null}
+                    disabled={busy}
                     {...fieldAccessibility('address.postalCode')}
                   />
                   <ErrorText name="address.postalCode" errors={errors} />
@@ -837,7 +838,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     checked={fields.consent}
                     onChange={(event) => updateField('consent', event.target.checked)}
                     required
-                    disabled={pending !== null}
+                    disabled={busy}
                     {...fieldAccessibility('consent')}
                   />
                   <span>
@@ -850,7 +851,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                 </label>
                 <ErrorText name="consent" errors={errors} />
               </div>
-              <button type="submit" className={styles.primary} disabled={pending !== null}>
+              <button type="submit" className={styles.primary} disabled={busy}>
                 {pending === 'lead' ? 'Saving your details…' : 'Get my free estimate'}
                 <span aria-hidden="true">↗︎</span>
               </button>
@@ -858,7 +859,21 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
           ) : snapshot ? (
             <div className={styles.experience}>
               <p className={styles.saved}>Your request is saved</p>
-              <p className={styles.address}>{snapshot.address}</p>
+              {property?.imagery && property.coordinates ? (
+                <RoofPicker
+                  key={snapshot.leadId}
+                  property={property}
+                  structures={completed || manual ? property.structures || structures : structures}
+                  address={snapshot.address}
+                  active={isOpen}
+                  onChange={updateStructures}
+                  onReadyChange={setMapReady}
+                  disabled={busy}
+                  readOnly={completed || manual}
+                />
+              ) : (
+                <p className={styles.address}>{snapshot.address}</p>
+              )}
               {snapshot.stage === 'lead_saved' ? (
                 <div>
                   {pending === 'property' ? (
@@ -870,7 +885,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                       className={styles.secondary}
                       type="button"
                       onClick={() => void lookupProperty()}
-                      disabled={pending !== null}
+                      disabled={busy}
                     >
                       Try property lookup again
                     </button>
@@ -882,14 +897,6 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                 </div>
               ) : completed && estimate ? (
                 <section aria-label="Preliminary roofing estimate">
-                  {isOpen && property?.imagery && property.coordinates ? (
-                    <RoofPicker
-                      property={property}
-                      structures={property.structures || structures}
-                      onChange={() => {}}
-                      readOnly
-                    />
-                  ) : null}
                   <div className={styles.price}>
                     <p>Estimated installed range</p>
                     <strong>
@@ -977,7 +984,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     <button
                       type="button"
                       className={styles.secondary}
-                      disabled={pending !== null}
+                      disabled={busy}
                       onClick={() => void lookupProperty(true)}
                     >
                       {pending === 'property' ? 'Checking the property…' : 'Try the roof map again'}
@@ -999,18 +1006,9 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                   onSubmit={calculateEstimate}
                   aria-busy={pending !== null}
                 >
-                  {isOpen && property.imagery && property.coordinates ? (
-                    <RoofPicker
-                      key={`${snapshot.leadId}-${property.status}`}
-                      property={property}
-                      structures={structures}
-                      onChange={updateStructures}
-                      onReadyChange={setMapReady}
-                      disabled={pending !== null}
-                    />
-                  ) : (
+                  {!property.imagery || !property.coordinates ? (
                     <BuildingOutline property={property} />
-                  )}
+                  ) : null}
                   <SourceAttribution property={property} />
                   {property.footprintSqFt ? (
                     <dl className={styles.measurements}>
@@ -1034,7 +1032,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                       id="quote-material"
                       value={material}
                       onChange={(event) => setMaterial(event.target.value as RoofMaterial)}
-                      disabled={pending !== null}
+                      disabled={busy}
                       {...fieldAccessibility('material')}
                     >
                       {materialChoices.map((item) => (
@@ -1052,7 +1050,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                         id="quote-slope-structure"
                         value={slopeStructureId || structures[0].id}
                         onChange={(event) => setSlopeStructureId(event.target.value)}
-                        disabled={pending !== null}
+                        disabled={busy}
                       >
                         {structures.map((structure) => (
                           <option key={structure.id} value={structure.id}>
@@ -1087,7 +1085,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                             : current,
                       );
                     }}
-                    disabled={pending !== null}
+                    disabled={busy}
                   />
                   <ErrorText name="slope" errors={errors} />
                   <ErrorText name="structures" errors={errors} />
@@ -1099,8 +1097,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                         onChange={(event) => setFootprintConfirmed(event.target.checked)}
                         required
                         disabled={
-                          pending !== null ||
-                          Boolean(property.imagery && (!mapReady || !structures.length))
+                          busy || Boolean(property.imagery && (!mapReady || !structures.length))
                         }
                         {...fieldAccessibility('footprintConfirmed')}
                       />
@@ -1111,7 +1108,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     </label>
                     <ErrorText name="footprintConfirmed" errors={errors} />
                   </div>
-                  <button type="submit" className={styles.primary} disabled={pending !== null}>
+                  <button type="submit" className={styles.primary} disabled={busy}>
                     {pending === 'estimate'
                       ? 'Calculating your estimate…'
                       : 'Calculate my estimate'}{' '}
@@ -1121,7 +1118,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     type="button"
                     className={styles.secondary}
                     onClick={() => void requestManualAssessment()}
-                    disabled={pending !== null}
+                    disabled={busy}
                   >
                     {pending === 'manual' ? 'Saving your request…' : 'Request a manual assessment'}
                   </button>
@@ -1129,7 +1126,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     <button
                       type="button"
                       className={styles.secondary}
-                      disabled={pending !== null}
+                      disabled={busy}
                       onClick={() => setEditingEstimate(false)}
                     >
                       Back to your estimate

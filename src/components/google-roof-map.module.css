@@ -1,0 +1,127 @@
+.picker {
+  min-width: 0;
+}
+.heading {
+  margin-bottom: 16px;
+}
+.heading h3 {
+  margin: 0 0 9px;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.heading p,
+.sourceNote,
+.notice {
+  color: #596052;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+.heading .address {
+  margin-block: 0 8px;
+  color: #252b25;
+  font-weight: 700;
+}
+.map {
+  width: 100%;
+  height: 365px;
+  border: 1px solid #9da997;
+  border-radius: 4px;
+  background: #e3e5de;
+}
+.roofLabel {
+  position: absolute;
+  max-width: 125px;
+  padding: 5px 9px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #d2e2d5;
+  border-radius: 2px;
+  background: #224934ed;
+  color: white;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+.status {
+  margin-top: 17px;
+  color: #315b49;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.details summary,
+.actions button,
+.structureList button {
+  min-height: 44px;
+  padding: 9px 0;
+  border: 0;
+  background: transparent;
+  color: #315b49;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.6;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.details {
+  margin-top: 9px;
+}
+.candidateList,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+.candidateList {
+  gap: 7px;
+  margin-top: 5px;
+}
+.candidateList button {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #9da997;
+  border-radius: 3px;
+  background: #f5f6ef;
+  color: #315b49;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.candidateList button[aria-pressed='true'] {
+  background: #315b49;
+  color: white;
+}
+.actions {
+  gap: 4px 20px;
+  margin-top: 10px;
+}
+.actions button:disabled,
+.candidateList button:disabled,
+.structureList button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.structureList {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+.structureList > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #d2d8cc;
+  color: #315b49;
+  font-size: 0.8125rem;
+}
+@media (max-width: 600px) {
+  .map {
+    height: 340px;
+  }
+}
