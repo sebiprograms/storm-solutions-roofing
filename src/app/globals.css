@@ -1875,7 +1875,7 @@ h2 {
   gap: 34px;
 }
 .storm-content h2 {
-  font-size: clamp(3.1rem, 4.3vw, 5rem);
+  font-size: clamp(2.4rem, 3.4vw, 4.1rem);
   line-height: 1.1;
 }
 .storm-copy {
@@ -2300,7 +2300,7 @@ h2 {
     padding-inline: var(--gutter);
   }
   .storm-content h2 {
-    font-size: 3.2rem;
+    font-size: 2.4rem;
   }
   .storm-copy > p:first-child {
     font-size: 0.9375rem;

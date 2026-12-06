@@ -476,6 +476,29 @@ test('touching and focusing project photos does not pause the mobile background 
   await expect.poll(() => video.evaluate((el: HTMLVideoElement) => !el.paused)).toBe(true);
 });
 
+test('homepage service cards and storm inspection copy match the approved layout', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  const cards = page.locator('#services article');
+  await expect(cards).toHaveCount(3);
+  const boxes = await cards.evaluateAll((elements) =>
+    elements.map((el) => {
+      const box = el.getBoundingClientRect();
+      return { x: box.x, y: box.y };
+    }),
+  );
+  expect(boxes[0].y).toBe(boxes[1].y);
+  expect(boxes[1].y).toBe(boxes[2].y);
+  expect(boxes[0].x).toBeLessThan(boxes[1].x);
+  await expect(page.locator('.contact-banner')).toHaveCount(0);
+  await expect(page.locator('#storm-heading')).toHaveText(
+    'Are you suffering from storm damage? Start with an inspection',
+  );
+  await expect(page.locator('.storm-copy small')).toHaveCount(0);
+});
+
 test('reduced-motion visitors get a still work backdrop and a manually scrollable photo strip', async ({
   page,
 }) => {

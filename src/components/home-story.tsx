@@ -1,39 +1,45 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { PropertyServices } from './property-services';
 import { WorkShowcase } from './work-showcase';
-export function HomeStory() {
+import styles from './home-story.module.css';
+
+export function HomeStory({ children }: { children: ReactNode }) {
   return (
     <>
-      <PropertyServices layout="editorial" />
-      <WorkShowcase />
-      <section className="process-section section" id="process" aria-labelledby="process-heading">
-        <div className="process-heading">
-          <h2 id="process-heading">What to expect</h2>
-          <p>Clear information at each step.</p>
-        </div>
-        <ol className="process-list">
-          {[
-            {
-              title: 'Assess your roof',
-              text: 'Share your concerns and property details. We’ll discuss an assessment.',
-            },
-            {
-              title: 'Agree on the work',
-              text: 'Review the findings, materials, scope, price and timing.',
-            },
-            {
-              title: 'Review the details',
-              text: 'Confirm the completed work and ask about ongoing roof care.',
-            },
-          ].map((step) => (
-            <li key={step.title}>
-              <h3>{step.title}</h3>
-              <p>{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className={styles.background}>
+        {children}
+        <PropertyServices />
+        <WorkShowcase />
+        <section className="process-section section" id="process" aria-labelledby="process-heading">
+          <div className="process-heading">
+            <h2 id="process-heading">What to expect</h2>
+            <p>Clear information at each step.</p>
+          </div>
+          <ol className="process-list">
+            {[
+              {
+                title: 'Assess your roof',
+                text: 'Share your concerns and property details. We’ll discuss an assessment.',
+              },
+              {
+                title: 'Agree on the work',
+                text: 'Review the findings, materials, scope, price and timing.',
+              },
+              {
+                title: 'Review the details',
+                text: 'Confirm the completed work and ask about ongoing roof care.',
+              },
+            ].map((step) => (
+              <li key={step.title}>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
       <section className="storm-section" aria-labelledby="storm-heading">
         <div className="storm-image">
           <Image
@@ -45,11 +51,8 @@ export function HomeStory() {
         </div>
         <div className="storm-content section">
           <h2 id="storm-heading">
-            Storm damage?
-            <br />
-            Start with an
-            <br />
-            <span>inspection</span>
+            Are you suffering from storm damage? <br />
+            Start with an <span>inspection</span>
           </h2>
           <div className="storm-copy">
             <p>
@@ -62,15 +65,8 @@ export function HomeStory() {
             >
               Request an inspection <span aria-hidden="true">+</span>
             </Link>
-            <small>Stay on the ground. Leave roof access to a professional.</small>
           </div>
         </div>
-      </section>
-      <section className="contact-banner section">
-        <h2>Get a free quote</h2>
-        <Link className="button button-dark" href="/contact">
-          Request an inspection <span aria-hidden="true">+</span>
-        </Link>
       </section>
     </>
   );
