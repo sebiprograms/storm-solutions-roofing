@@ -37,9 +37,7 @@ test('mobile contact controls stay available without covering the inquiry or foo
   const call = contactBar.locator('.mobile-call');
   const inspection = contactBar.locator('.mobile-inspection');
 
-  await expect(headerPhone).toBeVisible();
-  await expect(headerPhone).toContainText('(713) 909-4794');
-  await expect(headerPhone).toHaveAttribute('href', 'tel:+17139094794');
+  await expect(headerPhone).toBeHidden();
   await expect(call).toBeInViewport({ ratio: 1 });
   await expect(call).toContainText('(713) 909-4794');
   await expect(call).toHaveAttribute('href', 'tel:+17139094794');
@@ -53,7 +51,7 @@ test('mobile contact controls stay available without covering the inquiry or foo
   await expect
     .poll(() => header.evaluate((el) => el.getBoundingClientRect().top))
     .toBeCloseTo(0, 1);
-  await expect(headerPhone).toBeInViewport({ ratio: 1 });
+  await expect(headerPhone).toBeHidden();
   await expect(contactBar).toBeInViewport({ ratio: 1 });
 
   const menu = page.locator('.mobile-menu');
