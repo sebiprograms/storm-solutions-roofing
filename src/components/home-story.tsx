@@ -67,11 +67,7 @@ export function HomeStory() {
         </ol>
       </section>
       <section className="contact-banner section">
-        <h2>
-          Let’s talk
-          <br />
-          about your roof
-        </h2>
+        <h2>Get a free quote</h2>
         <Link className="button button-dark" href="/contact">
           Request an inspection <span aria-hidden="true">+</span>
         </Link>

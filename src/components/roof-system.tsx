@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 const layers = [
   {
     name: 'Roof surface',
@@ -98,44 +97,12 @@ export function RoofSystem() {
       data-manual={manual}
       aria-labelledby="roof-system-title"
     >
-      <div className="system-top">
-        <h2 id="roof-system-title">
-          Materials &<br />
-          workmanship
-        </h2>
-        <p>
-          Choose the finish. <br />
-          Understand what’s underneath.
-        </p>
-      </div>
-      <div className="material-strip">
-        <figure>
-          <Image
-            src="/images/residential-aerial.webp"
-            alt="Residential shingle roof"
-            width={1536}
-            height={1024}
-            sizes="(max-width: 760px) 55vw, 54vw"
-          />
-          <figcaption>Residential shingle roofing</figcaption>
-        </figure>
-        <figure>
-          <Image
-            src="/images/shingle-roof.webp"
-            alt="Architectural asphalt shingles"
-            width={1536}
-            height={1024}
-            sizes="(max-width: 760px) 40vw, 34vw"
-          />
-          <figcaption>Architectural shingles</figcaption>
-        </figure>
-      </div>
       <div className="system-layout">
         <div className="system-title">
-          <h3>
+          <h2 id="roof-system-title">
             Explore the <br />
             roof system
-          </h3>
+          </h2>
           <button
             className="button button-violet system-open"
             onClick={() => {
