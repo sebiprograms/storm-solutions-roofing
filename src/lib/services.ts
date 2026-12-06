@@ -173,8 +173,8 @@ export const propertyServices = [
   {
     slug: 'commercial-roofing',
     name: 'Commercial Roofing',
-    image: '/images/commercial-metal-roof.webp',
-    imageAlt: 'Aerial view of a large industrial metal roof with skylights',
+    image: '/images/commercial-building-roof.webp',
+    imageAlt: 'Aerial view of a warehouse roof with loading docks and parked trucks',
     width: 1200,
     height: 900,
     description:
