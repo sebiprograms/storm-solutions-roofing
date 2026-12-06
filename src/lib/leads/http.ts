@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { estimateSelectionSchema } from '../estimator-contract';
 import { createRateLimiter } from '../inquiries';
+import { getRoofMapConfiguration } from '../roof-map-provider';
 import {
   getLeadService,
   LeadServiceError,
@@ -300,6 +301,43 @@ export function createEstimatorHandlers({
         return estimation
           ? leadReply(200, { ok: true, active: true, estimation })
           : leadReply(200, { ok: true, active: false }, { 'Set-Cookie': cookie('', env, true) });
+      } catch (error) {
+        return failure(error);
+      }
+    },
+    async mapConfiguration(request: Request) {
+      const blocked = preflight(request, false);
+      if (blocked) return blocked;
+      if (request.headers.get('sec-fetch-site') === 'same-site')
+        return leadReply(403, { ok: false, message: 'Please use the Storm Solutions website.' });
+      const token = cookieToken(request);
+      if (!token)
+        return leadReply(401, {
+          ok: false,
+          message: 'Please share your contact and property details before starting an estimate.',
+        });
+      const contentLength = request.headers.get('content-length');
+      if (
+        request.body ||
+        (contentLength !== null && contentLength.trim() !== '0') ||
+        request.headers.has('transfer-encoding')
+      )
+        return leadReply(400, { ok: false, message: 'This request does not accept a body.' });
+      try {
+        const service = await getService();
+        const limited = await sharedLimit(service, request, 'estimator-map-config', 30, 60_000);
+        if (limited) return limited;
+        if (!(await service.getSession(token)))
+          return leadReply(
+            401,
+            {
+              ok: false,
+              message:
+                'Your estimate session has expired. Please share your details to start again.',
+            },
+            { 'Set-Cookie': cookie('', env, true) },
+          );
+        return leadReply(200, { ok: true, configuration: getRoofMapConfiguration(env) });
       } catch (error) {
         return failure(error);
       }

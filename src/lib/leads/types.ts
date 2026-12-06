@@ -90,6 +90,9 @@ export type LeadEnvironment = {
   ROOF_ESTIMATE_PRICING_JSON?: string;
   ROOF_FOOTPRINT_OVERPASS_URL?: string;
   ROOF_PUBLIC_DATA_ENABLED?: string;
+  ROOF_MAP_PROVIDER?: string;
+  GOOGLE_MAPS_BROWSER_API_KEY?: string;
+  GOOGLE_MAPS_LINKED_EDITOR_LICENSE_CONFIRMED?: string;
   [key: string]: string | undefined;
 };
 
