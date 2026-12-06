@@ -12,16 +12,18 @@ import styles from './property-services.module.css';
 export function PropertyServices({
   headingLevel = 2,
   eager = false,
+  layout = 'grid',
 }: {
   headingLevel?: 1 | 2;
   eager?: boolean;
+  layout?: 'grid' | 'editorial';
 }) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
   const CardHeading = headingLevel === 1 ? 'h2' : 'h3';
 
   return (
     <section
-      className={`${styles.section} section`}
+      className={`${styles.section} ${layout === 'editorial' ? styles.editorial : ''} section`}
       id="services"
       aria-labelledby="services-heading"
     >

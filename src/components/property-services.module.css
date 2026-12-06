@@ -114,6 +114,70 @@
   color: #492b7a;
 }
 
+.editorial .heading {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 18px 7vw;
+  max-width: none;
+  margin-bottom: 54px;
+}
+
+.editorial .heading > h2 {
+  grid-row: span 2;
+  max-width: 15ch;
+}
+
+.editorial .lead,
+.editorial .intro {
+  margin: 0;
+}
+
+.editorial .grid {
+  grid-template-columns: 1fr;
+  gap: 50px;
+}
+
+.editorial .card {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+  gap: 7vw;
+  padding-top: 34px;
+  border-top: 1px solid var(--line);
+}
+
+.editorial .card:nth-child(even) > a {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.editorial .card:nth-child(even) .content {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.editorial .image {
+  aspect-ratio: 16 / 10;
+}
+
+.editorial .content {
+  padding-top: 0;
+}
+
+.editorial .content > h3 {
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  line-height: 1.15;
+}
+
+.editorial .content > p {
+  margin-top: 22px;
+}
+
+.editorial .links {
+  margin-top: 20px;
+  padding-top: 0;
+}
+
 @media (max-width: 1000px) {
   .grid {
     gap: 20px;
@@ -125,6 +189,36 @@
 }
 
 @media (max-width: 760px) {
+  .editorial .heading,
+  .editorial .card {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .editorial .heading {
+    gap: 18px;
+    margin-bottom: 34px;
+  }
+
+  .editorial .heading > h2,
+  .editorial .card:nth-child(even) > a,
+  .editorial .card:nth-child(even) .content {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .editorial .card {
+    padding-top: 28px;
+  }
+
+  .editorial .content > h3 {
+    font-size: 1.75rem;
+  }
+
+  .editorial .grid {
+    gap: 36px;
+  }
+
   .section::before {
     top: 7%;
     right: -10vw;
