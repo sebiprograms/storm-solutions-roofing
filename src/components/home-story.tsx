@@ -1,21 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ServiceIndex } from './service-index';
+import { PropertyServices } from './property-services';
 import { RoofSystem } from './roof-system';
 export function HomeStory() {
   return (
     <>
-      <section
-        className="services-section section"
-        id="services"
-        aria-labelledby="services-heading"
-      >
-        <div className="section-heading">
-          <h2 id="services-heading">Our services</h2>
-          <p>Installation, inspection and repair.</p>
-        </div>
-        <ServiceIndex />
-      </section>
+      <PropertyServices />
       <RoofSystem />
       <section className="storm-section" aria-labelledby="storm-heading">
         <div className="storm-image">

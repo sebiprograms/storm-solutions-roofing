@@ -1,6 +1,6 @@
 # Asset provenance
 
-All production photography is generated editorial imagery, created with the built-in imagegen tool. None is represented as a completed Storm Solutions project or an actual Storm Solutions employee. No photos from the company website are republished because ownership and usage permissions could not be established. At the user's request, the public photography disclaimer and provenance labels in image descriptions were removed. Image alt text describes its subject; this document retains the asset provenance. There is no project portfolio claim.
+The site uses generated editorial imagery and licensed stock photography, identified below. None is represented as a completed Storm Solutions project or an actual Storm Solutions employee. No photos from the company website are republished because ownership and usage permissions could not be established. At the user's request, the public photography disclaimer and provenance labels in image descriptions were removed. Image alt text describes its subject; this document retains the asset provenance. There is no project portfolio claim.
 
 The generated originals remain outside the repository. Only optimized, locally served WebP production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The current 1200 × 630 social card uses the site's geometric logo, company name and purple Houston, Texas label on the cream brand background. It is rendered from local fonts and the existing vector mark with `npm run social:render`, then compressed with Sharp. The previous hero JPEG remains available for older image links.
 
@@ -69,3 +69,16 @@ Constraints: no lightning, funnel cloud, tornado, fake catastrophic damage, text
 Barlow Condensed 700 and Manrope variable 400–700, Latin WOFF2, downloaded from Google Fonts. Both use SIL OFL 1.1; license text is included beside each font in `public/fonts`. Font loading is local through `next/font/local` with no Google runtime requests.
 
 The geometric three-bar digital mark is original SVG/CSS, echoing roof seams. The violet accent preserves a connection to the original purple brand. The business should approve the typographic presentation and provide a master logo before migration if it requires its original SSR mark.
+
+## Services-section photography — 5 December 2026
+
+The approved property-based services section is now part of the homepage. Its three photographs replace the images used in the initial test. The images illustrate building types; their locations and projects are not attributed to Storm Solutions.
+
+| Asset                                      | Photographer and source                                                                                                         | Optimized dimensions      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `public/images/residential-roofing.webp`   | User-supplied Curtis Adams photograph, `pexels-curtis-adams-1694007-5502227.jpg`                                                | 1200 × 900; 233,632 bytes |
+| `public/images/townhome-roofing.webp`      | [Curtis Adams, Pexels photo 10486073](https://www.pexels.com/photo/houses-with-garages-10486073/)                               | 1200 × 900; 157,846 bytes |
+| `public/images/commercial-metal-roof.webp` | [Mark Stebnicki, Pexels photo 27793722](https://www.pexels.com/photo/an-aerial-view-of-a-large-warehouse-with-a-roof-27793722/) | 1200 × 900; 279,270 bytes |
+
+The [Pexels license](https://www.pexels.com/license/) permits website use and modification without mandatory attribution. The photographs are not used to imply endorsement. JPEG source downloads remain outside the repository; Sharp converts the selected crops to quality-82 WebP without EXIF, IPTC or XMP metadata.
+

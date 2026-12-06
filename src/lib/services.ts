@@ -143,3 +143,39 @@ export type Service = (typeof services)[number];
 export function getService(slug: string) {
   return services.find((service) => service.slug === slug);
 }
+
+export const propertyServices = [
+  {
+    name: 'Residential Roofing',
+    image: '/images/residential-roofing.webp',
+    imageAlt: 'Gray home with a pitched asphalt shingle roof',
+    width: 1200,
+    height: 900,
+    description:
+      'We repair and replace asphalt shingle and metal roofs for Houston homeowners. A roof inspection is a good place to start if you’ve spotted a leak or storm damage.',
+    links: [
+      { label: 'Asphalt shingles', href: '/services/asphalt-shingle-roofing' },
+      { label: 'Metal roofing', href: '/services/standing-seam-metal-roofing' },
+    ],
+  },
+  {
+    name: 'Multi-Family Roofing',
+    image: '/images/townhome-roofing.webp',
+    imageAlt: 'Attached townhomes with gabled roofs and garage entrances',
+    width: 1200,
+    height: 900,
+    description:
+      'For apartments, townhomes and properties with several buildings. We’ll work through the roof repairs or replacement with the owner or property manager.',
+    links: [{ label: 'Discuss your property', href: '/contact#inspection' }],
+  },
+  {
+    name: 'Commercial Roofing',
+    image: '/images/commercial-metal-roof.webp',
+    imageAlt: 'Aerial view of a large industrial metal roof with skylights',
+    width: 1200,
+    height: 900,
+    description:
+      'Roof trouble can interrupt a working day. Talk with us about repairs or replacement for your commercial building.',
+    links: [{ label: 'Request an inspection', href: '/contact#inspection' }],
+  },
+] as const;
