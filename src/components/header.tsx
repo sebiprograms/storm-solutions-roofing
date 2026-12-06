@@ -4,8 +4,8 @@ import { site } from '@/lib/site';
 import { MobileMenu } from './mobile-menu';
 const links = [
   { href: '/services', label: 'Our services' },
-  { href: '/about', label: 'Our approach' },
   { href: '/gallery', label: 'Our work' },
+  { href: '/about', label: 'About' },
 ];
 export function Header() {
   return (

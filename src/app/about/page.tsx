@@ -3,7 +3,7 @@ import { ProjectGallery } from '@/components/project-gallery';
 import { SocialLinks } from '@/components/social-links';
 
 export const metadata: Metadata = {
-  title: 'About Storm Solutions',
+  title: 'About',
   description:
     'Storm Solutions Roofing & Construction provides metal roofing, asphalt shingles, roof inspections and repairs, with a practical approach to your property.',
   alternates: { canonical: '/about' },
@@ -13,11 +13,7 @@ export default function AboutPage() {
   return (
     <main id="main">
       <section className="page-heading section about-heading">
-        <h1 className="display">About Storm Solutions</h1>
-        <p className="page-lead">
-          Roofing, inspections and repairs. We help homeowners assess their roof and choose the
-          right work for their property.
-        </p>
+        <h1 className="display">About</h1>
       </section>
       <section className="about-layout section" aria-labelledby="about-approach">
         <ProjectGallery layout="mosaic" eager />

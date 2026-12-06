@@ -60,8 +60,8 @@ export function MobileMenu() {
         }}
       >
         <Link href="/services">Our services</Link>
-        <Link href="/about">Our approach</Link>
         <Link href="/gallery">Our work</Link>
+        <Link href="/about">About</Link>
         <Link href="/contact">Request an inspection</Link>
         <a href={site.phoneHref}>{site.phone}</a>
       </nav>
