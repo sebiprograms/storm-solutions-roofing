@@ -74,6 +74,35 @@ for (const width of [375, 390, 430, 768, 1024, 1440, 1920]) {
   });
 }
 
+for (const width of [390, 1440]) {
+  test(`hero services link scrolls on repeated clicks and keyboard activation at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    await page.goto('/');
+    const link = page.locator('.hero-explore');
+    const services = page.locator('#services');
+    const headerHeight = (await page.locator('.site-header').boundingBox())!.height;
+
+    for (const activation of ['click', 'repeat click', 'keyboard']) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      if (activation === 'keyboard') {
+        await link.focus();
+        await page.keyboard.press('Enter');
+      } else {
+        await link.click();
+      }
+      await expect(page).toHaveURL('/#services');
+      await expect
+        .poll(() => services.evaluate((el) => el.getBoundingClientRect().top))
+        .toBeGreaterThanOrEqual(headerHeight);
+      await expect
+        .poll(() => services.evaluate((el) => el.getBoundingClientRect().top))
+        .toBeLessThanOrEqual(headerHeight + 24);
+    }
+  });
+}
+
 test('phone reviews scroll sideways while the page stays within the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

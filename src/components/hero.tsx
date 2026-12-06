@@ -28,9 +28,9 @@ export function Hero() {
           <Link className="button button-light" href="/contact">
             Request an inspection <span aria-hidden="true">+</span>
           </Link>
-          <Link className="hero-explore" href="#services">
+          <a className="hero-explore" href="#services">
             Our services <TextArrow />
-          </Link>
+          </a>
         </div>
         <GoogleReviews />
       </div>
