@@ -1,23 +1,19 @@
 .instagram {
   display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin-top: 22px;
-  border: 1px solid #76658f;
-  border-radius: 10px;
-  color: var(--lavender);
-  transition:
-    border-color 180ms ease,
-    background-color 180ms ease;
+  place-items: center start;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+  opacity: 0.8;
+  transition: opacity 180ms ease;
 }
 
-.instagram:hover {
-  border-color: var(--lavender);
-  background: #bea8e214;
+:global(.footer-contact) .instagram:hover {
+  color: var(--paper);
+  opacity: 1;
 }
 
 .instagram:focus-visible {
-  outline: 2px solid var(--lavender);
+  outline: 2px solid var(--paper);
   outline-offset: 4px;
 }

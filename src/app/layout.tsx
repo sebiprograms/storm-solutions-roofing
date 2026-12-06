@@ -19,7 +19,7 @@ const body = localFont({
   variable: '--font-body',
   display: 'swap',
 });
-const title = 'Built to weather anything. | Storm Solutions Roofing';
+const title = 'Storm Solutions Roofing & Construction | Houston, Texas';
 const description =
   'Standing seam metal roofing, asphalt shingles, storm damage inspections and repairs. Talk to Storm Solutions about lasting protection for your roof.';
 const socialDescription = `Roofing, repairs and storm damage inspections in ${site.serviceArea}.`;

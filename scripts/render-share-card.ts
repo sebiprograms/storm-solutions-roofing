@@ -6,7 +6,7 @@ import { site } from '../src/lib/site';
 
 async function renderShareCard() {
   const font = await readFile('public/fonts/manrope-latin-variable.woff2');
-  const mark = await readFile('src/app/icon.svg', 'utf8');
+  const mark = await readFile('public/images/ssr-logo.svg', 'utf8');
   const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   const escapeHtml = (value: string) =>
     value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -45,7 +45,7 @@ async function renderShareCard() {
             font-family: Manrope, sans-serif;
             text-align: center;
           }
-          .mark { width: 112px; height: 112px; margin-bottom: 26px; }
+          .mark { width: 170px; height: 116px; margin-bottom: 26px; }
           .mark svg { display: block; width: 100%; height: 100%; }
           h1 { margin: 0; font-size: 70px; line-height: 1.12; font-weight: 700; letter-spacing: -2.8px; text-transform: uppercase; }
           .trade { margin: 16px 0 0; font-size: 28px; line-height: 1.3; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }

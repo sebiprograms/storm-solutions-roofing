@@ -2,7 +2,7 @@
 
 The site uses user-supplied photography, generated editorial imagery and licensed stock photography, identified below. None is represented as a completed Storm Solutions project or an actual Storm Solutions employee. No photos from the company website are republished because ownership and usage permissions could not be established. At the user's request, the public photography disclaimer and provenance labels in image descriptions were removed. Image alt text describes its subject; this document retains the asset provenance. There is no project portfolio claim.
 
-The generated originals remain outside the repository. Only optimized, locally served WebP production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The current 1200 × 630 social card uses the site's geometric logo, company name and purple Houston, Texas label on the cream brand background. It is rendered from local fonts and the existing vector mark with `npm run social:render`, then compressed with Sharp. The previous hero JPEG remains available for older image links.
+The generated originals remain outside the repository. Only optimized, locally served WebP production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The current 1200 × 630 social card uses the SSR roof-and-lightning mark, company name and purple Houston, Texas label on the cream brand background. It is rendered from local fonts and the vector mark with `npm run social:render`, then compressed with Sharp. The previous hero JPEG remains available for older image links.
 
 | Production asset                         | Purpose                                                                          |
 | ---------------------------------------- | -------------------------------------------------------------------------------- |
@@ -68,7 +68,7 @@ Constraints: no lightning, funnel cloud, tornado, fake catastrophic damage, text
 
 Barlow Condensed 700 and Manrope variable 400–700, Latin WOFF2, downloaded from Google Fonts. Both use SIL OFL 1.1; license text is included beside each font in `public/fonts`. Font loading is local through `next/font/local` with no Google runtime requests.
 
-The geometric three-bar digital mark is original SVG/CSS, echoing roof seams. The violet accent preserves a connection to the original purple brand. The business should approve the typographic presentation and provide a master logo before migration if it requires its original SSR mark.
+The SSR mark is a flat vector trace of the roof, window, lightning bolt and italic SSR lettering in the user's supplied business card (`36339.jpg`). The black roof and lettering with purple bolt are served as `public/images/ssr-logo.svg`; the reusable inline mark uses the same geometry and adapts to the dark footer. The business-card background, contact details and surrounding wordmark are excluded from the SVG. The company name is rendered separately beside the header and footer mark. The mark also appears in the favicon, branded share card and low-opacity decorative section backgrounds. The original card remains outside the repository.
 
 ## Services-section photography — 5 December 2026
 

@@ -10,27 +10,6 @@ export function Footer() {
       <div className="footer-top">
         <div className="footer-brand">
           <Brand />
-          <a
-            className={styles.instagram}
-            href={site.instagramUrl}
-            aria-label="Storm Solutions on Instagram"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="23"
-              height="23"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden="true"
-            >
-              <rect x="3" y="3" width="18" height="18" rx="5" />
-              <circle cx="12" cy="12" r="4" />
-              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-            </svg>
-          </a>
         </div>
         <nav className="footer-nav" aria-label="Footer services">
           {services.map((service) => (
@@ -46,6 +25,27 @@ export function Footer() {
         <div className="footer-contact">
           <a href={site.phoneHref}>{site.phone}</a>
           <a href={`mailto:${site.email}`}>{site.email}</a>
+          <a
+            className={styles.instagram}
+            href={site.instagramUrl}
+            aria-label="Storm Solutions on Instagram"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
         </div>
       </div>
       <div className="footer-bottom">

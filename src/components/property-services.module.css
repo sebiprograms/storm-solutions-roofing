@@ -1,7 +1,24 @@
 .section {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   background: var(--paper);
   color: var(--ink);
   border-top: 1px solid var(--line);
+}
+
+.section::before {
+  position: absolute;
+  z-index: -1;
+  top: 4%;
+  right: -7%;
+  width: min(84vw, 1260px);
+  aspect-ratio: 1;
+  background: url('/images/ssr-logo.svg') center / contain no-repeat;
+  opacity: 0.035;
+  filter: grayscale(1) brightness(0);
+  pointer-events: none;
+  content: '';
 }
 
 .heading {
@@ -107,6 +124,13 @@
 }
 
 @media (max-width: 760px) {
+  .section::before {
+    top: 7%;
+    right: -10vw;
+    width: 96vw;
+    opacity: 0.022;
+  }
+
   .heading {
     margin-bottom: 30px;
   }

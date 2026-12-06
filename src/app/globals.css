@@ -197,25 +197,16 @@ textarea:focus-visible {
 }
 .brand small {
   display: block;
+  margin-top: 5px;
   font-size: 0.525rem;
-  margin-top: 6px;
+  line-height: 1.3;
+  letter-spacing: 0.13em;
 }
 .brand-mark {
-  display: flex;
-  gap: 4px;
-  transform: skewY(-32deg);
-  height: 37px;
-  align-items: center;
-}
-.brand-mark i {
   display: block;
-  width: 7px;
-  height: 29px;
-  background: var(--ink);
-}
-.brand-mark i:last-child {
-  background: var(--violet);
-  height: 39px;
+  width: 76px;
+  height: auto;
+  flex-shrink: 0;
 }
 .desktop-nav {
   display: flex;
@@ -472,21 +463,14 @@ textarea:focus-visible {
     gap: 12px;
   }
   .brand {
+    gap: 8px;
     font-size: 0.9rem;
   }
   .brand small {
     font-size: 0.45rem;
   }
   .brand-mark {
-    gap: 3px;
-    height: 30px;
-  }
-  .brand-mark i {
-    width: 5px;
-    height: 23px;
-  }
-  .brand-mark i:last-child {
-    height: 31px;
+    width: 64px;
   }
   .desktop-nav,
   .header-cta {
@@ -1541,9 +1525,6 @@ button[aria-pressed='true'] .layer-swatch {
 .desktop-nav {
   gap: 22px;
 }
-.brand small {
-  letter-spacing: 0.13em;
-}
 .service-detail-image > figcaption {
   font-size: 0.6875rem;
   line-height: 1.7;
@@ -1979,14 +1960,12 @@ h2 {
   gap: 30px;
 }
 .site-footer .brand {
-  font-size: 0.95rem;
   width: fit-content;
+  color: var(--paper);
+  font-size: 0.95rem;
 }
-.site-footer .brand-mark i {
-  background: var(--paper);
-}
-.site-footer .brand-mark i:last-child {
-  background: var(--lavender);
+.site-footer .brand-mark {
+  width: 88px;
 }
 .footer-nav,
 .footer-links,

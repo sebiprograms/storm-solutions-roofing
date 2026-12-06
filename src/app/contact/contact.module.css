@@ -1,4 +1,7 @@
 .layout {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   display: grid;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   align-items: start;
@@ -6,6 +9,21 @@
   max-width: 1680px;
   margin-inline: auto;
   padding: 56px var(--gutter) 96px;
+  background: var(--paper);
+}
+
+.layout::before {
+  position: absolute;
+  z-index: -1;
+  top: 18%;
+  right: 12%;
+  width: min(86vw, 1200px);
+  aspect-ratio: 1;
+  background: url('/images/ssr-logo.svg') center / contain no-repeat;
+  opacity: 0.03;
+  filter: grayscale(1) brightness(0);
+  pointer-events: none;
+  content: '';
 }
 
 .overview {
@@ -148,6 +166,13 @@
 
   .overview h1 {
     font-size: clamp(3.5rem, 9vw, 5rem);
+  }
+
+  .layout::before {
+    top: 110px;
+    right: -8vw;
+    width: 96vw;
+    opacity: 0.022;
   }
 
   .formCard > h2 {
