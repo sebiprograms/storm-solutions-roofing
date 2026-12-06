@@ -12,7 +12,15 @@ export function MobileMenu() {
     if (!disclosure || !links) return;
     links.inert = !disclosure.open;
     disclosure.dataset.animated = 'true';
+    const closeWhenOutside = (event: MouseEvent) => {
+      if (disclosure.open && event.target instanceof Node && !disclosure.contains(event.target)) {
+        links.inert = true;
+        disclosure.removeAttribute('open');
+      }
+    };
+    document.addEventListener('click', closeWhenOutside);
     return () => {
+      document.removeEventListener('click', closeWhenOutside);
       delete disclosure.dataset.animated;
       links.inert = false;
     };

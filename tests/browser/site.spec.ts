@@ -56,8 +56,12 @@ test('mobile contact controls stay available without covering the inquiry or foo
   await expect(headerPhone).toBeInViewport({ ratio: 1 });
   await expect(contactBar).toBeInViewport({ ratio: 1 });
 
+  const menu = page.locator('.mobile-menu');
+  await menu.locator('summary').click();
+  await expect(menu).toHaveAttribute('open');
   await inspection.click();
   await expect(page).toHaveURL('/contact#inspection');
+  await expect(menu).not.toHaveAttribute('open');
   const firstField = page.getByLabel('Your name', { exact: true });
   await expect(firstField).toBeInViewport({ ratio: 1 });
   await expect
