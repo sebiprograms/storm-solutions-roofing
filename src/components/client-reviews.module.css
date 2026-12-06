@@ -4,6 +4,12 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px;
   width: 100%;
+  min-width: 0;
+}
+
+.grid:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 4px;
 }
 
 .card {
@@ -89,8 +95,20 @@
 
 @media (max-width: 760px) {
   .grid {
-    grid-template-columns: 1fr;
-    gap: 22px;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 88%;
+    gap: 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: #b7bcc0 transparent;
+    padding-bottom: 16px;
+  }
+
+  .card {
+    scroll-snap-align: start;
   }
 }
 

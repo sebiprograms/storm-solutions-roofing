@@ -6,7 +6,7 @@ export function ClientReviews() {
   if (customerReviews.length === 0) return null;
 
   return (
-    <div className={styles.grid} role="group" aria-label="Customer reviews">
+    <div className={styles.grid} role="group" aria-label="Customer reviews" tabIndex={0}>
       {customerReviews.map((review) => (
         <figure className={styles.card} key={review.name}>
           <div className={styles.rating} role="img" aria-label={`${review.rating} out of 5 stars`}>

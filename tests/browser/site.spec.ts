@@ -73,6 +73,25 @@ for (const width of [375, 390, 430, 768, 1024, 1440, 1920]) {
   });
 }
 
+test('phone reviews scroll sideways while the page stays within the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const reviews = page.getByRole('group', { name: 'Customer reviews' });
+  const cards = reviews.locator('figure');
+  await reviews.scrollIntoViewIfNeeded();
+  await expect(cards).toHaveCount(4);
+  await expect(cards.first()).toBeInViewport({ ratio: 1 });
+  await expect(cards.last()).not.toBeInViewport();
+  await reviews.hover();
+  await page.mouse.wheel(1400, 0);
+  await expect(cards.last()).toBeInViewport({ ratio: 0.95 });
+  await expect(cards.first()).not.toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => window.scrollX)).toBe(0);
+  await cards.first().getByRole('link').focus();
+  await expect(cards.first().getByRole('link')).toBeInViewport({ ratio: 1 });
+});
+
 test('mobile contact controls stay available without covering the inquiry or footer', async ({
   page,
 }) => {
