@@ -54,3 +54,6 @@ next-env.d.ts
 
 # development-only lead capture
 /.local/
+
+# Supabase CLI linked-project cache
+/supabase/.temp/
