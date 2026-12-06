@@ -54,8 +54,8 @@ function clientKey(request: Request) {
   return request.headers.get('x-forwarded-for')?.split(',')[0].trim().slice(0, 128) || 'unknown';
 }
 
-export async function readLeadJson(request: Request): Promise<unknown> {
-  if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) throw new RangeError();
+export async function readLeadJson(request: Request, maxBytes = MAX_BODY_BYTES): Promise<unknown> {
+  if (Number(request.headers.get('content-length')) > maxBytes) throw new RangeError();
   if (!request.body) throw new SyntaxError();
   const reader = request.body.getReader();
   let size = 0;
@@ -65,7 +65,7 @@ export async function readLeadJson(request: Request): Promise<unknown> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         await reader.cancel();
         throw new RangeError();
       }
@@ -221,11 +221,13 @@ export function createEstimatorHandlers({
           },
           { 'Set-Cookie': cookie('', env, true) },
         );
-      const input = await readLeadJson(request);
+      const input = await readLeadJson(request, action === 'estimate' ? 131_072 : MAX_BODY_BYTES);
       const parsed =
         action === 'estimate'
           ? estimateSelectionSchema.safeParse(input)
-          : z.object({}).strict().safeParse(input);
+          : action === 'property'
+            ? z.object({ retry: z.boolean().optional() }).strict().safeParse(input)
+            : z.object({}).strict().safeParse(input);
       if (!parsed.success)
         return leadReply(400, {
           ok: false,
@@ -234,7 +236,10 @@ export function createEstimatorHandlers({
         });
       const estimation =
         action === 'property'
-          ? await service.locateProperty(token)
+          ? await service.locateProperty(
+              token,
+              'retry' in parsed.data && parsed.data.retry === true,
+            )
           : action === 'manual'
             ? await service.requestManualAssessment(token)
             : await service.completeEstimate(token, estimateSelectionSchema.parse(parsed.data));

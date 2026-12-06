@@ -335,7 +335,7 @@ function addressTagMatches(tags: Record<string, string>, address: PropertyAddres
   return true;
 }
 
-function distanceMeters(a: PropertyCoordinates, b: PropertyCoordinates): number {
+export function distanceMeters(a: PropertyCoordinates, b: PropertyCoordinates): number {
   const lat = ((a.latitude + b.latitude) / 2) * RADIANS;
   return (
     Math.hypot(
@@ -455,6 +455,14 @@ function polygonCenter(polygon: PropertyCoordinates[]): PropertyCoordinates {
     latitude: points.reduce((sum, point) => sum + point.latitude, 0) / points.length,
     longitude: points.reduce((sum, point) => sum + point.longitude, 0) / points.length,
   };
+}
+
+export async function geocodePropertyAddress(
+  address: PropertyAddress,
+  fetchImpl: typeof fetch = fetch,
+) {
+  const parsed = propertyAddressSchema.safeParse(address);
+  return parsed.success ? censusLocation(parsed.data, fetchImpl) : null;
 }
 
 function roofTagPitch(tags: Record<string, string>): number | null {
@@ -658,6 +666,15 @@ export function calculateRoofSurfaceArea(footprintSqFt: number, pitchRise: numbe
   return round((footprintSqFt * Math.hypot(12, pitchRise)) / 12);
 }
 
+export function approvedRoofPricing(env: RoofEnvironment = process.env) {
+  try {
+    const parsed = pricingSchema.safeParse(JSON.parse(env.ROOF_ESTIMATE_PRICING_JSON ?? 'null'));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 export function calculateEstimate(
   property: RoofProperty,
   selectionInput: EstimateSelection,
@@ -714,13 +731,7 @@ export function calculateEstimate(
       : `Roof surface area assumes a uniform ${pitchRise}:12 slope across the mapped footprint.`,
     'The final scope and price require a professional inspection. No inspection is booked by this estimate.',
   ];
-  let pricing: z.infer<typeof pricingSchema> | undefined;
-  try {
-    const result = pricingSchema.safeParse(JSON.parse(env.ROOF_ESTIMATE_PRICING_JSON ?? 'null'));
-    if (result.success) pricing = result.data;
-  } catch {
-    /* Missing or malformed rates never produce a customer price. */
-  }
+  const pricing = approvedRoofPricing(env);
   const rate = pricing?.materials[material];
   if (!rate)
     return {

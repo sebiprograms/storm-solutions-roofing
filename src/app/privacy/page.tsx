@@ -90,9 +90,12 @@ export default function PrivacyPage() {
               When you submit a form, campaign tags and advertising click identifiers already
               present in the page URL may be saved with the request to identify its source. The
               referring website’s hostname may also be recorded. The website does not install
-              advertising trackers or analytics cookies. Fonts and images are served with the
-              website. Calling or emailing us opens the application you choose; those applications
-              have their own privacy practices.
+              advertising trackers or analytics cookies. Website photographs and fonts are served
+              with the website. The optional roof map loads public aerial imagery from USDA and USGS
+              services, which receive the requested map area and ordinary network request
+              information. Geographic services receive the property location, not your name, phone
+              number or email address. Calling or emailing us opens the application you choose;
+              those applications have their own privacy practices.
             </p>
           </article>
           <article>

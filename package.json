@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/prepare-map-assets.mjs",
     "dev": "next dev --hostname 127.0.0.1",
+    "prebuild": "node scripts/prepare-map-assets.mjs",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
@@ -11,6 +13,7 @@
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "leads:migrate": "tsx db/migrate.ts",
+    "roofs:benchmark": "tsx scripts/benchmark-roofs.ts",
     "social:render": "tsx scripts/render-share-card.ts",
     "hero:preview": "tsx scripts/render-hero-preview.ts",
     "check": "npm run typecheck && npm run lint && npm test",
@@ -19,10 +22,14 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",
+    "maplibre-gl": "6.21.0",
     "next": "16.4.6",
+    "polygon-clipping": "0.15.7",
     "postgres": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "terra-draw": "1.40.0",
+    "terra-draw-maplibre-gl-adapter": "1.5.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {

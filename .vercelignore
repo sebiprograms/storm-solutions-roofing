@@ -2,11 +2,13 @@
 .env
 .env.*
 .local/
+.projects/
 .vercel/
 supabase/.temp/
 
 # Rebuild dependencies and output in Vercel's clean build environment.
 node_modules/
+public/vendor/maplibre/
 .next/
 .git/
 coverage/

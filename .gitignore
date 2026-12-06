@@ -32,7 +32,6 @@ yarn-error.log*
 
 # local env files
 .env*.local
-.env
 
 # vercel
 .vercel
@@ -55,5 +54,16 @@ next-env.d.ts
 # development-only lead capture
 /.local/
 
+# Installed MapLibre workers are regenerated before development and builds.
+/public/vendor/maplibre/
+
 # Supabase CLI linked-project cache
 /supabase/.temp/
+
+.projects/cache
+.projects/vault
+.projects/state.test.json
+.projects/state.local.test.json
+.env
+.env.*
+!.env.example

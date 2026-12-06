@@ -83,6 +83,42 @@ export type RoofMaterial = 'asphalt-shingles' | 'standing-seam-metal';
 export type MeasurementConfidence = 'high' | 'medium' | 'low' | 'unavailable';
 export type PropertyCoordinates = { latitude: number; longitude: number };
 export type DataAttribution = { label: string; url: string };
+export type RoofBuildingCandidate = {
+  id: string;
+  coordinates: PropertyCoordinates;
+  footprint: PropertyCoordinates[];
+  footprintSqFt: number;
+  sourceId?: string;
+  sourceLabel?: string;
+  sourceUrl?: string;
+  sourceYear?: number | null;
+  outlineKind?: 'roofprint' | 'building-footprint' | 'unknown';
+};
+export type RoofSlope = 'flat' | 'shallow' | 'medium' | 'steep';
+export const roofSlopes: { value: RoofSlope; label: string; rise: number }[] = [
+  { value: 'flat', label: 'Flat', rise: 0 },
+  { value: 'shallow', label: 'Shallow', rise: 4 },
+  { value: 'medium', label: 'Medium', rise: 7 },
+  { value: 'steep', label: 'Steep', rise: 10 },
+];
+export type RoofImagery = {
+  id: string;
+  label: string;
+  tiles: string[];
+  attribution: string;
+  sourceUrl: string;
+  acquisitionYear?: number | null;
+  acquisitionDate?: string;
+  resolutionMeters?: number;
+  maxNativeZoom?: number;
+};
+export type RoofStructure = {
+  id: string;
+  name: string;
+  footprint: PropertyCoordinates[];
+  slope: RoofSlope;
+  candidateId?: string;
+};
 
 export const roofMaterials: { value: RoofMaterial; label: string }[] = [
   { value: 'asphalt-shingles', label: 'Asphalt shingles' },
@@ -90,7 +126,7 @@ export const roofMaterials: { value: RoofMaterial; label: string }[] = [
 ];
 
 export type RoofProperty = {
-  status: 'located' | 'manual_assessment';
+  status: 'located' | 'manual_assessment' | 'selection_required';
   coordinates: PropertyCoordinates | null;
   footprintSqFt: number | null;
   footprint: PropertyCoordinates[] | null;
@@ -103,6 +139,11 @@ export type RoofProperty = {
   assumptions: string[];
   message: string;
   requiresConfirmation: boolean;
+  candidates?: RoofBuildingCandidate[];
+  imagery?: RoofImagery;
+  structures?: RoofStructure[];
+  measurementMethod?: 'confirmed-footprint-and-slope' | 'licensed-roof-measurement';
+  confirmedOutline?: boolean;
 };
 
 export type RoofEstimate = {
@@ -119,6 +160,15 @@ export type RoofEstimate = {
   assumptions: string[];
   pricingVersion: string | null;
   message: string;
+  structures?: {
+    id: string;
+    name: string;
+    footprintSqFt: number;
+    roofAreaSqFt: number;
+    pitchRise: number;
+    slope: RoofSlope;
+  }[];
+  measurementMethod?: string;
 };
 
 export type EstimatorSnapshot = {
@@ -137,6 +187,32 @@ export const estimateSelectionSchema = z
     footprintConfirmed: z.literal(true, {
       error: 'Confirm that the building outline matches your property.',
     }),
+    slope: z.enum(['flat', 'shallow', 'medium', 'steep']).optional(),
+    structures: z
+      .array(
+        z
+          .object({
+            id: z.string().trim().min(1).max(120),
+            name: z.string().trim().min(1).max(60),
+            footprint: z
+              .array(
+                z
+                  .object({
+                    latitude: z.number().finite().min(-85).max(85),
+                    longitude: z.number().finite().min(-180).max(180),
+                  })
+                  .strict(),
+              )
+              .min(4)
+              .max(500),
+            slope: z.enum(['flat', 'shallow', 'medium', 'steep']),
+            candidateId: z.string().trim().min(1).max(120).optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(6)
+      .optional(),
   })
   .strict();
 export type EstimateSelection = z.infer<typeof estimateSelectionSchema>;

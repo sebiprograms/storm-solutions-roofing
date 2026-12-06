@@ -89,6 +89,7 @@ export type LeadEnvironment = {
   CRON_SECRET?: string;
   ROOF_ESTIMATE_PRICING_JSON?: string;
   ROOF_FOOTPRINT_OVERPASS_URL?: string;
+  ROOF_PUBLIC_DATA_ENABLED?: string;
   [key: string]: string | undefined;
 };
 

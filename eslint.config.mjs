@@ -6,6 +6,7 @@ export default defineConfig([
   ...nextTs,
   globalIgnores([
     '.next/**',
+    'public/vendor/maplibre/**',
     'out/**',
     'build/**',
     'next-env.d.ts',
