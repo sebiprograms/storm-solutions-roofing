@@ -1,7 +1,8 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
+import { MobileContactBar } from '@/components/mobile-contact-bar';
 import { services } from '@/lib/services';
 import { site, socialImage } from '@/lib/site';
 import './globals.css';
@@ -23,6 +24,12 @@ const description =
   'Standing seam metal roofing, asphalt shingles, storm damage inspections and repairs. Talk to Storm Solutions about lasting protection for your roof.';
 const socialDescription = `Roofing, repairs and storm damage inspections in ${site.serviceArea}.`;
 const indexable = process.env.SITE_INDEXABLE === 'true';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -88,6 +95,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Header />
         {children}
         <Footer />
+        <MobileContactBar />
       </body>
     </html>
   );

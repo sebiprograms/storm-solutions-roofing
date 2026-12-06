@@ -26,6 +26,88 @@ for (const width of [375, 390, 430, 768, 1024, 1440, 1920]) {
   });
 }
 
+test('mobile contact controls stay available without covering the inquiry or footer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const header = page.locator('.site-header');
+  const headerPhone = header.locator('.header-phone');
+  const contactBar = page.locator('.mobile-contact-bar');
+  const call = contactBar.locator('.mobile-call');
+  const inspection = contactBar.locator('.mobile-inspection');
+
+  await expect(headerPhone).toBeVisible();
+  await expect(headerPhone).toContainText('(713) 909-4794');
+  await expect(headerPhone).toHaveAttribute('href', 'tel:+17139094794');
+  await expect(call).toBeInViewport({ ratio: 1 });
+  await expect(call).toContainText('(713) 909-4794');
+  await expect(call).toHaveAttribute('href', 'tel:+17139094794');
+  await expect(call.locator('svg')).toBeVisible();
+  await expect(inspection).toBeInViewport({ ratio: 1 });
+  await expect(inspection).toHaveAccessibleName('Request inspection');
+  await expect(inspection).toHaveAttribute('href', '/contact#inspection');
+  expect((await call.boundingBox())!.x).toBeLessThan((await inspection.boundingBox())!.x);
+
+  await page.evaluate(() => window.scrollTo({ top: window.innerHeight, behavior: 'instant' }));
+  await expect
+    .poll(() => header.evaluate((el) => el.getBoundingClientRect().top))
+    .toBeCloseTo(0, 1);
+  await expect(headerPhone).toBeInViewport({ ratio: 1 });
+  await expect(contactBar).toBeInViewport({ ratio: 1 });
+
+  await inspection.click();
+  await expect(page).toHaveURL('/contact#inspection');
+  const firstField = page.getByLabel('Your name', { exact: true });
+  await expect(firstField).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(async () => {
+      const [fieldBounds, headerBounds] = await Promise.all([
+        firstField.boundingBox(),
+        header.boundingBox(),
+      ]);
+      return fieldBounds!.y - (headerBounds!.y + headerBounds!.height);
+    })
+    .toBeGreaterThanOrEqual(0);
+
+  await firstField.focus();
+  await expect(firstField).toBeFocused();
+  await expect(contactBar).toBeHidden();
+  await firstField.evaluate((el: HTMLInputElement) => el.blur());
+  await expect(contactBar).toBeVisible();
+
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+  );
+  const backToTop = page.locator('.footer-bottom a[href="#main"]');
+  await expect(backToTop).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(async () => {
+      const [linkBounds, barBounds] = await Promise.all([
+        backToTop.boundingBox(),
+        contactBar.boundingBox(),
+      ]);
+      return linkBounds!.y + linkBounds!.height - barBounds!.y;
+    })
+    .toBeLessThanOrEqual(0);
+});
+
+test('desktop header keeps its phone link visible while scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  const header = page.locator('.site-header');
+  const phone = header.locator('.header-phone');
+  await expect(phone).toBeVisible();
+  await expect(phone).toContainText('(713) 909-4794');
+  await expect(phone).toHaveAttribute('href', 'tel:+17139094794');
+  await expect(page.locator('.mobile-contact-bar')).toBeHidden();
+  await page.evaluate(() => window.scrollTo({ top: window.innerHeight, behavior: 'instant' }));
+  await expect
+    .poll(() => header.evaluate((el) => el.getBoundingClientRect().top))
+    .toBeCloseTo(0, 1);
+  await expect(phone).toBeInViewport({ ratio: 1 });
+});
+
 test('every page is accessible, crawlable and free of horizontal overflow', async ({ page }) => {
   for (const path of paths) {
     const response = await page.goto(path);

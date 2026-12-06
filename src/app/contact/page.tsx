@@ -36,7 +36,7 @@ export default async function ContactPage({
             <p>Please leave payment details and sensitive documents out of your message.</p>
           </div>
         </aside>
-        <div className="contact-form-wrap">
+        <div className="contact-form-wrap" id="inspection">
           <InquiryForm initialService={initialService} />
         </div>
       </section>
