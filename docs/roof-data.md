@@ -2,6 +2,8 @@
 
 Reviewed 6 December 2026. The current measurement path uses public geographic data, customer-confirmed roof boundaries and slope, and deterministic arithmetic. No LLM or paid per-property measurement service is called. Google Solar, EagleView, ROOFLE and GEOSPAN are not part of this path.
 
+An optional [Google satellite identification view](google-maps.md) can display these independently sourced polygons. It supplies no measurement geometry, cannot trace or edit boundaries and does not change this engine's data licenses or area calculations. The MapLibre measurement view continues to use the public imagery described below. Linked provider editing requires separate applicable Google permission and is disabled by default.
+
 ## Public building outlines
 
 `src/lib/public-roof-data.ts` queries two fixed public ArcGIS endpoints after the backend has saved the lead and authorized its session. Only a bounded location envelope is sent; contact information is never sent to the geographic services. The adapter returns nearby candidate polygons for the customer to select. It never identifies the nearest building as the customer's home.
@@ -19,7 +21,7 @@ Queries cover a 150 m radius by default, with an allowed 50–200 m radius, at m
 
 ## Public aerial imagery
 
-`PUBLIC_ROOF_IMAGERY` uses the official [USGS NAIP Plus ImageServer](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer), with a fixed mosaic filter selecting **agency = USDA**. This avoids silently mixing the service's other partner imagery into the application. USGS explicitly identifies CONUS NAIP imagery as [public domain](https://www.usgs.gov/programs/national-geospatial-program/supporting-themes), supporting commercial display without an imagery subscription. Attribution is **USDA, USGS The National Map: Orthoimagery**. No Google, Esri World Imagery or Maxar layer is used.
+`PUBLIC_ROOF_IMAGERY` uses the official [USGS NAIP Plus ImageServer](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer), with a fixed mosaic filter selecting **agency = USDA**. This avoids silently mixing the service's other partner imagery into the application. USGS explicitly identifies CONUS NAIP imagery as [public domain](https://www.usgs.gov/programs/national-geospatial-program/supporting-themes), supporting commercial display without an imagery subscription. Attribution is **USDA, USGS The National Map: Orthoimagery**. This measurement imagery layer does not use Google, Esri World Imagery or Maxar. Public-image acquisition dates describe this layer, not a separate Google identification image.
 
 The map uses the ImageServer's dynamic raster export with a Web Mercator bounding-box substitution. The exact Katy test location's source catalog identified **USDA NAIP, acquired 13 September 2022, 0.6-meter resolution**. Its 150-meter-wide export returned a real aerial JPEG and was visually checked. A separate, older National Map cached zoom-19 tile returned 404; the dynamic ImageServer path avoids relying on unpopulated cache levels.
 

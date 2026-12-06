@@ -1,12 +1,14 @@
 # Roof quote implementation report
 
-Reviewed 6 December 2026. Work is isolated on `feat/roofing-estimator` and draft pull request [#2](https://github.com/sebiprograms/storm-solutions-roofing/pull/2). The [owner preview](https://storm-solutions-roofing-f8yns62l2-sebiprograms-projects.vercel.app/) retains Vercel authentication. The existing main website and DNS have not been replaced.
+Reviewed 6 December 2026. Work is isolated on `feat/roofing-estimator` and draft pull request [#2](https://github.com/sebiprograms/storm-solutions-roofing/pull/2). The [stable owner preview](https://storm-solutions-roofing-estimator-sebiprograms.vercel.app/) retains Vercel authentication. The existing main website and DNS have not been replaced.
 
 ## Operational scope
 
 The quote drawer saves name, email, phone, property address and consent in the existing centralized Supabase lead service before property lookup. The same lead and private session retain map selections, edited boundaries, slope assumptions, material, areas, price range, source metadata and completion or follow-up state. Existing website inquiries use the same storage and delivery infrastructure. Closing the drawer or a public-data failure does not discard the saved contact record.
 
 The map uses MapLibre and Terra Draw, loaded only when needed. Customers select a real nearby building outline or trace their roof over permitted aerial imagery. The map provides green selected outlines, roof labels, zoom, reset, vertex adjustment and additional structures. There is no automatic selection of the nearest building to a Census street-range point. A customer must confirm the outline before requesting a price.
+
+The optional Google Maps JavaScript visual adapter now provides overhead satellite identification with immutable independent polygons. Its restricted key is obtained through a post-capture session-protected endpoint; one SDK loader and a persistent map instance avoid reconstructing Google maps on input changes, results or drawer reopening. It has no drawing, vertex editing, Google geocoding, image extraction or Google-derived measurement path. Missing configuration preserves MapLibre. Direct editor switching is disabled without applicable Google permission; failures after an initialized Google view use inspection follow-up unless that permission exists. No live Google key is configured, so clarity, alignment, maximum useful zoom and Google load timing remain unverified. Public legal notices, Cloud setup, costs and release constraints are documented in [google-maps.md](google-maps.md).
 
 The main choices are Flat, Shallow, Medium (Suggested), and Steep. Medium is an explicit starting assumption, not an inferred measurement. Pitched roofs retain the existing shingle or standing-seam material choice; Flat uses its own roofing system. Extra outline controls are behind an adjustment control. Customers can request an inspection at any point.
 
@@ -59,7 +61,7 @@ The full local suite passed before hosted review: TypeScript, ESLint, **96 unit/
 
 ## Costs and configuration
 
-No paid provider, mandatory measurement subscription, per-property report purchase, LLM request or AI token consumption was added. Existing Vercel and Supabase resources are reused; no additional paid infrastructure was provisioned. Their existing plan quotas and resource usage still apply. Public source availability has no application SLA.
+No paid measurement provider, mandatory measurement subscription, per-property report purchase, LLM request or AI token consumption was added. The optional Google visual provider requires an authorized billing-enabled account and can incur Dynamic Maps charges; it remains unconfigured and no live Google map has been requested during implementation. Existing Vercel and Supabase resources are reused; no additional paid infrastructure was provisioned. Their existing plan quotas and resource usage still apply. Public source availability has no application SLA.
 
 Required server settings remain the database URL/CA, independent session-administration/job/rate-limit secrets, intended site origin and approved pricing JSON. Optional CRM and notification credentials are pending. `ROOF_PUBLIC_DATA_ENABLED=false` preserves lead capture while disabling external lookup. `ROOF_ESTIMATE_ALLOW_PROVISIONAL_FLAT` is a restricted review override, not production approval. All environment fields are described in [.env.example](../.env.example). No secrets are committed, sent to the browser or included in deployment inputs.
 
