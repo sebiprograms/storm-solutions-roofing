@@ -14,10 +14,10 @@ export default function Home() {
           our clients
         </h2>
         <div className="intro-copy">
-          <h3>Our mission</h3>
+          <h3>Our Mission:</h3>
           <p>
-            From Katy to Clear Lake, we handle hail claims, windstorm-rated shingles, and
-            standing-seam metal roofs.
+            Built for Gulf Coast weather. From Katy to Clear Lake, we specialize in hail claims,
+            windstorm-rated shingles, and standing-seam metal roofs.
           </p>
           <Link href="/about" className="text-link">
             About Storm Solutions <TextArrow />
