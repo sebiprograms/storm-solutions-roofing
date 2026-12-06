@@ -329,28 +329,26 @@ async function fillInquiry(page: Page) {
   await page.getByRole('checkbox').check();
 }
 
-test('service enquiries open with the matching title, photo and form selection', async ({
+test('service enquiries keep the matching selection and show contact options without photos', async ({
   page,
 }) => {
   for (const service of [
-    { name: 'Residential Roofing', slug: 'residential-roofing', image: 'residential-roofing.webp' },
-    { name: 'Multi-Family Roofing', slug: 'multi-family-roofing', image: 'townhome-roofing.webp' },
-    { name: 'Commercial Roofing', slug: 'commercial-roofing', image: 'commercial-metal-roof.webp' },
+    { name: 'Residential Roofing', slug: 'residential-roofing' },
+    { name: 'Multi-Family Roofing', slug: 'multi-family-roofing' },
+    { name: 'Commercial Roofing', slug: 'commercial-roofing' },
   ]) {
     await page.goto('/');
     await page.locator('#services').getByRole('link', { name: service.name, exact: true }).click();
     await expect(page).toHaveURL(`/contact?service=${service.slug}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(service.name);
     await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue(service.slug);
-    const image = page.locator('main img');
-    await expect(image).toHaveCount(1);
-    await expect
-      .poll(() =>
-        image.evaluate((el) =>
-          new URL(el.getAttribute('src')!, location.origin).searchParams.get('url'),
-        ),
-      )
-      .toBe(`/images/${service.image}`);
+    await expect(page.locator('main img')).toHaveCount(0);
+    await expect(
+      page.getByRole('link', { name: 'Storm Solutions on Instagram', exact: true }),
+    ).toHaveAttribute('href', 'https://www.instagram.com/stormsolutions_roofing/');
+    await expect(
+      page.getByRole('link', { name: 'Storm Solutions on Google', exact: true }),
+    ).toHaveAttribute('href', 'https://www.google.com/maps?cid=13712813624426170649');
     await expect(
       page.getByRole('heading', { name: 'Book Your FREE inspection Now', exact: true }),
     ).toBeVisible();
@@ -358,7 +356,7 @@ test('service enquiries open with the matching title, photo and form selection',
 
   await page.locator('.header-cta').click();
   await expect(page).toHaveURL('/contact');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Roof inspections');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Get a free quote');
   await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue('unsure');
 
   await page.goto('/services/roof-maintenance-repairs');
@@ -367,13 +365,10 @@ test('service enquiries open with the matching title, photo and form selection',
   await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue(
     'roof-maintenance-repairs',
   );
-  await expect(page.locator('main img')).toHaveAttribute(
-    'alt',
-    'Careful asphalt shingle installation',
-  );
+  await expect(page.locator('main img')).toHaveCount(0);
 
   await page.goto('/contact?service=unknown-service');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Roof inspections');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Get a free quote');
   await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue('unsure');
 });
 

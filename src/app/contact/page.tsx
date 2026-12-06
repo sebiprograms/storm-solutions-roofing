@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
+import { GoogleReviews } from '@/components/google-reviews';
 import { InquiryForm } from '@/components/inquiry-form';
+import { SocialLinks } from '@/components/social-links';
 import { getInquiryService } from '@/lib/services';
 import { site } from '@/lib/site';
 import styles from './contact.module.css';
@@ -24,19 +25,40 @@ export default async function ContactPage({
       <section className={styles.layout}>
         <div className={styles.overview}>
           <p className={styles.location}>{site.serviceArea}</p>
-          <h1>{service?.name || 'Roof inspections'}</h1>
+          <h1>{service?.name || 'Get a free quote'}</h1>
           <p className={styles.intro}>
-            Request an inspection, estimate or speak with our team about your property.
+            Tell us what you’ve noticed and the address of your property. We’ll be in touch to
+            arrange a roof inspection.
           </p>
-          <div className={styles.photo}>
-            <Image
-              src={service?.image || '/images/storm-roof.webp'}
-              alt={service?.imageAlt || 'Residential rooftops beneath storm clouds'}
-              fill
-              sizes="(max-width: 900px) 100vw, 43vw"
-              loading="eager"
-            />
-          </div>
+          <ol className={styles.steps} role="list">
+            <li>
+              <span className={styles.stepNumber} aria-hidden="true">
+                1
+              </span>
+              <div>
+                <h2>Send your request</h2>
+                <p>Share your property address and tell us what’s happening with your roof.</p>
+              </div>
+            </li>
+            <li>
+              <span className={styles.stepNumber} aria-hidden="true">
+                2
+              </span>
+              <div>
+                <h2>Arrange an inspection</h2>
+                <p>We’ll contact you to confirm the appointment details.</p>
+              </div>
+            </li>
+            <li>
+              <span className={styles.stepNumber} aria-hidden="true">
+                3
+              </span>
+              <div>
+                <h2>Discuss the quote</h2>
+                <p>Talk through the proposed work and price with our team.</p>
+              </div>
+            </li>
+          </ol>
           <div className={styles.contactDetails}>
             <a className={`contact-phone ${styles.phone}`} href={site.phoneHref}>
               {site.phone}
@@ -45,9 +67,9 @@ export default async function ContactPage({
               {site.email}
             </a>
           </div>
-          <div className={styles.guidance}>
-            <p>Share your property address and what you’ve noticed.</p>
-            <p>Please leave payment details and sensitive documents out of your message.</p>
+          <div className={styles.reputation}>
+            <GoogleReviews theme="light" />
+            <SocialLinks />
           </div>
         </div>
         <div className={styles.formCard} id="inspection" aria-labelledby="inspection-heading">

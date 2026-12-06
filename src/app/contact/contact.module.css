@@ -32,25 +32,66 @@
   line-height: 1.7;
 }
 
-.photo {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  margin-top: 30px;
-  overflow: hidden;
-  border-radius: 12px;
-  background: #e0e2d9;
+.steps {
+  display: grid;
+  gap: 26px;
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.photo img {
-  object-fit: cover;
+.steps li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #c8b9de;
+  border-radius: 50%;
+  background: #eae4f2;
+  color: var(--violet);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.steps h2 {
+  padding-top: 4px;
+  font-family: var(--font-body), Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  text-transform: none;
+}
+
+.steps p {
+  max-width: 43ch;
+  margin-top: 7px;
+  color: #555c51;
+  font-size: 0.9375rem;
+  line-height: 1.7;
 }
 
 .contactDetails {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 24px;
-  margin-top: 24px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: 32px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.contactDetails a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .phone {
@@ -68,15 +109,11 @@
   overflow-wrap: anywhere;
 }
 
-.guidance {
-  margin-top: 16px;
-  color: #555c51;
-  font-size: 0.8125rem;
-  line-height: 1.7;
-}
-
-.guidance p + p {
-  margin-top: 6px;
+.reputation {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
 }
 
 .formCard {
@@ -113,10 +150,6 @@
     font-size: clamp(3.5rem, 9vw, 5rem);
   }
 
-  .photo {
-    max-height: 440px;
-  }
-
   .formCard > h2 {
     max-width: 23ch;
     font-size: clamp(2.125rem, 5vw, 3.25rem);
@@ -133,8 +166,13 @@
     font-size: 0.9375rem;
   }
 
-  .photo {
-    margin-top: 24px;
+  .steps {
+    gap: 24px;
+    margin-top: 28px;
+  }
+
+  .steps li {
+    gap: 13px;
   }
 
   .formCard {

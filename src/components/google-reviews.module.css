@@ -51,6 +51,22 @@
   text-decoration-color: currentColor;
 }
 
+.light {
+  color: var(--ink);
+}
+
+.light .logo {
+  border: 1px solid var(--line);
+}
+
+.light .separator {
+  color: #65695f;
+}
+
+.light .reviews {
+  text-decoration-color: #24262366;
+}
+
 @media (max-width: 760px) {
   .badge {
     margin-top: 26px;

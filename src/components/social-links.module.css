@@ -1,0 +1,25 @@
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.links a {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #d6cbe5;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--violet);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.links a:hover {
+  border-color: var(--violet);
+  background: #f3edf9;
+}
