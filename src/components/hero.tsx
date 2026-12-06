@@ -1,19 +1,22 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { site } from '@/lib/site';
+import { heroPreview } from '@/lib/hero-image';
 import { TextArrow } from './text-arrow';
 import { GoogleReviews } from './google-reviews';
+import heroPhoto from '../../public/images/residential-roofing-hero.webp';
 export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-heading">
       <Image
         className="hero-photo"
-        src="/images/residential-roofing-hero.webp"
+        src={heroPhoto}
         alt="Aerial view of a home with architectural shingle roofing"
         fill
         sizes="100vw"
-        loading="eager"
-        fetchPriority="high"
+        preload
+        placeholder={heroPreview}
+        style={{ objectFit: 'cover', objectPosition: 'var(--hero-photo-position)' }}
       />
       <div className="hero-shade" />
       <div className="hero-title-wrap">

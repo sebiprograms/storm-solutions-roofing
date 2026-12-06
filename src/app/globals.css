@@ -186,10 +186,11 @@ textarea:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 .brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
+  color: #000;
   font-size: 1.04rem;
   font-weight: 700;
   line-height: 1.1;
@@ -309,7 +310,6 @@ textarea:focus-visible {
 .hero-photo {
   object-fit: cover;
   z-index: -3;
-  animation: hero-image 1.8s var(--ease) both;
 }
 .hero-shade {
   position: absolute;
@@ -405,14 +405,6 @@ textarea:focus-visible {
 }
 .site-footer a:hover {
   color: var(--lavender);
-}
-@keyframes hero-image {
-  from {
-    transform: scale(1.045);
-  }
-  to {
-    transform: scale(1);
-  }
 }
 @keyframes hero-type {
   from {
@@ -1683,13 +1675,6 @@ button[aria-pressed='true'] .layer-swatch {
   }
 }
 
-/* Mobile hero rendering. */
-@media (max-width: 760px) {
-  .hero-photo {
-    animation: none;
-  }
-}
-
 /* Homepage layouts. */
 h2 {
   font-size: clamp(3.25rem, 4.8vw, 5.5rem);
@@ -1711,7 +1696,7 @@ h2 {
   padding-block: 60px 105px;
 }
 .hero-photo {
-  object-position: 50% 45%;
+  --hero-photo-position: 50% 45%;
 }
 .hero-shade {
   background:
@@ -2182,7 +2167,7 @@ h2 {
     justify-content: flex-start;
   }
   .hero-photo {
-    object-position: 58% center;
+    --hero-photo-position: 58% center;
   }
   .hero-shade {
     background:

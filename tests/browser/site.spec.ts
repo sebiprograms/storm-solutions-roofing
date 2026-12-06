@@ -13,6 +13,53 @@ const paths = [
   '/privacy',
 ];
 
+test('hero photo has a visible preview before its image loads, including on reload', async ({
+  page,
+}) => {
+  let imageGate = Promise.resolve();
+  let heldRequests = 0;
+  await page.route('**/_next/image?**', async (route) => {
+    const source = new URL(route.request().url()).searchParams.get('url') ?? '';
+    if (source.includes('residential-roofing-hero')) {
+      heldRequests++;
+      await imageGate;
+    }
+    await route.continue();
+  });
+
+  for (let round = 0; round < 2; round++) {
+    let releaseImage!: () => void;
+    imageGate = new Promise<void>((resolve) => {
+      releaseImage = resolve;
+    });
+    try {
+      if (round === 0) await page.goto('/', { waitUntil: 'domcontentloaded' });
+      else await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect.poll(() => heldRequests).toBe(round + 1);
+      const image = page.locator('.hero-photo');
+      await expect(image).toBeVisible();
+      await expect(image).toHaveCSS('animation-name', 'none');
+      await expect(image).toHaveCSS('opacity', '1');
+      await expect
+        .poll(() => image.evaluate((el) => getComputedStyle(el).backgroundImage))
+        .toContain('data:image/webp;base64,');
+      await expect(image).toHaveCSS('background-size', 'cover');
+      expect(await image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(0);
+      await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(1);
+      releaseImage();
+      await expect
+        .poll(() =>
+          image.evaluate(
+            (el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0,
+          ),
+        )
+        .toBe(true);
+    } finally {
+      releaseImage();
+    }
+  }
+});
+
 for (const width of [375, 390, 430, 768, 1024, 1440, 1920]) {
   test(`homepage fits the viewport at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
