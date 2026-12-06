@@ -2,15 +2,16 @@ import Link from 'next/link';
 import { Hero } from '@/components/hero';
 import { HomeStory } from '@/components/home-story';
 import { TextArrow } from '@/components/text-arrow';
+import { ClientReviews } from '@/components/client-reviews';
 export default function Home() {
   return (
     <main id="main">
       <Hero />
-      <section className="intro section" id="approach">
-        <h2>
-          Roofing for
+      <section className="intro section" id="approach" aria-labelledby="clients-heading">
+        <h2 id="clients-heading">
+          Hear from
           <br />
-          your home
+          our clients
         </h2>
         <div className="intro-copy">
           <h3>Our mission</h3>
@@ -22,6 +23,7 @@ export default function Home() {
             About Storm Solutions <TextArrow />
           </Link>
         </div>
+        <ClientReviews />
       </section>
       <HomeStory />
     </main>

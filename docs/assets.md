@@ -74,17 +74,21 @@ The geometric three-bar digital mark is original SVG/CSS, echoing roof seams. Th
 
 The approved property-based services section is now part of the homepage. Its three photographs replace the images used in the initial test. The images illustrate building types; their locations and projects are not attributed to Storm Solutions.
 
-| Asset                                      | Photographer and source                                                                                                         | Optimized dimensions      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `public/images/residential-roofing.webp`   | User-supplied Curtis Adams photograph, `pexels-curtis-adams-1694007-5502227.jpg`                                                | 1200 × 900; 233,632 bytes |
-| `public/images/townhome-roofing.webp`      | [Curtis Adams, Pexels photo 10486073](https://www.pexels.com/photo/houses-with-garages-10486073/)                               | 1200 × 900; 157,846 bytes |
-| `public/images/commercial-metal-roof.webp` | [Mark Stebnicki, Pexels photo 27793722](https://www.pexels.com/photo/an-aerial-view-of-a-large-warehouse-with-a-roof-27793722/) | 1200 × 900; 279,270 bytes |
+| Asset                                         | Photographer and source                                                                                                                                               | Optimized dimensions      |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `public/images/residential-roofing.webp`      | User-supplied Curtis Adams photograph, `pexels-curtis-adams-1694007-5502227.jpg`                                                                                      | 1200 × 900; 233,632 bytes |
+| `public/images/townhome-roofing.webp`         | [Curtis Adams, Pexels photo 10486073](https://www.pexels.com/photo/houses-with-garages-10486073/)                                                                     | 1200 × 900; 157,846 bytes |
+| `public/images/commercial-building-roof.webp` | User-supplied [Marcin Jozwiak, Unsplash photo oh0DITWoHi4](https://unsplash.com/photos/oh0DITWoHi4), used under the [Unsplash license](https://unsplash.com/license/) | 1200 × 900; 137,474 bytes |
 
-The [Pexels license](https://www.pexels.com/license/) permits website use and modification without mandatory attribution. The photographs are not used to imply endorsement. JPEG source downloads remain outside the repository; Sharp converts the selected crops to quality-82 WebP without EXIF, IPTC or XMP metadata.
+The Pexels photographs use the [Pexels license](https://www.pexels.com/license/); the commercial image uses the linked Unsplash license. Both permit website use and modification without mandatory attribution. The photographs are not used to imply endorsement. JPEG source downloads remain outside the repository; Sharp converts the selected crops to quality-82 WebP without EXIF, IPTC or XMP metadata.
 
 ## Google review badge — 5 December 2026
 
 The 5.0 rating was checked directly on the [Google Maps listing](https://www.google.com/maps?cid=13712813624426170649), matching the company name, phone number and website. The badge links to that listing and does not display a review count. The rating is a manually verified snapshot, not a live feed. Google’s multicolor G identifies the review destination and does not imply endorsement.
+
+## Customer review excerpts — 5 December 2026
+
+The user supplied the Google review text, reviewer names and public profile links for [Lloyd Everson](https://www.google.com/maps/contrib/105791496619639882996/reviews?hl=en) and [AnthonyFrances Gaeta](https://www.google.com/maps/contrib/104195017350456403067/reviews?hl=en). The homepage quotes short excerpts of those supplied reviews. The ellipsis in Lloyd's excerpt marks an omission. No reviewer photos, dates, prices or insurance outcomes are added. These are manually maintained excerpts, not a live review feed.
 
 ## Storm-damage section photograph — 5 December 2026
 
