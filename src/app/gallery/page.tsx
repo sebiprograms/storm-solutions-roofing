@@ -29,9 +29,6 @@ export default function GalleryPage() {
           <p className={styles.eyebrow}>Storm Solutions Roofing & Construction</p>
           <h1>Our work</h1>
         </div>
-        <p className={styles.intro}>
-          A closer look at roofs we’ve completed, from the shingle details to the finished view.
-        </p>
       </header>
       <section className={styles.projects} aria-label="Completed roofing projects">
         {roofProjects.map((project, index) => (

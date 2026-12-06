@@ -1,8 +1,4 @@
 .heading {
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  align-items: end;
-  gap: 56px;
   max-width: 1680px;
   margin-inline: auto;
   padding: 64px var(--gutter) 56px;
@@ -19,14 +15,6 @@
 .heading h1 {
   font-size: clamp(3.5rem, 7vw, 7.5rem);
   line-height: 1.05;
-}
-
-.intro {
-  max-width: 39ch;
-  padding-bottom: 5px;
-  color: #555c51;
-  font-size: 1rem;
-  line-height: 1.75;
 }
 
 .projects {
@@ -127,10 +115,6 @@
 }
 
 @media (max-width: 1100px) {
-  .heading {
-    gap: 36px;
-  }
-
   .projects {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 44px 24px;
@@ -149,18 +133,11 @@
 
 @media (max-width: 760px) {
   .heading {
-    grid-template-columns: 1fr;
-    gap: 24px;
     padding-block: 38px 34px;
   }
 
   .heading h1 {
     font-size: clamp(3.5rem, 13vw, 4.5rem);
-  }
-
-  .intro {
-    padding-bottom: 0;
-    font-size: 0.9375rem;
   }
 
   .projects {
