@@ -5,7 +5,7 @@ import { MobileMenu } from './mobile-menu';
 const links = [
   { href: '/services', label: 'Our services' },
   { href: '/about', label: 'Our approach' },
-  { href: '/#materials', label: 'Roof systems' },
+  { href: '/#projects', label: 'Roof systems' },
 ];
 export function Header() {
   return (

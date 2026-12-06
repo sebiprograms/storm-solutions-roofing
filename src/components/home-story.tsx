@@ -2,10 +2,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { PropertyServices } from './property-services';
 import { RoofSystem } from './roof-system';
+import { RoofPortfolio } from './project-gallery';
 export function HomeStory() {
   return (
     <>
       <PropertyServices />
+      <RoofPortfolio />
       <RoofSystem />
       <section className="storm-section" aria-labelledby="storm-heading">
         <div className="storm-image">

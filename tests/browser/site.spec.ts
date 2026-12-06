@@ -333,6 +333,59 @@ test('services page shows property types and opens the matching inquiries and ma
   await expect(page).toHaveURL('/services/standing-seam-metal-roofing');
 });
 
+test('project photos appear on About and roof systems navigation reaches completed work', async ({
+  page,
+}) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    await page.goto('/about');
+    const approachPhotos = page.locator('main img');
+    await expect(approachPhotos).toHaveCount(3);
+    for (const photo of await approachPhotos.all()) {
+      await photo.scrollIntoViewIfNeeded();
+      await expect(photo).toHaveAttribute('src', /%2Fimages%2Fprojects%2F/);
+      await expect
+        .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    if (width === 390) {
+      await page.locator('.mobile-menu summary').click();
+      await page
+        .getByRole('navigation', { name: 'Mobile navigation' })
+        .getByRole('link', { name: 'Roof systems', exact: true })
+        .click();
+    } else {
+      await page
+        .getByRole('navigation', { name: 'Main navigation' })
+        .getByRole('link', { name: 'Roof systems', exact: true })
+        .click();
+    }
+    await expect(page).toHaveURL('/#projects');
+    const portfolio = page.getByRole('region', { name: 'Completed roofs', exact: true });
+    await expect(portfolio.getByRole('figure')).toHaveCount(6);
+    for (const photo of await portfolio.getByRole('img').all()) {
+      await photo.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    const sourceLinks = portfolio.getByRole('link', { name: /^View .* on Instagram$/ });
+    await expect(sourceLinks).toHaveCount(6);
+    for (const link of await sourceLinks.all()) {
+      await expect(link).toHaveAttribute(
+        'href',
+        /^https:\/\/www\.instagram\.com\/stormsolutions_roofing\/p\/[\w-]+\/$/,
+      );
+    }
+    expect(
+      await portfolio.evaluate((el) => Boolean(el.nextElementSibling?.matches('#materials'))),
+    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+});
+
 test('roof assembly remains interactive with reduced motion and a keyboard', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

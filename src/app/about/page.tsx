@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
+import { ProjectGallery } from '@/components/project-gallery';
 
 export const metadata: Metadata = {
   title: 'About Storm Solutions',
@@ -20,16 +20,7 @@ export default function AboutPage() {
         </p>
       </section>
       <section className="about-layout section" aria-labelledby="about-approach">
-        <figure className="about-image">
-          <Image
-            loading="eager"
-            src="/images/roofing-craft.webp"
-            alt="Careful asphalt shingle installation"
-            width={1536}
-            height={1024}
-            sizes="(max-width: 1000px) 100vw, 48vw"
-          />
-        </figure>
+        <ProjectGallery layout="mosaic" eager />
         <div className="about-copy">
           <h2 id="about-approach">A practical approach</h2>
           <p className="page-lead">
