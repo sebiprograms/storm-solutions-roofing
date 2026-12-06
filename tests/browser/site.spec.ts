@@ -295,69 +295,42 @@ test('navigation opens and closes immediately with reduced motion', async ({ pag
   }
 });
 
-test('service index changes content and follows the matching service', async ({ page }) => {
-  const isStormImage = (url: URL) =>
-    url.pathname === '/_next/image' && url.searchParams.get('url') === '/images/storm-roof.webp';
-  let releaseStormImage!: () => void;
-  const stormImageGate = new Promise<void>((resolve) => {
-    releaseStormImage = resolve;
-  });
-  await page.route(isStormImage, async (route) => {
-    await stormImageGate;
-    await route.continue();
-  });
+test('services page shows property types and opens the matching inquiries and material details', async ({
+  page,
+}) => {
   await page.goto('/services');
-  await expect(page.locator('.service-images img')).toHaveCount(1);
-  const choices = [
-    { name: 'Standing seam metal', image: 'metal-detail.webp', alt: /standing seam metal panels/ },
-    { name: 'Asphalt shingles', image: 'shingle-roof.webp', alt: /asphalt shingles/ },
-    { name: 'Inspections & storm damage', image: 'storm-roof.webp', alt: /storm clouds/ },
-    { name: 'Maintenance & repairs', image: 'roofing-craft.webp', alt: /shingle installation/ },
-  ];
-  for (const [index, choice] of choices.entries()) {
-    const button = page.getByRole('button', { name: choice.name, exact: true });
-    const stormRequest =
-      index === 2
-        ? page.waitForRequest((request) => isStormImage(new URL(request.url())), { timeout: 5000 })
-        : null;
-    await button.click();
-    if (stormRequest) {
-      try {
-        await stormRequest;
-        await expect(page.locator('.service-images img.is-visible')).toHaveAttribute(
-          'alt',
-          /asphalt shingles/,
-        );
-      } finally {
-        releaseStormImage();
-      }
-    }
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    const image = page.locator('.service-images img.is-visible');
-    await expect(image).toHaveCount(1);
-    await expect(image).toHaveAttribute('alt', choice.alt);
-    await expect(image).toHaveAttribute('src', new RegExp(choice.image.replace('.', '\\.')));
-    await expect(image).toHaveAttribute('aria-hidden', 'false');
-    await expect
-      .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
-      .toBeGreaterThan(0);
-    await expect(page.locator('.service-images img')).toHaveCount(index + 1);
-    await expect(page.locator('.service-row button[aria-expanded="true"]')).toHaveCount(1);
-    await expect(
-      page.locator('.service-images img:not(.is-visible)[aria-hidden="true"]'),
-    ).toHaveCount(index);
-  }
-  // Returning to a loaded service reuses its photograph and preserves the matching links.
-  await page.getByRole('button', { name: 'Asphalt shingles', exact: true }).click();
-  await expect(page.locator('.service-images img.is-visible')).toHaveAttribute(
-    'alt',
-    /asphalt shingles/,
+  const section = page.getByRole('region', { name: 'Roofing & construction services' });
+  await expect(section.getByRole('heading', { level: 1 })).toHaveText(
+    'Roofing & construction services',
   );
-  await expect(page.locator('.service-images img')).toHaveCount(4);
-  await page.getByRole('link', { name: 'Explore shingle roofing', exact: true }).click();
+  await expect(section.getByRole('article')).toHaveCount(3);
+  const choices = [
+    { name: 'Residential Roofing', slug: 'residential-roofing', image: 'residential-roofing.webp' },
+    { name: 'Multi-Family Roofing', slug: 'multi-family-roofing', image: 'townhome-roofing.webp' },
+    {
+      name: 'Commercial Roofing',
+      slug: 'commercial-roofing',
+      image: 'commercial-building-roof.webp',
+    },
+  ];
+  for (const choice of choices) {
+    const heading = page.getByRole('heading', { name: choice.name, level: 2, exact: true });
+    const card = section.getByRole('article').filter({ has: heading });
+    await expect(card.getByRole('img')).toHaveAttribute('src', new RegExp(choice.image));
+    await card.getByRole('link', { name: `Ask about ${choice.name.toLowerCase()}` }).click();
+    await expect(page).toHaveURL(`/contact?service=${choice.slug}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(choice.name);
+    await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue(choice.slug);
+    await page.goBack();
+    await expect(heading).toBeVisible();
+  }
+  await section.getByRole('link', { name: 'Asphalt shingles', exact: true }).click();
   await expect(page).toHaveURL('/services/asphalt-shingle-roofing');
   await page.locator('.faq-list summary').first().click();
   await expect(page.locator('.faq-list details').first()).toHaveAttribute('open');
+  await page.goBack();
+  await section.getByRole('link', { name: 'Metal roofing', exact: true }).click();
+  await expect(page).toHaveURL('/services/standing-seam-metal-roofing');
 });
 
 test('roof assembly remains interactive with reduced motion and a keyboard', async ({ page }) => {

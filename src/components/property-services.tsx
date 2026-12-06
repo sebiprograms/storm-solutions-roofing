@@ -1,10 +1,24 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { propertyServices, propertyServicesIntro } from '@/lib/services';
+import {
+  propertyServices,
+  propertyServicesHeading,
+  propertyServicesIntro,
+  propertyServicesLead,
+} from '@/lib/services';
 import { TextArrow } from './text-arrow';
 import styles from './property-services.module.css';
 
-export function PropertyServices() {
+export function PropertyServices({
+  headingLevel = 2,
+  eager = false,
+}: {
+  headingLevel?: 1 | 2;
+  eager?: boolean;
+}) {
+  const Heading = headingLevel === 1 ? 'h1' : 'h2';
+  const CardHeading = headingLevel === 1 ? 'h2' : 'h3';
+
   return (
     <section
       className={`${styles.section} section`}
@@ -12,10 +26,8 @@ export function PropertyServices() {
       aria-labelledby="services-heading"
     >
       <div className={styles.heading}>
-        <h2 id="services-heading">Roofing & construction services</h2>
-        <p className={styles.lead}>
-          Roofing for Houston homes, businesses & multi-family properties
-        </p>
+        <Heading id="services-heading">{propertyServicesHeading}</Heading>
+        <p className={styles.lead}>{propertyServicesLead}</p>
         <p className={styles.intro}>{propertyServicesIntro}</p>
       </div>
       <div className={styles.grid}>
@@ -27,6 +39,7 @@ export function PropertyServices() {
             >
               <Image
                 className={styles.image}
+                loading={eager ? 'eager' : 'lazy'}
                 src={service.image}
                 alt={service.imageAlt}
                 width={service.width}
@@ -35,9 +48,9 @@ export function PropertyServices() {
               />
             </Link>
             <div className={styles.content}>
-              <h3>
+              <CardHeading>
                 <Link href={`/contact?service=${service.slug}`}>{service.name}</Link>
-              </h3>
+              </CardHeading>
               <p>{service.description}</p>
               <div className={styles.links}>
                 {service.links.map((link) => (

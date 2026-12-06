@@ -144,6 +144,9 @@ export function getService(slug: string) {
   return services.find((service) => service.slug === slug);
 }
 
+export const propertyServicesHeading = 'Roofing & construction services';
+export const propertyServicesLead =
+  'Roofing for Houston homes, businesses & multi-family properties';
 export const propertyServicesIntro =
   'Every roofing job comes with its own set of variables, different structures, different budgets, and different goals. We look at what you own and build a plan around what makes the most sense for you.';
 

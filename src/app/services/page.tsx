@@ -1,24 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ServiceIndex } from '@/components/service-index';
+import { PropertyServices } from '@/components/property-services';
+import { propertyServicesHeading } from '@/lib/services';
 
 export const metadata: Metadata = {
-  title: 'Roofing services',
+  title: propertyServicesHeading,
   description:
-    'Explore standing seam metal roofing, asphalt shingles, roof inspections, storm damage assessments, maintenance and repairs from Storm Solutions.',
+    'Residential, multi-family and commercial roofing for Houston homes, businesses and multi-family properties. Explore roof repairs, replacements and inspections from Storm Solutions.',
   alternates: { canonical: '/services' },
 };
 
 export default function ServicesPage() {
   return (
     <main id="main">
-      <section className="page-heading section">
-        <h1 className="display">Roofing services</h1>
-        <p className="page-lead">Metal roofing, asphalt shingles, inspections and repairs.</p>
-      </section>
-      <section className="service-overview section" aria-label="Explore our services">
-        <ServiceIndex eager />
-      </section>
+      <PropertyServices headingLevel={1} eager />
       <section className="page-cta section compact-cta">
         <div>
           <h2>Not sure what you need?</h2>
