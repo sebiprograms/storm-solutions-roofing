@@ -11,3 +11,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   return handlers.jobs(request);
 }
+
+export async function HEAD(request: Request) {
+  const response = await handlers.jobs(request);
+  return new Response(null, { status: response.status, headers: response.headers });
+}
