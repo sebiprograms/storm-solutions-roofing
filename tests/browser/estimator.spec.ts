@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import type { EstimatorSnapshot, RoofProperty } from '../../src/lib/estimator-contract';
 import { readLead } from './test-settings';
 
@@ -417,13 +418,13 @@ test('a mocked saved-session fixture covers footprint confirmation and completed
       material: 'standing-seam-metal',
       footprintSqFt: 2200,
       roofAreaSqFt: 2460,
-      pitchRise: 6,
+      pitchRise: 7,
       wastePercent: 10,
       priceLow: 18000,
       priceHigh: 24000,
       currency: 'USD',
       confidence: 'medium',
-      assumptions: ['A 6/12 roof pitch is an assumption and needs inspection.'],
+      assumptions: ['A 7/12 roof slope is an assumption and needs inspection.'],
       pricingVersion: 'browser-ui-fixture-only',
       message: 'Preliminary price range, subject to inspection.',
     },
@@ -456,7 +457,10 @@ test('a mocked saved-session fixture covers footprint confirmation and completed
   ).toBeVisible();
   expect(selection).toEqual({
     material: 'standing-seam-metal',
-    pitchRise: 6,
+    slope: 'medium',
+    structures: [
+      { id: 'main-roof', name: 'Main Roof', footprint: property.footprint, slope: 'medium' },
+    ],
     footprintConfirmed: true,
   });
   await expect(
@@ -465,4 +469,178 @@ test('a mocked saved-session fixture covers footprint confirmation and completed
   await expect(
     dialog.getByRole('region', { name: 'Preliminary roofing estimate', exact: true }),
   ).toContainText('No appointment has been scheduled.');
+});
+
+test('the aerial UI requires an explicit roof choice and submits edited multiple roofs with simple slopes', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(60_000);
+  page.setDefaultTimeout(10_000);
+  // Local UI fixture only: no customer or geospatial-provider calls are made by this test.
+  const firstRing = [
+    { latitude: 29.75, longitude: -95.36 },
+    { latitude: 29.75, longitude: -95.35985 },
+    { latitude: 29.75015, longitude: -95.35985 },
+    { latitude: 29.75015, longitude: -95.36 },
+    { latitude: 29.75, longitude: -95.36 },
+  ];
+  const secondRing = firstRing.map((point) => ({ ...point, longitude: point.longitude + 0.0004 }));
+  const property: RoofProperty = {
+    status: 'selection_required',
+    coordinates: { latitude: 29.750075, longitude: -95.359925 },
+    footprintSqFt: null,
+    footprint: null,
+    roofAreaSqFt: null,
+    pitchRise: null,
+    confidence: 'low',
+    source: 'Browser geometry fixture',
+    sourceUrl: 'https://example.invalid/footprints',
+    attribution: [{ label: 'Browser geometry fixture', url: 'https://example.invalid/footprints' }],
+    assumptions: ['Imagery and geometry are local browser fixtures only.'],
+    message: 'Choose and confirm your roof outline.',
+    requiresConfirmation: true,
+    imagery: {
+      id: 'browser-fixture',
+      label: 'Local imagery fixture',
+      tiles: ['https://example.invalid/roof-tile/{z}/{x}/{y}.png'],
+      attribution: 'Local browser fixture',
+      sourceUrl: 'https://example.invalid/imagery',
+      maxNativeZoom: 19,
+    },
+    candidates: [firstRing, secondRing].map((footprint, index) => ({
+      id: `candidate-${index + 1}`,
+      coordinates: { latitude: 29.750075, longitude: -95.359925 + index * 0.0004 },
+      footprint,
+      footprintSqFt: 2200,
+      sourceLabel: 'Local footprint fixture',
+      sourceYear: 2018,
+      sourceUrl: 'https://example.invalid/footprints',
+    })),
+  };
+  const snapshot: EstimatorSnapshot = {
+    leadId: randomUUID(),
+    expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+    address: '123 Example Drive, Houston, TX 77001',
+    stage: 'property_located',
+    property,
+    estimate: null,
+  };
+  const image = await sharp({
+    create: { width: 256, height: 256, channels: 3, background: '#737c64' },
+  })
+    .png()
+    .toBuffer();
+  await page.route('https://example.invalid/roof-tile/**', (route) =>
+    route.fulfill({ contentType: 'image/png', body: image }),
+  );
+  await page.route('**/api/estimator/session', (route) =>
+    route.fulfill({ json: { ok: true, active: true, estimation: snapshot } }),
+  );
+  type RoofSelection = {
+    material: string;
+    structures: { name: string; footprint: typeof firstRing; slope: string; candidateId: string }[];
+  };
+  let selection: RoofSelection | null = null;
+  await page.route('**/api/estimator/estimate', async (route) => {
+    selection = route.request().postDataJSON();
+    await route.fulfill({
+      status: 400,
+      json: { ok: false, message: 'Fixture captured the requested geometry.' },
+    });
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  const dialog = await openQuote(page);
+  await expect(
+    dialog.getByRole('region', { name: 'Aerial property map', exact: true }),
+  ).toBeVisible();
+  const confirmation = dialog.getByRole('checkbox', { name: /This outline matches/ });
+  await expect(confirmation).toBeDisabled();
+  await expect(dialog.getByText(/No building has been selected automatically/)).toBeVisible();
+  await expect(dialog.getByRole('radio')).toHaveCount(4);
+  await expect(dialog.getByRole('radio', { name: 'Medium Suggested', exact: true })).toBeChecked();
+  await dialog.getByText('Choose a building from the list', { exact: true }).click();
+  const buildingOne = dialog.getByRole('button', { name: 'Building 1', exact: true });
+  await expect(buildingOne).toBeEnabled({ timeout: 15_000 });
+  await buildingOne.click();
+  await expect(confirmation).toBeEnabled();
+  await expect(dialog.getByText('Main Roof', { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByRole('link', { name: 'Local footprint fixture (2018)', exact: true }),
+  ).toHaveAttribute('href', 'https://example.invalid/footprints');
+  await dialog.getByRole('radio', { name: 'Flat', exact: true }).check();
+  await confirmation.check();
+  await dialog.getByRole('button', { name: 'Adjust outline', exact: true }).click();
+  await dialog.getByText('Adjust a corner with buttons', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'Move corner right', exact: true }).click();
+  await expect(confirmation).not.toBeChecked();
+  await dialog.getByRole('button', { name: 'Done adjusting', exact: true }).click();
+  await dialog.getByRole('button', { name: '+ Add another roof', exact: true }).click();
+  await dialog.getByText('Choose a building from the list', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'Building 2', exact: true }).click();
+  await expect(
+    dialog.getByText('2 roofs selected. Confirm the outlines below.', { exact: true }),
+  ).toBeVisible();
+  await confirmation.check();
+  await dialog.getByRole('button', { name: 'Calculate my estimate', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Fixture captured the requested geometry.');
+  expect(selection).not.toBeNull();
+  const payload = selection as RoofSelection | null;
+  if (!payload) throw new Error('The fixture did not receive a roof selection.');
+  expect(payload.structures).toHaveLength(2);
+  expect(payload.structures[0]).toMatchObject({
+    name: 'Main Roof',
+    slope: 'flat',
+    candidateId: 'candidate-1',
+  });
+  expect(payload.structures[0].footprint[0].longitude).toBeGreaterThan(firstRing[0].longitude);
+  expect(payload.structures[0].footprint.at(-1)).toEqual(payload.structures[0].footprint[0]);
+  expect(payload.structures[1]).toMatchObject({
+    name: 'Roof 2',
+    slope: 'medium',
+    candidateId: 'candidate-2',
+  });
+  await expect(dialog.getByLabel('Full name', { exact: true })).toHaveCount(0);
+  const results = await new AxeBuilder({ page }).include('#roof-quote-dialog').analyze();
+  expect(results.violations).toEqual([]);
+  await dialog.getByRole('button', { name: 'Adjust outline', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Reset outlines', exact: true }).click();
+  await expect(confirmation).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Trace a roof', exact: true }).click();
+  const canvas = dialog.locator('canvas.maplibregl-canvas');
+  await canvas.evaluate((element) =>
+    element.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  for (const [x, y] of [
+    [100, 100],
+    [240, 100],
+    [240, 230],
+    [100, 230],
+    [100, 100],
+  ]) {
+    await canvas.click({ position: { x, y } });
+  }
+  await expect(
+    dialog.getByText('Main Roof selected. Confirm the outlines below.', { exact: true }),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done adjusting', exact: true }).click();
+  await confirmation.check();
+  await dialog.getByRole('button', { name: 'Calculate my estimate', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Fixture captured the requested geometry.');
+  const traced = selection as RoofSelection | null;
+  if (!traced) throw new Error('The fixture did not receive a traced roof.');
+  expect(traced.structures).toHaveLength(1);
+  expect(traced.structures[0].footprint).toHaveLength(5);
+  expect(traced.structures[0].candidateId).toBeUndefined();
+  await canvas.scrollIntoViewIfNeeded();
+  await dialog.screenshot({ path: testInfo.outputPath('aerial-picker-desktop-fixture.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await canvas.boundingBox())?.width).toBeLessThanOrEqual(346);
+  expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await canvas.scrollIntoViewIfNeeded();
+  await dialog.screenshot({ path: testInfo.outputPath('aerial-picker-mobile-fixture.png') });
+  await dialog.getByRole('button', { name: 'Adjust outline', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Trace a roof', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
 });

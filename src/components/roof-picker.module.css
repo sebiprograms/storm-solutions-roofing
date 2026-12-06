@@ -1,0 +1,248 @@
+.picker {
+  min-width: 0;
+}
+.heading h3 {
+  margin: 0 0 9px;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.heading p,
+.sourceNote,
+.editTools p {
+  color: #596052;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+.heading {
+  margin-bottom: 17px;
+}
+.mapShell {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #9da997;
+  border-radius: 4px;
+  background: #dce2d5;
+}
+.map {
+  width: 100%;
+  height: 365px;
+}
+.map :global(.maplibregl-canvas):focus-visible {
+  outline: 3px solid #315b49;
+  outline-offset: -4px;
+}
+.mapLoading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: #e8eadd;
+  color: #315b49;
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+.mapControls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  gap: 2px;
+  border: 1px solid #a8b29f;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.mapControls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: #f5f6ef;
+  color: #183d2c;
+  font: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.mapControls button:hover {
+  background: #e3e8dc;
+}
+.mapControls button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.roofLabel {
+  max-width: 110px;
+  padding: 5px 9px;
+  border: 1px solid #d2e2d5;
+  border-radius: 2px;
+  background: #224934ed;
+  color: white;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+.addressMarker {
+  display: block;
+  width: 21px;
+  height: 21px;
+  border: 2px dashed white;
+  border-radius: 50%;
+  background: #f8f9f042;
+  pointer-events: none;
+}
+.attribution {
+  margin-top: 8px;
+  color: #596052;
+  font-size: 0.625rem !important;
+  line-height: 1.6 !important;
+}
+.attribution a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.status {
+  margin-top: 17px;
+  color: #315b49;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.notice {
+  margin-block: 16px;
+  color: #8e3025;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 10px;
+}
+.actions button,
+.details summary {
+  min-height: 44px;
+  padding: 9px 0;
+  border: 0;
+  background: transparent;
+  color: #315b49;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.6;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.actions button:disabled,
+.candidateList button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.details {
+  margin-top: 9px;
+}
+.details summary {
+  display: list-item;
+}
+.candidateList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 5px;
+}
+.candidateList button,
+.nudge button {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #9da997;
+  border-radius: 3px;
+  background: #f5f6ef;
+  color: #315b49;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.candidateList button[aria-pressed='true'] {
+  background: #315b49;
+  color: #fff;
+}
+.editTools {
+  margin-top: 12px;
+  padding: 17px;
+  border: 1px solid #ccd4c5;
+  border-radius: 3px;
+  background: #e9ede3;
+}
+.cornerLabel {
+  display: grid;
+  gap: 7px;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.cornerLabel select {
+  min-height: 44px;
+  padding: 9px;
+  border: 1px solid #9da997;
+  border-radius: 3px;
+  background: #f5f6ef;
+  color: #315b49;
+  font: inherit;
+}
+.nudge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 9px;
+}
+.nudge button {
+  text-transform: capitalize;
+}
+.sourceNote {
+  margin-top: 16px;
+}
+.structureList {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+.structureList > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  border-bottom: 1px solid #ccd4c5;
+}
+.structureList button {
+  min-height: 44px;
+  padding: 9px 0;
+  border: 0;
+  background: transparent;
+  color: #315b49;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.structureList button[aria-pressed='true'] {
+  font-weight: 800;
+}
+.picker :is(button, select, summary, a):focus-visible {
+  outline: 2px solid #315b49;
+  outline-offset: 3px;
+}
+@media (max-width: 500px) {
+  .map {
+    height: 335px;
+  }
+  .editTools {
+    padding: 13px;
+  }
+}

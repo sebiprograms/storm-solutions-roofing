@@ -45,6 +45,7 @@ export default defineConfig({
       ROOF_PROPERTY_PROVIDER_LICENSE_CONFIRMED: '',
       ROOF_FOOTPRINT_OVERPASS_URL: '',
       ROOF_ESTIMATE_PRICING_JSON: '',
+      ROOF_PUBLIC_DATA_ENABLED: 'false',
     },
     timeout: 60_000,
   },
