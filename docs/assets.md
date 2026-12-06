@@ -88,7 +88,7 @@ The 5.0 rating was checked directly on the [Google Maps listing](https://www.goo
 
 ## Customer review excerpts — 5 December 2026
 
-The user supplied the Google review text, reviewer names and public profile links for [Lloyd Everson](https://www.google.com/maps/contrib/105791496619639882996/reviews?hl=en) and [AnthonyFrances Gaeta](https://www.google.com/maps/contrib/104195017350456403067/reviews?hl=en). The homepage quotes short excerpts of those supplied reviews. The ellipsis in Lloyd's excerpt marks an omission. No reviewer photos, dates, prices or insurance outcomes are added. These are manually maintained excerpts, not a live review feed.
+The user supplied the Google review text and reviewer names. Four homepage cards use excerpts from Lloyd Everson, Chris Martin, Lynn Shuler and Tom Maxwell, displaying only first names and last initials. The [Lloyd profile](https://www.google.com/maps/contrib/105791496619639882996/reviews?hl=en) and [Tom profile](https://www.google.com/maps/contrib/104112330279972281751/reviews?hl=en-US) were supplied by the user; Chris and Lynn link to the verified business profile because their individual profile URLs were not provided. The ellipsis in Lloyd's excerpt marks an omission; no additional review text is invented. No reviewer photos, dates, prices or insurance outcomes are added. These are manually maintained excerpts, not a live review feed.
 
 ## Storm-damage section photograph — 5 December 2026
 

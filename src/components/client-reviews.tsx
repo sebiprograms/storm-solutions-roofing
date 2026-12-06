@@ -1,4 +1,5 @@
 import { customerReviews } from '@/lib/reviews';
+import { GoogleMark } from './google-mark';
 import styles from './client-reviews.module.css';
 
 export function ClientReviews() {
@@ -7,7 +8,7 @@ export function ClientReviews() {
   return (
     <div className={styles.grid} role="group" aria-label="Customer reviews">
       {customerReviews.map((review) => (
-        <figure className={styles.card} key={review.url}>
+        <figure className={styles.card} key={review.name}>
           <div className={styles.rating} role="img" aria-label={`${review.rating} out of 5 stars`}>
             {[1, 2, 3, 4, 5].map((star) => (
               <svg
@@ -35,9 +36,10 @@ export function ClientReviews() {
                 href={review.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Read ${review.name}’s review on Google`}
+                aria-label={`Google review by ${review.name}`}
               >
-                Review on Google
+                <GoogleMark size={22} />
+                <span>Google review</span>
               </a>
             </cite>
           </figcaption>
