@@ -113,7 +113,7 @@
   min-width: 0;
   padding: clamp(24px, 3.2vw, 46px);
   border: 1px solid #dedfd6;
-  border-radius: 22px;
+  border-radius: 11px;
   background: #fff;
   box-shadow: 0 16px 48px #24262309;
 }
@@ -170,7 +170,7 @@
 
   .formCard {
     padding: 24px 20px;
-    border-radius: 18px;
+    border-radius: 9px;
   }
 
   .formCard > h2 {
