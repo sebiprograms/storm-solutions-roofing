@@ -45,12 +45,14 @@ export type RoofBenchmarkSplit = {
   byRoofType: RoofBenchmarkGroup[];
   byRegion: RoofBenchmarkGroup[];
   byComplexity: RoofBenchmarkGroup[];
+  byPropertySize: RoofBenchmarkGroup[];
   cohorts: (RoofBenchmarkMetrics & {
     method: string;
     provider: string;
     roofType: string;
     region: string;
     complexity: string;
+    propertySize: string;
   })[];
 };
 export type RoofBenchmarkReport = {
@@ -211,6 +213,12 @@ export function parseRoofBenchmarkInput(
 }
 
 const rounded = (value: number) => Math.round(value * 1_000_000) / 1_000_000;
+const PROPERTY_SIZES = ['<2000 sq ft', '2000–<5000 sq ft', '5000–<10000 sq ft', '>=10000 sq ft'];
+
+function propertySize(row: RoofBenchmarkRecord): string {
+  const area = row.verifiedAreaSqFt;
+  return PROPERTY_SIZES[area < 2000 ? 0 : area < 5000 ? 1 : area < 10000 ? 2 : 3];
+}
 
 function metrics(rows: RoofBenchmarkRecord[]): RoofBenchmarkMetrics {
   const signed = rows.map((row) => row.estimatedAreaSqFt - row.verifiedAreaSqFt);
@@ -261,14 +269,26 @@ function splitReport(rows: RoofBenchmarkRecord[]): RoofBenchmarkSplit | null {
     byRoofType: by('roofType'),
     byRegion: by('region'),
     byComplexity: by('complexity'),
+    byPropertySize: PROPERTY_SIZES.flatMap((label) => {
+      const values = rows.filter((row) => propertySize(row) === label);
+      return values.length ? [{ label, ...metrics(values) }] : [];
+    }),
     cohorts: grouped(rows, (row) =>
-      JSON.stringify([row.method, row.provider, row.roofType, row.region, row.complexity]),
+      JSON.stringify([
+        row.method,
+        row.provider,
+        row.roofType,
+        row.region,
+        row.complexity,
+        propertySize(row),
+      ]),
     ).map(([, values]) => ({
       method: values[0].method,
       provider: values[0].provider,
       roofType: values[0].roofType,
       region: values[0].region,
       complexity: values[0].complexity,
+      propertySize: propertySize(values[0]),
       ...metrics(values),
     })),
   };

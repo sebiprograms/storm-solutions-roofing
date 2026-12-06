@@ -94,6 +94,44 @@ test('cross-split property leakage, duplicate observations and conflicting groun
     assert.throws(() => buildRoofBenchmarkReport(rows), RoofBenchmarkInputError);
 });
 
+test('property-size cohorts use verified area at every boundary and remain split independently', () => {
+  const areas = [1999.999, 2000, 4999.999, 5000, 9999.999, 10000];
+  const report = buildRoofBenchmarkReport([
+    ...areas.map((verifiedAreaSqFt, index) =>
+      record({
+        propertyId: `size-${index}`,
+        verifiedAreaSqFt,
+        // Deliberately crosses size boundaries: grouping must use the reference.
+        estimatedAreaSqFt: index === 0 ? 20000 : 100,
+      }),
+    ),
+    record({
+      propertyId: 'held-out-size',
+      split: 'validation',
+      verifiedAreaSqFt: 2000,
+      estimatedAreaSqFt: 10000,
+    }),
+  ]);
+  assert.deepEqual(
+    report.calibration!.byPropertySize.map(({ label, count }) => ({ label, count })),
+    [
+      { label: '<2000 sq ft', count: 1 },
+      { label: '2000–<5000 sq ft', count: 2 },
+      { label: '5000–<10000 sq ft', count: 2 },
+      { label: '>=10000 sq ft', count: 1 },
+    ],
+  );
+  assert.equal(report.calibration!.cohorts.length, 4);
+  assert.deepEqual(
+    report.calibration!.cohorts.map(({ propertySize, count }) => [propertySize, count]).sort(),
+    report.calibration!.byPropertySize.map(({ label, count }) => [label, count]).sort(),
+  );
+  assert.equal(report.validation!.byPropertySize.length, 1);
+  assert.equal(report.validation!.byPropertySize[0].label, '2000–<5000 sq ft');
+  assert.equal(report.validation!.byPropertySize[0].count, 1);
+  assert.equal(report.validation!.byPropertySize[0].mapePercent, 400);
+});
+
 test('JSON and RFC-style CSV input agree, including quoted commas and escaped quotes', () => {
   const row = record({ roofType: 'hip, cross-gable', provider: 'public "outline"' });
   const csv =
