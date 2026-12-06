@@ -13,8 +13,8 @@ export function SocialLinks() {
       >
         <svg
           viewBox="0 0 24 24"
-          width="23"
-          height="23"
+          width="20"
+          height="20"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"
@@ -31,7 +31,7 @@ export function SocialLinks() {
         target="_blank"
         rel="noopener noreferrer"
       >
-        <GoogleMark size={24} />
+        <GoogleMark size={20} />
       </a>
     </nav>
   );
