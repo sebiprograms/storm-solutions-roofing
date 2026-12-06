@@ -158,9 +158,6 @@ export function InquiryForm({ initialService }: { initialService?: string }) {
           onSubmit={submit}
           aria-busy={pending}
         >
-          <p className="form-note">
-            Tell us a little about your roof. All fields are required unless marked optional.
-          </p>
           {outcome?.kind === 'error' && (
             <div className="form-status" ref={statusRef} role="alert" tabIndex={-1}>
               <p>{outcome.message}</p>

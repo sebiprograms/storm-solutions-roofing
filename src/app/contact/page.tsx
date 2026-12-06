@@ -32,27 +32,18 @@ export default async function ContactPage({
           </p>
           <ol className={styles.steps} role="list">
             <li>
-              <span className={styles.stepNumber} aria-hidden="true">
-                1
-              </span>
               <div>
                 <h2>Send your request</h2>
                 <p>Share your property address and tell us what’s happening with your roof.</p>
               </div>
             </li>
             <li>
-              <span className={styles.stepNumber} aria-hidden="true">
-                2
-              </span>
               <div>
                 <h2>Arrange an inspection</h2>
                 <p>We’ll contact you to confirm the appointment details.</p>
               </div>
             </li>
             <li>
-              <span className={styles.stepNumber} aria-hidden="true">
-                3
-              </span>
               <div>
                 <h2>Discuss the quote</h2>
                 <p>Talk through the proposed work and price with our team.</p>
