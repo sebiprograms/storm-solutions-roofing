@@ -9,6 +9,7 @@ const paths = [
   '/services/roof-inspections-storm-damage',
   '/services/roof-maintenance-repairs',
   '/about',
+  '/gallery',
   '/contact',
   '/privacy',
 ];
@@ -333,9 +334,7 @@ test('services page shows property types and opens the matching inquiries and ma
   await expect(page).toHaveURL('/services/standing-seam-metal-roofing');
 });
 
-test('project photos appear on About and roof systems navigation reaches completed work', async ({
-  page,
-}) => {
+test('About photos and work navigation lead to the complete project gallery', async ({ page }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
     await page.goto('/about');
@@ -352,24 +351,25 @@ test('project photos appear on About and roof systems navigation reaches complet
       await page.locator('.mobile-menu summary').click();
       await page
         .getByRole('navigation', { name: 'Mobile navigation' })
-        .getByRole('link', { name: 'Roof systems', exact: true })
+        .getByRole('link', { name: 'Our work', exact: true })
         .click();
     } else {
       await page
         .getByRole('navigation', { name: 'Main navigation' })
-        .getByRole('link', { name: 'Roof systems', exact: true })
+        .getByRole('link', { name: 'Our work', exact: true })
         .click();
     }
-    await expect(page).toHaveURL('/#projects');
-    const portfolio = page.getByRole('region', { name: 'Completed roofs', exact: true });
-    await expect(portfolio.getByRole('figure')).toHaveCount(6);
-    for (const photo of await portfolio.getByRole('img').all()) {
+    await expect(page).toHaveURL('/gallery');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Our work');
+    const gallery = page.getByRole('region', { name: 'Completed roofing projects', exact: true });
+    await expect(gallery.getByRole('figure')).toHaveCount(6);
+    for (const photo of await gallery.getByRole('img').all()) {
       await photo.scrollIntoViewIfNeeded();
       await expect
         .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth))
         .toBeGreaterThan(0);
     }
-    const sourceLinks = portfolio.getByRole('link', { name: /^View .* on Instagram$/ });
+    const sourceLinks = gallery.getByRole('link', { name: /^View .* on Instagram$/ });
     await expect(sourceLinks).toHaveCount(6);
     for (const link of await sourceLinks.all()) {
       await expect(link).toHaveAttribute(
@@ -377,38 +377,70 @@ test('project photos appear on About and roof systems navigation reaches complet
         /^https:\/\/www\.instagram\.com\/stormsolutions_roofing\/p\/[\w-]+\/$/,
       );
     }
-    expect(
-      await portfolio.evaluate((el) => Boolean(el.nextElementSibling?.matches('#materials'))),
-    ).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
   }
 });
 
-test('roof assembly remains interactive with reduced motion and a keyboard', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('work showcase plays inline, pauses motion and opens the selected gallery photo', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
-  const toggle = page.locator('.system-open');
-  await expect(toggle).toHaveAccessibleName('Look beneath the surface');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await toggle.focus();
+  const work = page.getByRole('region', { name: 'Explore our work', exact: true });
+  const video = work.locator('video');
+  await expect(page.locator('#materials')).toHaveCount(0);
+  await expect(video).not.toHaveAttribute('src');
+  await work.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => video.evaluate((el: HTMLVideoElement) => !el.paused && el.readyState >= 2))
+    .toBe(true);
+  expect(await video.evaluate((el: HTMLVideoElement) => el.muted && el.playsInline)).toBe(true);
+  await work.getByRole('button', { name: 'Pause motion', exact: true }).click();
+  await expect(work).toHaveAttribute('data-motion', 'paused');
+  expect(await video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
+  const previews = work.getByRole('group', { name: 'Project previews' });
+  const before = await previews.evaluate((el) => el.scrollLeft);
+  await page.waitForTimeout(4500);
+  expect(await previews.evaluate((el) => el.scrollLeft)).toBeCloseTo(before, 0);
+  await work.getByRole('button', { name: 'Play motion', exact: true }).click();
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => !el.paused)).toBe(true);
+  await work.getByRole('button', { name: 'Next project photos', exact: true }).click();
+  await expect.poll(() => previews.evaluate((el) => el.scrollLeft)).toBeGreaterThan(20);
+  const selected = previews.getByRole('link').last();
+  await selected.click();
+  await expect(page).toHaveURL('/gallery#spring-overhead-roof');
+  const target = page.locator('#spring-overhead-roof');
+  await expect(target).toBeInViewport();
+  const header = (await page.locator('.site-header').boundingBox())!;
+  await expect
+    .poll(() => target.evaluate((el) => el.getBoundingClientRect().top))
+    .toBeGreaterThanOrEqual(header.height);
+});
+
+test('reduced-motion visitors get a still work backdrop and a manually scrollable photo strip', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const work = page.getByRole('region', { name: 'Explore our work', exact: true });
+  await work.scrollIntoViewIfNeeded();
+  await expect(work).toHaveAttribute('data-motion', 'paused');
+  await expect(work.locator('video')).not.toHaveAttribute('src');
+  await expect(work.getByRole('button', { name: 'Pause motion' })).toHaveCount(0);
+  const previews = work.getByRole('group', { name: 'Project previews' });
+  await previews.hover();
+  await page.mouse.wheel(10000, 0);
+  await expect(previews.getByRole('link').last()).toBeInViewport({ ratio: 0.9 });
+  const first = previews.getByRole('link').first();
+  await first.focus();
+  await expect(first).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollX)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.keyboard.press('Enter');
-  await expect(toggle).toHaveAccessibleName('Bring it together');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Enter');
-  await expect(toggle).toHaveAccessibleName('Look beneath the surface');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  const barrier = page.getByRole('button', { name: 'Weather barrier', exact: true });
-  await barrier.focus();
-  await page.keyboard.press('Enter');
-  await expect(barrier).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.layer-description h3')).toHaveText('Protection beneath the finish');
-  await expect(page.locator('.roof-system')).toHaveClass(/is-open/);
-  await expect(page.locator('.roof-system')).toHaveAttribute('data-manual', 'true');
-  expect(
-    await page.locator('.layer-surface').evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe('0s');
+  await expect(page).toHaveURL('/gallery#cypress-roof-replacement');
 });
 
 const propertyAddress = '123 Example Street, Unit 2, Houston, TX 77001';
@@ -617,111 +649,6 @@ test('core content and contact alternatives remain available without JavaScript'
   await expect(page.locator('form')).toBeHidden();
   await expect(page.locator('.contact-phone')).toHaveAttribute('href', 'tel:+17139094794');
   await context.close();
-});
-
-test('roof toggle follows scroll and restored reload state before manual takeover', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/');
-  test.skip(
-    !(await page.evaluate(() => CSS.supports('animation-timeline', 'view()'))),
-    'Native scroll animation is unavailable; manual controls are covered separately.',
-  );
-  await page
-    .locator('#materials')
-    .evaluate((el) => window.scrollTo({ top: (el as HTMLElement).offsetTop, behavior: 'instant' }));
-  const surfaceY = () =>
-    page
-      .locator('.layer-surface')
-      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
-  await expect.poll(surfaceY).toBeLessThan(-40);
-  const toggle = page.locator('.system-open');
-  await expect(toggle).toHaveAccessibleName('Bring it together');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  // A reload restores the scroll position and the CSS-open assembly, before any manual input.
-  await page.reload();
-  await expect.poll(surfaceY).toBeLessThan(-40);
-  await expect(toggle).toHaveAccessibleName('Bring it together');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  const firstCollapse = await toggle.evaluate(async (button) => {
-    const elements = Array.from(document.querySelectorAll('.roof-layer'));
-    const positions = elements.map((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
-    (button as HTMLButtonElement).click();
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-    );
-    return elements.map((el, index) => {
-      const transition = el
-        .getAnimations()
-        .find(
-          (animation) =>
-            animation instanceof CSSTransition && animation.transitionProperty === 'transform',
-        );
-      const effect = transition?.effect;
-      const firstFrame =
-        effect instanceof KeyframeEffect ? effect.getKeyframes()[0].transform : null;
-      return {
-        start: positions[index],
-        from: firstFrame ? new DOMMatrix(String(firstFrame)).m42 : null,
-        duration: effect?.getComputedTiming().duration,
-      };
-    });
-  });
-  for (const layer of firstCollapse) {
-    expect(layer.duration).toBe(1100);
-    expect(layer.from).toBeCloseTo(layer.start, 2);
-  }
-  await expect(page.locator('#materials')).toHaveAttribute('data-manual', 'true');
-  await expect.poll(surfaceY).toBe(0);
-  await expect(toggle).toHaveAccessibleName('Look beneath the surface');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await toggle.click();
-  await expect.poll(surfaceY).toBeLessThan(-40);
-  await expect(toggle).toHaveAccessibleName('Bring it together');
-  await page.getByRole('button', { name: 'Roof deck', exact: true }).click();
-  await expect(page.locator('#materials')).toHaveAttribute('data-manual', 'true');
-  await page.getByRole('button', { name: 'Bring it together', exact: true }).click();
-  await expect.poll(surfaceY).toBe(0);
-  await page
-    .locator('#materials')
-    .evaluate((el) =>
-      window.scrollTo({ top: (el as HTMLElement).offsetTop + 200, behavior: 'instant' }),
-    );
-  await expect.poll(surfaceY).toBe(0);
-});
-
-test('automatic roof toggle follows reduced-motion and mobile layout changes', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/');
-  test.skip(
-    !(await page.evaluate(() => CSS.supports('animation-timeline', 'view()'))),
-    'Native scroll animation is unavailable; manual controls are covered separately.',
-  );
-  await page
-    .locator('#materials')
-    .evaluate((el) => window.scrollTo({ top: (el as HTMLElement).offsetTop, behavior: 'instant' }));
-  const toggle = page.locator('.system-open');
-  const surfaceY = () =>
-    page
-      .locator('.layer-surface')
-      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
-  await expect.poll(surfaceY).toBeLessThan(-40);
-  await expect(toggle).toHaveAccessibleName('Bring it together');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(surfaceY).toBe(0);
-  await expect(toggle).toHaveAccessibleName('Look beneath the surface');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect.poll(surfaceY).toBeLessThan(-40);
-  await expect(toggle).toHaveAccessibleName('Bring it together');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(surfaceY).toBe(0);
-  await expect(toggle).toHaveAccessibleName('Look beneath the surface');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await toggle.click();
-  await expect(toggle).toHaveAccessibleName('Bring it together');
-  await expect.poll(surfaceY).toBeLessThan(-40);
 });
 
 test('keyboard visitors can reveal the skip link and reach main content', async ({ page }) => {

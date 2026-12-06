@@ -1,7 +1,5 @@
 import Image from 'next/image';
 import { roofProjects } from '@/lib/projects';
-import { site } from '@/lib/site';
-import { TextArrow } from './text-arrow';
 import styles from './project-gallery.module.css';
 
 export function ProjectGallery({
@@ -46,25 +44,5 @@ export function ProjectGallery({
         </figure>
       ))}
     </div>
-  );
-}
-
-export function RoofPortfolio() {
-  if (roofProjects.length === 0) return null;
-
-  return (
-    <section
-      className={`${styles.portfolio} section`}
-      id="projects"
-      aria-labelledby="projects-heading"
-    >
-      <div className={styles.heading}>
-        <h2 id="projects-heading">Completed roofs</h2>
-        <a className="text-link" href={site.instagramUrl} target="_blank" rel="noopener noreferrer">
-          More of our work on Instagram <TextArrow />
-        </a>
-      </div>
-      <ProjectGallery />
-    </section>
   );
 }
