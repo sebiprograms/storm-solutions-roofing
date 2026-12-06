@@ -24,9 +24,10 @@ export default function PrivacyPage() {
           <article>
             <h3>Information you choose to share</h3>
             <p>
-              The inquiry form asks for your name, phone number, email address, requested service
-              and property address. You can add optional project details. It also asks for
-              permission to contact you about that inquiry.
+              The inquiry and estimate forms ask for your name, phone number, email address and
+              property address. The estimate form includes the city, state and ZIP code. You can
+              share your requested service and optional project details. Each form asks for
+              permission to contact you about your request.
             </p>
             <p>
               Please include only the information needed to discuss your roof. Avoid sending payment
@@ -41,10 +42,27 @@ export default function PrivacyPage() {
               messages or book an appointment.
             </p>
             <p>
-              When delivery is available, the website sends the validated inquiry to the business’s
-              configured delivery system. A successful submission means that system accepted the
-              inquiry. If delivery is unavailable, the form reports an error and offers phone and
-              email contact.
+              A successful submission means your request was saved in the business’s lead database.
+              Configured CRM and notification services receive updates from a delivery queue. If a
+              delivery service is temporarily unavailable, your saved request remains available for
+              follow-up and delivery can be retried. If the request cannot be saved, the form
+              reports an error and offers phone and email contact.
+            </p>
+          </article>
+          <article>
+            <h3>Roof estimates and property information</h3>
+            <p>
+              Your contact information is saved before the estimator begins a property lookup. The
+              business can follow up even if you leave before completing an estimate. After you
+              submit the estimate form, the website sends the property address to configured
+              geographic-data services to locate the building. Available data, its source and any
+              measurement assumptions are shown during the estimate.
+            </p>
+            <p>
+              Building measurements, your roofing selections and a preliminary price range can be
+              added to the same lead record. An estimate is free and subject to professional
+              inspection. Uncertain or unavailable property data is referred for manual assessment.
+              Submitting a request does not confirm an inspection appointment.
             </p>
           </article>
           <article>
@@ -63,9 +81,18 @@ export default function PrivacyPage() {
           <article>
             <h3>Cookies and external services</h3>
             <p>
-              This website does not install advertising trackers or analytics cookies. Fonts and
-              images are served with the website. Calling or emailing us opens the phone or email
-              application you choose; those applications have their own privacy practices.
+              The estimator uses a necessary, temporary session cookie to associate your estimate
+              with your saved request and let you resume it. The session expires after inactivity or
+              its maximum lifetime. Contact information is not stored in that cookie or in browser
+              local storage.
+            </p>
+            <p>
+              When you submit a form, campaign tags and advertising click identifiers already
+              present in the page URL may be saved with the request to identify its source. The
+              referring website’s hostname may also be recorded. The website does not install
+              advertising trackers or analytics cookies. Fonts and images are served with the
+              website. Calling or emailing us opens the application you choose; those applications
+              have their own privacy practices.
             </p>
           </article>
           <article>

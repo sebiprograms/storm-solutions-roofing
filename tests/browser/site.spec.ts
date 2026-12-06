@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { readdir, readFile, unlink } from 'node:fs/promises';
+import { readLead } from './test-settings';
 const paths = [
   '/',
   '/services',
@@ -139,8 +139,8 @@ test('mobile contact controls stay available without covering the inquiry or foo
   await expect(call).toHaveAttribute('href', 'tel:+17139094794');
   await expect(call.locator('svg')).toBeVisible();
   await expect(inspection).toBeInViewport({ ratio: 1 });
-  await expect(inspection).toHaveAccessibleName('Request inspection');
-  await expect(inspection).toHaveAttribute('href', '/contact#inspection');
+  await expect(inspection).toHaveAccessibleName('Get a free quote');
+  await expect(inspection).toHaveAttribute('aria-haspopup', 'dialog');
   expect((await call.boundingBox())!.x).toBeLessThan((await inspection.boundingBox())!.x);
 
   await page.evaluate(() => window.scrollTo({ top: window.innerHeight, behavior: 'instant' }));
@@ -154,8 +154,10 @@ test('mobile contact controls stay available without covering the inquiry or foo
   await menu.locator('summary').click();
   await expect(menu).toHaveAttribute('open');
   await inspection.click();
-  await expect(page).toHaveURL('/contact#inspection');
+  await expect(page.getByRole('dialog')).toBeVisible();
   await expect(menu).not.toHaveAttribute('open');
+  await page.getByRole('button', { name: 'Close roofing estimator', exact: true }).click();
+  await page.goto('/contact#inspection');
   const firstField = page.getByLabel('Your name', { exact: true });
   await expect(firstField).toBeInViewport({ ratio: 1 });
   await expect
@@ -618,7 +620,6 @@ test('service enquiries keep the matching selection and show contact options wit
 test('inquiry preselection, native validation and real local capture are truthful', async ({
   page,
 }) => {
-  const before = new Set(await readdir('.local/leads').catch(() => [] as string[]));
   await page.goto('/contact?service=standing-seam-metal-roofing');
   await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue(
     'standing-seam-metal-roofing',
@@ -636,24 +637,20 @@ test('inquiry preselection, native validation and real local capture are truthfu
     (r) => r.url().includes('/api/inquiries') && r.request().method() === 'POST',
   );
   await page.getByRole('button', { name: 'Send inquiry', exact: true }).click();
-  expect((await response).status()).toBe(202);
+  const accepted = await response;
+  expect(accepted.status()).toBe(202);
+  const receipt = await accepted.json();
   await expect(page.locator('.form-status')).toContainText(
     'It has not been sent to Storm Solutions.',
   );
   await expect(page.locator('.form-status')).toBeFocused();
   await expect(page.locator('form')).toHaveCount(0);
-  const created = (await readdir('.local/leads')).filter((file) => !before.has(file));
-  expect(created).toHaveLength(1);
-  const localFile = `.local/leads/${created[0]}`;
-  try {
-    const saved = JSON.parse(await readFile(localFile, 'utf8'));
-    expect(saved.inquiry.email).toBe('browser-test@example.invalid');
-    expect(saved.inquiry.service).toBe('standing-seam-metal-roofing');
-    expect(saved.inquiry.address).toBe(propertyAddress);
-    expect(saved.inquiry).not.toHaveProperty('zip');
-  } finally {
-    await unlink(localFile);
-  }
+  const saved = await readLead(page.request, receipt.leadId);
+  expect(saved.email).toBe('browser-test@example.invalid');
+  expect(saved.service).toBe('standing-seam-metal-roofing');
+  expect(saved.address).toBe(propertyAddress);
+  expect(saved.source).toBe('website_inquiry');
+  expect(saved).not.toHaveProperty('zip');
 });
 
 test('delivery errors retain input and never show a success confirmation', async ({ page }) => {

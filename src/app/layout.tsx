@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { MobileContactBar } from '@/components/mobile-contact-bar';
+import { QuoteEstimator } from '@/components/quote-estimator';
 import { services } from '@/lib/services';
 import { site, socialImage } from '@/lib/site';
 import './globals.css';
@@ -85,7 +86,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Header />
         {children}
         <Footer />
-        <MobileContactBar />
+        <QuoteEstimator>
+          <MobileContactBar />
+        </QuoteEstimator>
       </body>
     </html>
   );
