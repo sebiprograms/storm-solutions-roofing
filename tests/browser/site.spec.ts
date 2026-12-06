@@ -344,7 +344,7 @@ test('service enquiries keep the matching selection and show contact options wit
     await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue(service.slug);
     await expect(page.locator('main img')).toHaveCount(0);
     await expect(
-      page.getByRole('link', { name: 'Storm Solutions on Instagram', exact: true }),
+      page.locator('main').getByRole('link', { name: 'Storm Solutions on Instagram', exact: true }),
     ).toHaveAttribute('href', 'https://www.instagram.com/stormsolutions_roofing/');
     await expect(
       page.getByRole('link', { name: 'Storm Solutions on Google', exact: true }),
@@ -509,7 +509,9 @@ test('core content and contact alternatives remain available without JavaScript'
   });
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:3100/');
-  await expect(page.locator('main h1')).toContainText('BUILT TO');
+  await expect(page.locator('main h1')).toContainText(
+    'Roofing, repairs and storm damage inspections in',
+  );
   const menu = page.locator('.mobile-menu');
   await expect(menu).not.toHaveAttribute('data-animated');
   await menu.locator('summary').click();

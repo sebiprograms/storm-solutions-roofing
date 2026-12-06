@@ -1,0 +1,23 @@
+.instagram {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-top: 22px;
+  border: 1px solid #76658f;
+  border-radius: 10px;
+  color: var(--lavender);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.instagram:hover {
+  border-color: var(--lavender);
+  background: #bea8e214;
+}
+
+.instagram:focus-visible {
+  outline: 2px solid var(--lavender);
+  outline-offset: 4px;
+}
