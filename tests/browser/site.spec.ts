@@ -87,7 +87,7 @@ for (const width of [390, 1440]) {
     await page.goto('/');
     const link = page.locator('.hero-explore');
     const services = page.locator('#services');
-    const headerHeight = (await page.locator('.site-header').boundingBox())!.height;
+    const header = page.locator('.site-header');
 
     for (const activation of ['click', 'repeat click', 'keyboard']) {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -99,11 +99,15 @@ for (const width of [390, 1440]) {
       }
       await expect(page).toHaveURL('/#services');
       await expect
-        .poll(() => services.evaluate((el) => el.getBoundingClientRect().top))
-        .toBeGreaterThanOrEqual(headerHeight);
-      await expect
-        .poll(() => services.evaluate((el) => el.getBoundingClientRect().top))
-        .toBeLessThanOrEqual(headerHeight + 24);
+        .poll(async () => {
+          const [sectionBounds, headerBounds] = await Promise.all([
+            services.boundingBox(),
+            header.boundingBox(),
+          ]);
+          const clearance = sectionBounds!.y - (headerBounds!.y + headerBounds!.height);
+          return clearance >= 0 && clearance <= 24;
+        })
+        .toBe(true);
     }
   });
 }
@@ -151,13 +155,36 @@ test('mobile contact controls stay available without covering the inquiry or foo
   await page.evaluate(() => window.scrollTo({ top: window.innerHeight, behavior: 'instant' }));
   await expect
     .poll(() => header.evaluate((el) => el.getBoundingClientRect().top))
-    .toBeCloseTo(0, 1);
+    .toBeCloseTo(8, 1);
   await expect(headerPhone).toBeHidden();
   await expect(contactBar).toBeInViewport({ ratio: 1 });
 
   const menu = page.locator('.mobile-menu');
   await menu.locator(':scope > summary').click();
   await expect(menu).toHaveAttribute('open');
+  const navigation = menu.getByRole('navigation', { name: 'Mobile navigation' });
+  await navigation.locator('details > summary').first().click();
+  await expect
+    .poll(async () => {
+      const [navBounds, headerBounds, barBounds] = await Promise.all([
+        navigation.boundingBox(),
+        header.boundingBox(),
+        contactBar.boundingBox(),
+      ]);
+      return (
+        navBounds!.x >= 0 &&
+        navBounds!.x + navBounds!.width <= 390 &&
+        navBounds!.y >= headerBounds!.y + headerBounds!.height - 1 &&
+        navBounds!.y + navBounds!.height <= barBounds!.y
+      );
+    })
+    .toBe(true);
+  expect(await navigation.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+    true,
+  );
+  const menuPhone = navigation.getByRole('link', { name: '(713) 909-4794', exact: true });
+  await menuPhone.scrollIntoViewIfNeeded();
+  await expect(menuPhone).toBeInViewport({ ratio: 1 });
   await inspection.click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(menu).not.toHaveAttribute('open');
@@ -209,7 +236,7 @@ test('desktop header keeps its phone link visible while scrolling', async ({ pag
   await page.evaluate(() => window.scrollTo({ top: window.innerHeight, behavior: 'instant' }));
   await expect
     .poll(() => header.evaluate((el) => el.getBoundingClientRect().top))
-    .toBeCloseTo(0, 1);
+    .toBeCloseTo(10, 1);
   await expect(phone).toBeInViewport({ ratio: 1 });
 });
 
@@ -527,10 +554,16 @@ test('work showcase plays inline, pauses motion and opens the selected gallery p
   await expect(page).toHaveURL('/gallery#spring-overhead-roof');
   const target = page.locator('#spring-overhead-roof');
   await expect(target).toBeInViewport();
-  const header = (await page.locator('.site-header').boundingBox())!;
+  const header = page.locator('.site-header');
   await expect
-    .poll(() => target.evaluate((el) => el.getBoundingClientRect().top))
-    .toBeGreaterThanOrEqual(header.height);
+    .poll(async () => {
+      const [targetBounds, headerBounds] = await Promise.all([
+        target.boundingBox(),
+        header.boundingBox(),
+      ]);
+      return targetBounds!.y - (headerBounds!.y + headerBounds!.height);
+    })
+    .toBeGreaterThanOrEqual(0);
 });
 
 test('background video recovers from browser interruptions while respecting explicit pause', async ({

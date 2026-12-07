@@ -10,8 +10,8 @@ export function HomeStory({ children }: { children: ReactNode }) {
     <>
       <div className={styles.background}>
         {children}
-        <PropertyServices />
         <WorkShowcase />
+        <PropertyServices appearance="dark" />
         <section className="process-section section" id="process" aria-labelledby="process-heading">
           <div className="process-heading">
             <h2 id="process-heading">What to expect</h2>

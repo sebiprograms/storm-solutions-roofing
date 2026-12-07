@@ -82,7 +82,7 @@ details[open] > summary .chevron {
   width: max-content;
   min-width: 15rem;
   max-width: 20rem;
-  max-height: calc(100dvh - var(--header-height));
+  max-height: calc(100dvh - var(--header-height) - var(--header-active-offset) - 8px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 7px;

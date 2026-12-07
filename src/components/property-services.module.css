@@ -7,7 +7,7 @@
   border-top: 1px solid var(--line);
 }
 
-.section::before {
+.section:not(.dark)::before {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -111,6 +111,64 @@
   color: #492b7a;
 }
 
+.dark {
+  background: #111719;
+  color: #f2f2ee;
+  border-top: 0;
+}
+
+.dark::before,
+.dark::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  width: min(60%, 900px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  content: '';
+}
+
+.dark::before {
+  background: #172023;
+  opacity: 1;
+  filter: none;
+}
+
+.dark::after {
+  background: url('/images/ssr-pattern.svg') center / cover no-repeat;
+  opacity: 0.17;
+}
+
+.dark .heading {
+  position: relative;
+  max-width: 1040px;
+  margin-bottom: 48px;
+}
+
+.dark .intro,
+.dark .content > p {
+  color: #c2c9cb;
+}
+
+.dark .card {
+  overflow: hidden;
+  background: #1b2326;
+  border: 1px solid #ffffff14;
+  border-radius: 4px;
+}
+
+.dark .content {
+  padding: 26px;
+}
+
+.dark .link {
+  color: #d7c3f4;
+}
+
+.dark .link:hover {
+  color: white;
+}
+
 .editorial .heading {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -186,6 +244,17 @@
 }
 
 @media (max-width: 760px) {
+  .dark::before,
+  .dark::after {
+    top: 0;
+    left: 0;
+    width: 92%;
+  }
+
+  .dark .content {
+    padding: 22px;
+  }
+
   .editorial .heading,
   .editorial .card {
     grid-template-columns: 1fr;
@@ -216,7 +285,7 @@
     gap: 36px;
   }
 
-  .section::before {
+  .section:not(.dark)::before {
     top: 7%;
     right: -10vw;
     width: 96vw;

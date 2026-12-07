@@ -13,17 +13,19 @@ export function PropertyServices({
   headingLevel = 2,
   eager = false,
   layout = 'grid',
+  appearance = 'light',
 }: {
   headingLevel?: 1 | 2;
   eager?: boolean;
   layout?: 'grid' | 'editorial';
+  appearance?: 'light' | 'dark';
 }) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
   const CardHeading = headingLevel === 1 ? 'h2' : 'h3';
 
   return (
     <section
-      className={`${styles.section} ${layout === 'editorial' ? styles.editorial : ''} section`}
+      className={`${styles.section} ${layout === 'editorial' ? styles.editorial : ''} ${appearance === 'dark' ? styles.dark : ''} section`}
       id="services"
       aria-labelledby="services-heading"
     >
