@@ -38,7 +38,17 @@ The benchmark tests full addresses, omitted suffixes, minor street-name deletion
 
 The 95 source group collisions came from different structured street decompositions sharing the same display name/locality. They were merged without dropping points or source references; a complete audit found no additional exact duplicates across them. 8,003 source addresses have multiple coordinate locations and remain flagged as conflicting. This is not the number of ambiguous roof matches.
 
-**The target Supabase project's actual storage usage has not been verified. No hosted import or production enablement has occurred.** The connected account did not grant access to `freequotes` (`lxknfdnpfcxxfrlwxhff`). Local fit is not evidence of live headroom. Supabase documents separate database and physical disk accounting; verify both the current project's plan allowance and its actual database/disk usage before import. See [Supabase database size](https://supabase.com/docs/guides/platform/database-size).
+## Hosted verification
+
+On December 7, 2026, the owner corrected the Supabase connection and granted access to **freequotes** (`lxknfdnpfcxxfrlwxhff`) in the **stormsolutionsroofing** organization. The organization is on the Free plan. The initial database used 12,809,907 bytes; the conservative import preflight projected less than 373 MB including a 100 MB reserve within a 500 MB database budget. Database size and physical disk accounting are separate; see [Supabase database size](https://supabase.com/docs/guides/platform/database-size).
+
+All eight counties were imported and verified: **2,578,784 points**, **112,298 street groups** and **226,611 provenance groups**. Address relations occupied approximately **184.7 MB**, and the whole database approximately **198 MB** after owner-run statistics collection. No paid infrastructure was provisioned.
+
+The hosted SQL benchmark found and resolved **132/132 queries across 33 properties**, including partial names, omitted suffixes and minor street-name typos. Median latency was **207.97 ms**, p95 **232.50 ms**, maximum **352.69 ms**, measured from this development machine to the hosted database. These are network-inclusive SQL search timings, not website response guarantees.
+
+Verification confirmed all six address tables have RLS enabled, anonymous and authenticated clients have no schema access, and the runtime role has read-only address access. Aggregate fingerprints verified existing lead records were unchanged. The temporary address-only import login and its policies were removed, and local import credentials deleted after verification. The project's security, performance and health checks returned no warning or critical issues.
+
+**The live website has not been deployed with autocomplete enabled.** `ADDRESS_AUTOCOMPLETE_ENABLED` remains false by default; the database is ready for a separately verified feature-branch deployment. Private import and benchmark evidence remains under ignored `.local/operations/address-index/hosted-import/`.
 
 ## Prepare and import
 
