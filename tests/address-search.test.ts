@@ -107,6 +107,7 @@ async function fixture(database: LeadDatabase) {
     return id;
   }
   const wellsfordId = await street('WELLSFORD GLEN DR', 'WELLSFORD GLEN', [21434, 21430, 21436]);
+  await street('WELSFORD GLEN DR', 'WELSFORD GLEN', [900]);
   await street(
     'TEST OAK DR',
     'TEST OAK',
@@ -127,6 +128,19 @@ async function fixture(database: LeadDatabase) {
   return { countyId, wellsfordId, releaseId: release.rows[0].id };
 }
 
+function observeQueries(connection: LeadDatabase, statements: string[]): LeadDatabase {
+  return {
+    ...connection,
+    async query<T extends Record<string, unknown>>(sql: string, parameters?: unknown[]) {
+      statements.push(sql);
+      return connection.query<T>(sql, parameters);
+    },
+    transaction(work) {
+      return connection.transaction((next) => work(observeQueries(next, statements)));
+    },
+  };
+}
+
 test('the packed local index supports omitted suffixes, typos, provenance and safe stale references', async (t) => {
   const database = await createPGliteLeadDatabase();
   try {
@@ -136,6 +150,45 @@ test('the packed local index supports omitted suffixes, typos, provenance and sa
     assert.equal(await search.status(), false);
     const ids = await fixture(database);
     assert.equal(await search.status(), true);
+
+    await t.test(
+      'normal unscoped prefixes avoid fuzzy SQL and retain the short statement budget',
+      async () => {
+        const statements: string[] = [];
+        const fastSearch = createAddressSearch(observeQueries(database, statements));
+        for (const query of ['21434 Wellsford Glen', '21434 Wellsf']) {
+          statements.length = 0;
+          assert.equal((await fastSearch.search(query))[0]?.line1, '21434 WELLSFORD GLEN DR');
+          assert.equal(statements.filter((sql) => sql.includes('WITH candidates')).length, 1);
+          assert.ok(statements.some((sql) => sql.includes("'750ms'")));
+          assert.ok(
+            statements.every(
+              (sql) =>
+                !sql.includes('extensions.similarity') &&
+                !sql.includes('OPERATOR(extensions.%)') &&
+                !sql.includes("'2000ms'"),
+            ),
+          );
+        }
+      },
+    );
+
+    await t.test(
+      'a matching street without the requested number falls through to bounded fuzzy matching without ZIP hints',
+      async () => {
+        const statements: string[] = [];
+        const fallbackSearch = createAddressSearch(observeQueries(database, statements));
+        const rows = await fallbackSearch.search('900 Wellsford Glen');
+        assert.equal(rows[0]?.line1, '900 WELSFORD GLEN DR');
+        const candidates = statements.filter((sql) => sql.includes('WITH candidates'));
+        assert.equal(candidates.length, 2);
+        assert.equal(candidates[0].includes('OPERATOR(extensions.%)'), false);
+        assert.equal(candidates[1].includes('OPERATOR(extensions.%)'), true);
+        assert.ok(statements.some((sql) => sql.includes("'2000ms'")));
+        assert.ok(statements.some((sql) => sql.includes("'0.28'")));
+        assert.equal((await fallbackSearch.search('21433 Wellsford Glen')).length, 0);
+      },
+    );
 
     await t.test(
       'real Wellsford source address is found from a partial name, missing suffix or typo',
@@ -160,6 +213,26 @@ test('the packed local index supports omitted suffixes, typos, provenance and sa
           (await search.search('2143 Wellsford')).some((row) => row.line1.startsWith('21434 ')),
         );
         assert.equal((await search.search('21434 Wellsford Glen Dr, Katy, TX 77001')).length, 0);
+      },
+    );
+
+    await t.test(
+      'streets with unrelated house numbers cannot crowd a valid fuzzy address out of the candidate bound',
+      async () => {
+        await database.query(
+          `WITH inserted AS (
+        INSERT INTO storm_addresses.streets(county_fips,display_name,base_name,search_name,search_base,city,postal_code)
+        SELECT 48201,'WELLSFORD GLEN DR','WELLSFORD GLEN','WELLSFORD GLN DR','WELLSFORD GLN','CROWDING FIXTURE '||n,'77449'
+        FROM generate_series(1,96) AS n RETURNING id
+      ) INSERT INTO storm_addresses.point_groups(street_id,county_file_id,numbers,latitudes_e7,longitudes_e7,source_ids,source_rows,extras)
+        SELECT inserted.id,$1,ARRAY[123],ARRAY[298556897],ARRAY[-957263306],ARRAY[p.source_ids[1]],ARRAY[p.source_rows[1]],ARRAY['']
+        FROM inserted CROSS JOIN storm_addresses.point_groups p WHERE p.street_id=$2`,
+          [ids.countyId, ids.wellsfordId],
+        );
+        const rows = await search.search('900 Wellsford Glen');
+        assert.equal(rows[0]?.line1, '900 WELSFORD GLEN DR');
+        assert.ok(rows.length <= 8);
+        assert.equal((await search.search('901 Wellsford Glen')).length, 0);
       },
     );
 

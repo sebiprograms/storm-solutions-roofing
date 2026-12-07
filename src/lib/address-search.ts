@@ -98,12 +98,63 @@ const arrayIntegrity = `cardinality(p.numbers) > 0
   AND cardinality(p.numbers) = cardinality(p.source_rows)
   AND cardinality(p.numbers) = cardinality(p.extras)`;
 
-async function bounded<T>(database: LeadDatabase, work: (connection: LeadDatabase) => Promise<T>) {
+async function bounded<T>(
+  database: LeadDatabase,
+  work: (connection: LeadDatabase) => Promise<T>,
+  fuzzy = false,
+) {
   return database.transaction(async (connection) => {
-    await connection.query(`SELECT set_config('statement_timeout','750ms',true),
-      set_config('pg_trgm.similarity_threshold','0.28',true)`);
+    await connection.query(
+      fuzzy
+        ? `SELECT set_config('statement_timeout','2000ms',true),set_config('pg_trgm.similarity_threshold','0.28',true)`
+        : `SELECT set_config('statement_timeout','750ms',true)`,
+    );
     return work(connection);
   });
+}
+
+function addressCandidatesSql(fuzzy: boolean) {
+  // Keep the common street-prefix path on its small prefix indexes. In
+  // particular, it must not touch cold trigram indexes or score similarities.
+  const similarity = fuzzy
+    ? `greatest(extensions.similarity(s.search_name,$1),extensions.similarity(s.search_base,$1)) + `
+    : '';
+  const fuzzyFilter = fuzzy
+    ? `OR s.search_name OPERATOR(extensions.%) $1 OR s.search_base OPERATOR(extensions.%) $1`
+    : '';
+  return `WITH candidates AS MATERIALIZED (
+    SELECT s.*, ($2=ANY(active_group.numbers)) AS exact_number, ${similarity}
+      CASE WHEN s.search_name=$1 OR s.search_base=$1 THEN 2 ELSE 0 END
+      + CASE WHEN s.search_name LIKE $1 || '%' OR s.search_base LIKE $1 || '%' THEN 1 ELSE 0 END
+      + CASE WHEN $4 <> '' AND upper(s.city) = $4 THEN 0.2 ELSE 0 END AS relevance
+    FROM storm_addresses.streets s
+    JOIN storm_addresses.point_groups active_group ON active_group.street_id=s.id
+    JOIN storm_addresses.active_counties active_county
+      ON active_county.county_fips=s.county_fips
+      AND active_county.county_file_id=active_group.county_file_id
+    WHERE ($5 = '' OR s.postal_code = $5)
+      AND ($2=ANY(active_group.numbers) OR EXISTS (
+        SELECT 1 FROM unnest(active_group.numbers) AS candidate_number
+        WHERE candidate_number::text LIKE $3 || '%'
+      ))
+      AND (s.search_name LIKE $1 || '%' OR s.search_base LIKE $1 || '%' ${fuzzyFilter})
+    ORDER BY exact_number DESC, relevance DESC, s.search_name, s.id LIMIT ${MAX_STREETS}
+  )
+  SELECT s.id AS street_id,p.county_file_id,a.ordinal,a.number,a.extra,
+    s.display_name,s.city,s.postal_code,c.county_name
+  FROM candidates s
+  JOIN storm_addresses.active_counties current ON current.county_fips=s.county_fips
+  JOIN storm_addresses.county_files c ON c.id=current.county_file_id
+  JOIN storm_addresses.point_groups p ON p.street_id=s.id AND p.county_file_id=c.id
+  CROSS JOIN LATERAL unnest(p.numbers,p.extras) WITH ORDINALITY AS a(number,extra,ordinal)
+  WHERE ${arrayIntegrity}
+    AND (a.number=$2 OR a.number::text LIKE $3 || '%')
+    AND ($6 = '' OR upper(coalesce(nullif(a.extra,'')::jsonb->>0,''))=$6)
+    AND ($7 = '' OR regexp_replace(regexp_replace(upper(coalesce(nullif(a.extra,'')::jsonb->>3,'')),
+      '^(APT|APARTMENT|UNIT|STE|SUITE|#)[[:space:]]*','',''), '[^A-Z0-9]','','g') LIKE $7 || '%')
+  ORDER BY (a.number=$2) DESC,s.relevance DESC,(a.extra='') DESC,
+    s.city,s.postal_code,s.display_name,a.number,a.extra,a.ordinal
+  LIMIT ${MAX_MATCHES}`;
 }
 
 export function createAddressSearch(database: LeadDatabase) {
@@ -125,55 +176,26 @@ export function createAddressSearch(database: LeadDatabase) {
     async search(value: string): Promise<AddressSuggestion[]> {
       const query = parseAddressSearchQuery(value);
       if (!query) return [];
-      const result = await bounded(database, (connection) =>
-        connection.query<AddressRow>(
-          `WITH candidates AS MATERIALIZED (
-            SELECT s.*, greatest(extensions.similarity(s.search_name,$1),
-              extensions.similarity(s.search_base,$1))
-              + CASE WHEN s.search_name=$1 OR s.search_base=$1 THEN 2 ELSE 0 END
-              + CASE WHEN s.search_name LIKE $1 || '%' OR s.search_base LIKE $1 || '%' THEN 1 ELSE 0 END
-              + CASE WHEN $4 <> '' AND upper(s.city) = $4 THEN 0.2 ELSE 0 END AS relevance
-            FROM storm_addresses.streets s
-            WHERE ($5 = '' OR s.postal_code = $5)
-              AND EXISTS (
-                SELECT 1 FROM storm_addresses.point_groups active_group
-                JOIN storm_addresses.active_counties active_county
-                  ON active_county.county_fips=s.county_fips
-                  AND active_county.county_file_id=active_group.county_file_id
-                WHERE active_group.street_id=s.id
-              )
-              AND (s.search_name LIKE $1 || '%' OR s.search_base LIKE $1 || '%'
-                OR ($6::boolean AND (s.search_name OPERATOR(extensions.%) $1
-                  OR s.search_base OPERATOR(extensions.%) $1)))
-            ORDER BY relevance DESC, s.search_name, s.id LIMIT ${MAX_STREETS}
-          )
-          SELECT s.id AS street_id,p.county_file_id,a.ordinal,a.number,a.extra,
-            s.display_name,s.city,s.postal_code,c.county_name
-          FROM candidates s
-          JOIN storm_addresses.active_counties current ON current.county_fips=s.county_fips
-          JOIN storm_addresses.county_files c ON c.id=current.county_file_id
-          JOIN storm_addresses.point_groups p ON p.street_id=s.id AND p.county_file_id=c.id
-          CROSS JOIN LATERAL unnest(p.numbers,p.extras) WITH ORDINALITY AS a(number,extra,ordinal)
-          WHERE ${arrayIntegrity}
-            AND (a.number=$2 OR a.number::text LIKE $3 || '%')
-            AND ($7 = '' OR upper(coalesce(nullif(a.extra,'')::jsonb->>0,''))=$7)
-            AND ($8 = '' OR regexp_replace(regexp_replace(upper(coalesce(nullif(a.extra,'')::jsonb->>3,'')),
-              '^(APT|APARTMENT|UNIT|STE|SUITE|#)[[:space:]]*','',''), '[^A-Z0-9]','','g') LIKE $8 || '%')
-          ORDER BY (a.number=$2) DESC,s.relevance DESC,(a.extra='') DESC,
-            s.city,s.postal_code,s.display_name,a.number,a.extra,a.ordinal
-          LIMIT ${MAX_MATCHES}`,
-          [
-            query.street,
-            query.number,
-            query.numberPrefix,
-            query.city,
-            query.postalCode,
-            query.street.replace(/[^A-Z]/g, '').length >= 4,
-            query.numberSuffix,
-            query.unit,
-          ],
-        ),
+      const parameters = [
+        query.street,
+        query.number,
+        query.numberPrefix,
+        query.city,
+        query.postalCode,
+        query.numberSuffix,
+        query.unit,
+      ];
+      let result = await bounded(database, (connection) =>
+        connection.query<AddressRow>(addressCandidatesSql(false), parameters),
       );
+      // A street prefix alone is not an address match: a missing house number
+      // or unit must still permit the independent fuzzy street-name fallback.
+      if (!result.rows.length && query.street.replace(/[^A-Z]/g, '').length >= 4)
+        result = await bounded(
+          database,
+          (connection) => connection.query<AddressRow>(addressCandidatesSql(true), parameters),
+          true,
+        );
       const seen = new Set<string>();
       const suggestions: AddressSuggestion[] = [];
       for (const row of result.rows) {

@@ -2,6 +2,29 @@ import { performance } from 'node:perf_hooks';
 import { createPostgresLeadDatabase } from '../../src/lib/leads/database';
 import { createAddressSearch } from '../../src/lib/address-search';
 
+type BenchmarkResult = {
+  countyFips: number;
+  address: string;
+  kind: string;
+  scope: 'scoped' | 'unscoped';
+  query: string;
+  milliseconds: number;
+  found: boolean;
+  resolved: boolean;
+};
+
+function summarize(rows: { milliseconds: number; found: boolean; resolved: boolean }[]) {
+  const durations = rows.map((row) => row.milliseconds).sort((a, b) => a - b);
+  return {
+    queries: rows.length,
+    found: rows.filter((row) => row.found).length,
+    resolved: rows.filter((row) => row.resolved).length,
+    medianMs: durations[Math.floor(durations.length / 2)],
+    p95Ms: durations[Math.floor(durations.length * 0.95)],
+    maxMs: durations.at(-1),
+  };
+}
+
 async function main() {
   const url = process.env.ADDRESS_IMPORT_DATABASE_URL;
   if (!url) throw new Error('Set ADDRESS_IMPORT_DATABASE_URL securely.');
@@ -29,12 +52,12 @@ async function main() {
       postal_code: '77449',
       number: 21434,
     };
-    const results = [];
+    const results: BenchmarkResult[] = [];
     for (const sample of [fixed, ...samples.rows]) {
       const full = `${sample.number} ${sample.display_name}, ${sample.city}, TX ${sample.postal_code}`;
       const typoAt = Math.max(3, Math.floor(sample.base_name.length / 2));
       const typo = sample.base_name.slice(0, typoAt) + sample.base_name.slice(typoAt + 1);
-      for (const [kind, query] of [
+      const variants = [
         ['full', full],
         [
           'omitted-suffix',
@@ -45,34 +68,44 @@ async function main() {
           'partial',
           `${sample.number} ${sample.base_name.slice(0, 8)}, ${sample.city}, TX ${sample.postal_code}`,
         ],
-      ]) {
-        const started = performance.now();
-        const suggestions = await search.search(query);
-        const milliseconds = Number((performance.now() - started).toFixed(2));
-        const selected = suggestions.find((s) => s.label === full);
-        const resolved = selected ? await search.resolve(selected.id) : null;
-        results.push({
-          countyFips: sample.county_fips,
-          address: full,
-          kind,
-          query,
-          milliseconds,
-          found: !!selected,
-          resolved: resolved?.source.countyFips === sample.county_fips,
-        });
-      }
+      ];
+      for (const scope of ['scoped', 'unscoped'] as const)
+        for (const [kind, completeQuery] of variants) {
+          const query = scope === 'scoped' ? completeQuery : completeQuery.split(',')[0];
+          const started = performance.now();
+          const suggestions = await search.search(query);
+          const milliseconds = Number((performance.now() - started).toFixed(2));
+          const selected = suggestions.find((s) => s.label === full);
+          const resolved = selected ? await search.resolve(selected.id) : null;
+          results.push({
+            countyFips: sample.county_fips,
+            address: full,
+            kind,
+            scope,
+            query,
+            milliseconds,
+            found: !!selected,
+            resolved: resolved?.source.countyFips === sample.county_fips,
+          });
+        }
     }
-    const durations = results.map((r) => r.milliseconds).sort((a, b) => a - b);
     console.log(
       JSON.stringify(
         {
           properties: samples.rows.length + 1,
-          queries: results.length,
-          found: results.filter((r) => r.found).length,
-          resolved: results.filter((r) => r.resolved).length,
-          medianMs: durations[Math.floor(durations.length / 2)],
-          p95Ms: durations[Math.floor(durations.length * 0.95)],
-          maxMs: durations.at(-1),
+          ...summarize(results),
+          byKind: Object.fromEntries(
+            [...new Set(results.map((row) => row.kind))].map((kind) => [
+              kind,
+              summarize(results.filter((row) => row.kind === kind)),
+            ]),
+          ),
+          byScopeAndKind: Object.fromEntries(
+            [...new Set(results.map((row) => `${row.scope}/${row.kind}`))].map((kind) => [
+              kind,
+              summarize(results.filter((row) => `${row.scope}/${row.kind}` === kind)),
+            ]),
+          ),
           results,
         },
         null,
