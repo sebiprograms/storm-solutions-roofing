@@ -4,8 +4,10 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { MobileContactBar } from '@/components/mobile-contact-bar';
 import { QuoteEstimator } from '@/components/quote-estimator';
+import { PageScroll } from '@/components/page-scroll';
 import { services } from '@/lib/services';
 import { site, socialImage } from '@/lib/site';
+import 'lenis/dist/lenis.css';
 import './globals.css';
 
 const body = localFont({
@@ -76,6 +78,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" data-scroll-behavior="smooth" className={body.variable}>
       <body>
+        <PageScroll />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(business).replace(/</g, '\\u003c') }}
