@@ -63,7 +63,7 @@ export function HomeStory({ children }: { children: ReactNode }) {
               href="/contact?service=roof-inspections-storm-damage"
               className="button button-light"
             >
-              Request an inspection <span aria-hidden="true">+</span>
+              Get a Free Quote <span aria-hidden="true">+</span>
             </Link>
           </div>
         </div>

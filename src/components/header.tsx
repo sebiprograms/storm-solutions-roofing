@@ -12,7 +12,7 @@ export function Header() {
         {site.phone}
       </a>
       <Link className="button button-dark header-cta" href="/contact">
-        Request an inspection <span aria-hidden="true">+</span>
+        Get a Free Quote <span aria-hidden="true">+</span>
       </Link>
       <DesktopNav />
       <MobileMenu />

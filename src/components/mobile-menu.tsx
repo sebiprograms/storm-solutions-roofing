@@ -94,7 +94,7 @@ export function MobileMenu() {
         </div>
         <Link href="/services">Our services</Link>
         <Link href={workLink.href}>{workLink.label}</Link>
-        <Link href="/contact">Request an inspection</Link>
+        <Link href="/contact">Get a Free Quote</Link>
         <a href={site.phoneHref}>{site.phone}</a>
       </nav>
     </details>

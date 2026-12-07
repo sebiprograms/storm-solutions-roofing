@@ -26,7 +26,7 @@ export function Hero() {
         </h1>
         <div className="hero-actions">
           <Link className="button button-light" href="/contact">
-            Request an inspection <span aria-hidden="true">+</span>
+            Get a Free Quote <span aria-hidden="true">+</span>
           </Link>
           <a className="hero-explore" href="#services">
             Our services <TextArrow />

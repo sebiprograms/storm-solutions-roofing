@@ -40,7 +40,7 @@ export default function OurProcessPage() {
         <div className="service-heading-bottom">
           <p className="page-lead">{description}</p>
           <Link className="button button-violet" href="/contact">
-            Request an inspection <span aria-hidden="true">+</span>
+            Get a Free Quote <span aria-hidden="true">+</span>
           </Link>
         </div>
       </section>

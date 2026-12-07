@@ -876,7 +876,7 @@ test('new service and About pages have unique metadata, images, and inspection l
       .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth), { message: path })
       .toBeGreaterThan(0);
     await expect(
-      main.getByRole('link', { name: 'Request an inspection', exact: true }).first(),
+      main.getByRole('link', { name: 'Get a Free Quote', exact: true }).first(),
     ).toHaveAttribute('href', inquiry);
   }
   expect(titles.size).toBe(pages.length);
@@ -894,7 +894,7 @@ test('new service inspection links preselect the matching lead category', async 
     await page.goto(`/services/${slug}`);
     await page
       .locator('main')
-      .getByRole('link', { name: 'Request an inspection', exact: true })
+      .getByRole('link', { name: 'Get a Free Quote', exact: true })
       .first()
       .click();
     await expect(page).toHaveURL(`/contact?service=${service}`);

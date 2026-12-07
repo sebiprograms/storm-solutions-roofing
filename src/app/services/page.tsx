@@ -20,7 +20,7 @@ export default function ServicesPage() {
           <p>An assessment helps establish whether repair or replacement is appropriate.</p>
         </div>
         <Link className="button button-violet" href="/contact?service=unsure">
-          Request an inspection <span aria-hidden="true">+</span>
+          Get a Free Quote <span aria-hidden="true">+</span>
         </Link>
       </section>
     </main>
