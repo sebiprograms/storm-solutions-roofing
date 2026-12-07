@@ -117,17 +117,16 @@
   border-top: 0;
 }
 
-.dark::after {
+.pattern {
   --pattern-reference-width: min(60vw, 900px);
   position: absolute;
   z-index: -1;
   inset: 0 auto auto 0;
   width: min(76%, 1200px);
-  aspect-ratio: 1;
+  height: min(60vw, 560px);
   pointer-events: none;
-  content: '';
   background: url('/images/ssr-pattern.svg') left top / calc(var(--pattern-reference-width) * 2)
-    auto no-repeat;
+    auto repeat-y;
   opacity: 0.17;
 }
 
@@ -254,7 +253,7 @@
 }
 
 @media (max-width: 760px) {
-  .dark::after {
+  .pattern {
     --pattern-reference-width: 92vw;
     top: 0;
     left: 0;

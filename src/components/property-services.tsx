@@ -7,6 +7,7 @@ import {
   propertyServicesLead,
 } from '@/lib/services';
 import { TextArrow } from './text-arrow';
+import { ServicesPattern } from './services-pattern';
 import styles from './property-services.module.css';
 
 export function PropertyServices({
@@ -29,6 +30,7 @@ export function PropertyServices({
       id="services"
       aria-labelledby="services-heading"
     >
+      {appearance === 'dark' && <ServicesPattern className={styles.pattern} />}
       <div className={styles.heading}>
         <Heading id="services-heading">{propertyServicesHeading}</Heading>
         <p className={styles.lead}>{propertyServicesLead}</p>
