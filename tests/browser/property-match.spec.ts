@@ -238,7 +238,7 @@ async function fixtureSession(
 
 async function openSavedQuote(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Get a free quote', exact: true }).click();
+  await page.getByRole('button', { name: 'Instant free quote', exact: true }).click();
   return page.locator('#roof-quote-dialog');
 }
 

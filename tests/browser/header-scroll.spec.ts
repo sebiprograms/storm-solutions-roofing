@@ -198,7 +198,7 @@ test('opening the quote drawer stops page momentum while the drawer scrolls inde
   expect(movingPosition).toBeGreaterThan(20);
   expect(movingPosition).toBeLessThan(850);
 
-  const trigger = page.getByRole('button', { name: 'Get a free quote', exact: true });
+  const trigger = page.getByRole('button', { name: 'Instant free quote', exact: true });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Get a free roof estimate', exact: true });
   await expect(dialog).toBeVisible();

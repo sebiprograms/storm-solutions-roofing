@@ -587,7 +587,16 @@
 
 @media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
   .tab {
-    display: none;
+    top: calc((100dvh + var(--header-height) - var(--mobile-contact-height)) / 2);
+    right: env(safe-area-inset-right, 0px);
+    gap: 10px;
+    min-width: 44px;
+    padding: 16px 12px;
+    font-size: 0.75rem;
+  }
+
+  :global(body:has(input:not([type='checkbox']):focus, textarea:focus, select:focus)) .tab {
+    visibility: hidden;
   }
 
   .dialog {
@@ -606,6 +615,16 @@
 
   .content {
     padding: 23px 22px max(28px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-height: 420px) and (pointer: coarse) {
+  .tab {
+    padding: 10px 12px;
+  }
+
+  .tab .plus {
+    display: none;
   }
 }
 

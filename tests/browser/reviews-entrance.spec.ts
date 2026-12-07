@@ -142,7 +142,7 @@ test('opening and closing the quote drawer cancels a pending client-section assi
   await openDesktopGuide(page);
   await wheel(page, 60);
   await advanceScroll(page, 160);
-  await page.getByRole('button', { name: 'Get a free quote', exact: true }).click();
+  await page.getByRole('button', { name: 'Instant free quote', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Get a free roof estimate', exact: true });
   await expect(dialog).toBeVisible();
   await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
