@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   discoverPublicRoofCandidates,
+  LEGACY_PUBLIC_ROOF_IMAGERY,
   PUBLIC_ROOF_IMAGERY,
   publicRoofImagery,
 } from '../src/lib/public-roof-data';
+import { publicRasterNativeZoom, publicRasterView } from '../src/lib/public-roof-imagery';
 import type { PropertyCoordinates } from '../src/lib/estimator-contract';
 
 // Synthetic network fixtures exercise the real adapter without provider calls.
@@ -191,29 +193,91 @@ test('partial collections and excessive payloads cannot masquerade as complete d
   }
 });
 
-test('public aerial descriptor has attribution, a fixed USGS origin and no credential', () => {
-  assert.equal(PUBLIC_ROOF_IMAGERY.id, 'usgs-conus-ortho');
+test('public aerial descriptors retain fixed credential-free USDA origins and explicit raster quality', () => {
+  assert.equal(PUBLIC_ROOF_IMAGERY.id, 'usda-current-naip');
   assert.equal(PUBLIC_ROOF_IMAGERY.acquisitionYear, null);
-  assert.equal(PUBLIC_ROOF_IMAGERY.maxNativeZoom, 18);
-  assert.match(PUBLIC_ROOF_IMAGERY.attribution, /USDA, USGS/);
-  assert.match(PUBLIC_ROOF_IMAGERY.tiles[0], /bbox=\{bbox-epsg-3857\}/);
-  const url = new URL(PUBLIC_ROOF_IMAGERY.tiles[0]);
-  assert.equal(url.host, 'imagery.nationalmap.gov');
-  assert.deepEqual(JSON.parse(url.searchParams.get('mosaicRule')!), { where: "agency = 'USDA'" });
-  assert.equal(/token|api[_-]?key/i.test(PUBLIC_ROOF_IMAGERY.tiles[0]), false);
+  assert.equal(PUBLIC_ROOF_IMAGERY.maxNativeZoom, 17);
+  assert.equal(new URL(PUBLIC_ROOF_IMAGERY.sourceUrl).host, 'apps.geo.fpac.usda.gov');
+  assert.match(PUBLIC_ROOF_IMAGERY.attribution, /USDA/);
+  assert.deepEqual(PUBLIC_ROOF_IMAGERY.fallback, LEGACY_PUBLIC_ROOF_IMAGERY);
+  for (const imagery of [PUBLIC_ROOF_IMAGERY, LEGACY_PUBLIC_ROOF_IMAGERY]) {
+    const url = new URL(imagery.tiles[0]);
+    assert.match(imagery.tiles[0], /bbox=\{bbox-epsg-3857\}/);
+    assert.equal(imagery.tileSize, 512);
+    assert.equal(url.searchParams.get('size'), '512,512');
+    assert.equal(url.searchParams.get('format'), 'jpg');
+    assert.equal(url.searchParams.get('compressionQuality'), '90');
+    assert.equal(url.searchParams.get('bboxSR'), '3857');
+    assert.equal(url.searchParams.get('imageSR'), '3857');
+    assert.equal(/token|api[_-]?key/i.test(imagery.tiles[0]), false);
+  }
+  const mosaic = JSON.parse(new URL(PUBLIC_ROOF_IMAGERY.tiles[0]).searchParams.get('mosaicRule')!);
+  assert.match(mosaic.where, /Category = 1 AND ST = 'TX'/);
+  assert.match(mosaic.where, /QQDATE IS NOT NULL/);
+  assert.equal(mosaic.mosaicMethod, 'esriMosaicAttribute');
+  assert.equal(mosaic.sortField, 'QQDATE');
+  assert.equal(mosaic.ascending, true);
+  assert.equal(mosaic.lockRasterIds, undefined);
 });
 
-test('per-property imagery metadata locks the rendered image to its actual USDA source', async () => {
+const currentImage = {
+  OBJECTID: 99,
+  year_ts: 2024,
+  ST: 'TX',
+  QQDATE: Date.UTC(2024, 9, 13),
+};
+const rasterInfo = {
+  pixelSizeX: 0.6,
+  pixelSizeY: 0.6,
+  extent: { spatialReference: { wkid: 26915 } },
+};
+const infoResponse = (value: unknown = rasterInfo) =>
+  new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
+
+test('current USDA metadata verifies center acquisition and local meter GSD without clipping the mosaic', async () => {
+  let requests = 0;
+  let aggregateSignal: AbortSignal | undefined | null;
   const imagery = await publicRoofImagery(origin, {
     fetchImpl: async (input, init) => {
-      assert.equal(String(input), PUBLIC_ROOF_IMAGERY.sourceUrl + '/query');
-      assert.equal(init?.method, 'POST');
+      requests++;
       assert.equal(init?.redirect, 'error');
       assert.equal(init?.cache, 'no-store');
+      if (String(input).endsWith('/99/info?f=json')) {
+        assert.equal(init?.signal, aggregateSignal);
+        return infoResponse();
+      }
+      assert.equal(String(input), PUBLIC_ROOF_IMAGERY.sourceUrl + '/query');
+      assert.equal(init?.method, 'POST');
+      aggregateSignal = init?.signal;
+      const form = new URLSearchParams(String(init?.body));
+      assert.match(form.get('where')!, /ST = 'TX'/);
+      assert.match(form.get('where')!, /year_ts >= 1900/);
+      assert.equal(form.get('resultRecordCount'), '1');
+      assert.equal(form.get('orderByFields'), 'year_ts DESC,QQDATE DESC,OBJECTID DESC');
+      return json([{ attributes: currentImage }]);
+    },
+  });
+  assert.equal(requests, 2);
+  assert.equal(imagery.id, 'usda-current-naip-99');
+  assert.equal(imagery.acquisitionYear, 2024);
+  assert.equal(imagery.acquisitionDate, '2024-10-13');
+  assert.equal(imagery.acquisitionScope, 'address-point');
+  assert.equal(imagery.resolutionMeters, 0.6);
+  assert.equal(imagery.maxNativeZoom, 17);
+  assert.deepEqual(imagery.tiles, PUBLIC_ROOF_IMAGERY.tiles);
+  assert.deepEqual(imagery.fallback, LEGACY_PUBLIC_ROOF_IMAGERY);
+});
+
+test('unavailable current USDA catalog falls back to validated older USDA-only metadata', async () => {
+  let requests = 0;
+  const imagery = await publicRoofImagery(origin, {
+    fetchImpl: async (input, init) => {
+      requests++;
+      if (String(input).startsWith(PUBLIC_ROOF_IMAGERY.sourceUrl))
+        return new Response('unavailable', { status: 503 });
+      assert.equal(String(input), LEGACY_PUBLIC_ROOF_IMAGERY.sourceUrl + '/query');
       const form = new URLSearchParams(String(init?.body));
       assert.equal(form.get('where'), "Category = 1 AND agency = 'USDA'");
-      assert.equal(form.get('resultRecordCount'), '1');
-      assert.equal(form.get('orderByFields'), 'Year DESC,acquisition_date DESC,OBJECTID DESC');
       return json([
         {
           attributes: {
@@ -228,51 +292,120 @@ test('per-property imagery metadata locks the rendered image to its actual USDA 
       ]);
     },
   });
+  assert.equal(requests, 2);
   assert.equal(imagery.id, 'usda-naip-99');
   assert.equal(imagery.acquisitionYear, 2022);
   assert.equal(imagery.acquisitionDate, '2022-09-13');
   assert.equal(imagery.resolutionMeters, 0.6);
-  assert.equal(imagery.maxNativeZoom, 18);
+  assert.equal(imagery.maxNativeZoom, 17);
   assert.match(imagery.tiles[0], /\{bbox-epsg-3857\}/);
   assert.deepEqual(JSON.parse(new URL(imagery.tiles[0]).searchParams.get('mosaicRule')!), {
-    where: "agency = 'USDA'",
-    mosaicMethod: 'esriMosaicLockRaster',
-    lockRasterIds: [99],
+    where: "Category = 1 AND agency = 'USDA'",
+    mosaicMethod: 'esriMosaicAttribute',
+    sortField: 'acquisition_date',
+    sortValue: `${new Date().getUTCFullYear()}/12/31`,
+    ascending: true,
+    mosaicOperation: 'MT_FIRST',
   });
 });
 
-test('missing, non-USDA and failed catalog metadata retain the unknown-date permitted source', async () => {
+test('missing, overview, foreign, conflicting and failed current metadata use the older permitted source', async () => {
   for (const response of [
     () => json([]),
-    () => json([{ attributes: { OBJECTID: 1, Year: 2022, agency: 'commercial-provider' } }]),
+    () => json([{ attributes: { ...currentImage, year_ts: null } }]),
+    () => json([{ attributes: { ...currentImage, ST: 'CA' } }]),
+    () => json([{ attributes: { ...currentImage, QQDATE: Date.UTC(2022, 0, 1) } }]),
     () => new Response('private provider diagnostic', { status: 500 }),
+    () => new Response('x'.repeat(2_000_001)),
+    () => new Response(JSON.stringify({ features: [] }), { status: 302 }),
   ]) {
     const imagery = await publicRoofImagery(origin, { fetchImpl: async () => response() });
-    assert.deepEqual(imagery, PUBLIC_ROOF_IMAGERY);
-    assert.notEqual(imagery.tiles, PUBLIC_ROOF_IMAGERY.tiles);
+    assert.deepEqual(imagery, LEGACY_PUBLIC_ROOF_IMAGERY);
+    assert.notEqual(imagery.tiles, LEGACY_PUBLIC_ROOF_IMAGERY.tiles);
     assert.equal(imagery.acquisitionYear, null);
   }
 });
 
 test('ambiguous resolution units and conflicting dates are not converted or invented', async () => {
   const imagery = await publicRoofImagery(origin, {
-    fetchImpl: async () =>
-      json([
-        {
-          attributes: {
-            OBJECTID: 2,
-            Year: 2022,
-            agency: 'USDA',
-            acquisition_date: Date.UTC(2021, 0, 1),
-            resolution_value: 2,
-            resolution_units: 'FOOT',
-          },
-        },
-      ]),
+    fetchImpl: async (input) =>
+      String(input).startsWith(PUBLIC_ROOF_IMAGERY.sourceUrl)
+        ? new Response('unavailable', { status: 503 })
+        : json([
+            {
+              attributes: {
+                OBJECTID: 2,
+                Year: 2022,
+                agency: 'USDA',
+                acquisition_date: Date.UTC(2021, 0, 1),
+                resolution_value: 2,
+                resolution_units: 'FOOT',
+              },
+            },
+          ]),
   });
   assert.equal(imagery.acquisitionYear, 2022);
   assert.equal(imagery.acquisitionDate, undefined);
   assert.equal(imagery.resolutionMeters, undefined);
+});
+
+test('current raster information never treats degree, foot, nonsquare or invalid pixel units as meter GSD', async () => {
+  for (const info of [
+    { ...rasterInfo, extent: { spatialReference: { wkid: 4326 } } },
+    { ...rasterInfo, extent: { spatialReference: { wkid: 2278 } } },
+    { ...rasterInfo, pixelSizeY: 1.2 },
+    { ...rasterInfo, pixelSizeX: -0.6 },
+    { error: { message: 'private diagnostics' } },
+  ]) {
+    const imagery = await publicRoofImagery(origin, {
+      fetchImpl: async (input) =>
+        String(input).endsWith('/query')
+          ? json([{ attributes: currentImage }])
+          : infoResponse(info),
+    });
+    assert.equal(imagery.acquisitionDate, '2024-10-13');
+    assert.equal(imagery.resolutionMeters, undefined);
+    assert.equal(imagery.maxNativeZoom, 17);
+  }
+});
+
+test('failed current raster info retains the dated permitted image with conservative zoom', async () => {
+  const imagery = await publicRoofImagery(origin, {
+    fetchImpl: async (input) => {
+      if (String(input).endsWith('/query')) return json([{ attributes: currentImage }]);
+      throw new DOMException('Aborted', 'AbortError');
+    },
+  });
+  assert.equal(imagery.id, 'usda-current-naip-99');
+  assert.equal(imagery.resolutionMeters, undefined);
+});
+
+test('512px native source and camera limits preserve geography and bound excessive enlargement', () => {
+  assert.equal(publicRasterNativeZoom(origin.latitude, 0.6, 256), 18);
+  assert.equal(publicRasterNativeZoom(origin.latitude, 0.6, 512), 17);
+  const current = publicRasterView(PUBLIC_ROOF_IMAGERY);
+  const saved = publicRasterView({
+    ...LEGACY_PUBLIC_ROOF_IMAGERY,
+    tileSize: undefined,
+    maxNativeZoom: 18,
+  });
+  assert.equal(current.maxCameraZoom, 18.5);
+  assert.equal(saved.maxCameraZoom, current.maxCameraZoom);
+  assert.equal(saved.initialZoom, current.initialZoom);
+  // Four 256px tiles at source z18 span the same ground extent as one 512px
+  // tile at z17. DPR affects displayed device pixels, never this geography.
+  const circumferenceAtLatitude = 40075016.68557849 * Math.cos((origin.latitude * Math.PI) / 180);
+  const oldMetersPerImagePixel = circumferenceAtLatitude / (256 * 2 ** 18);
+  const newMetersPerImagePixel = circumferenceAtLatitude / (512 * 2 ** 17);
+  assert.equal(newMetersPerImagePixel, oldMetersPerImagePixel);
+  for (const devicePixelRatio of [1, 2, 3]) {
+    const groundMetersPerDevicePixel =
+      circumferenceAtLatitude / (512 * 2 ** current.initialZoom * devicePixelRatio);
+    const imagePixelEnlargement = 0.6 / groundMetersPerDevicePixel;
+    assert.ok(imagePixelEnlargement >= devicePixelRatio * 2);
+    assert.equal(PUBLIC_ROOF_IMAGERY.resolutionMeters, undefined);
+  }
+  assert.equal(publicRasterView({ ...PUBLIC_ROOF_IMAGERY, maxNativeZoom: 20 }).maxCameraZoom, 19);
 });
 
 test('invalid imagery coordinates cause no public metadata request', async () => {

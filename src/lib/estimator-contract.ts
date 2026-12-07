@@ -109,8 +109,11 @@ export type RoofImagery = {
   sourceUrl: string;
   acquisitionYear?: number | null;
   acquisitionDate?: string;
+  acquisitionScope?: 'address-point';
   resolutionMeters?: number;
   maxNativeZoom?: number;
+  tileSize?: 256 | 512;
+  fallback?: RoofImagery;
 };
 export type RoofStructure = {
   id: string;

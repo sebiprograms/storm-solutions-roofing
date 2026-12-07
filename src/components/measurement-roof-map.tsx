@@ -16,6 +16,7 @@ import type {
   RoofProperty,
   RoofStructure,
 } from '@/lib/estimator-contract';
+import { publicRasterView } from '@/lib/public-roof-imagery';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import styles from './roof-picker.module.css';
 
@@ -91,7 +92,7 @@ function fitRoofs(instance: Map, structures: RoofStructure[]) {
         Math.max(...points.map((point) => point.latitude)),
       ],
     ],
-    { padding: 45, maxZoom: 19, duration: 0 },
+    { padding: 45, maxZoom: instance.getMaxZoom(), duration: 0 },
   );
 }
 
@@ -121,6 +122,11 @@ export default function MeasurementRoofMap({
   const [corner, setCorner] = useState(0);
   const [issue, setIssue] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [failedImageryId, setFailedImageryId] = useState<string | null>(null);
+  const imagery =
+    failedImageryId === property.imagery?.id && property.imagery?.fallback
+      ? property.imagery.fallback
+      : property.imagery;
   const candidates = useMemo(
     () => (property.candidates || []).filter((item) => validRing(item.footprint)),
     [property.candidates],
@@ -163,21 +169,21 @@ export default function MeasurementRoofMap({
   }
 
   useEffect(() => {
-    const imagery = property.imagery;
     const location = property.coordinates;
     if (!container.current || !imagery || !location) return;
     let disposed = false;
     let aerialError = false;
     let rasterReady = false;
     let instance: Map;
+    const view = publicRasterView(imagery);
     try {
       setWorkerUrl(`/vendor/maplibre/${getVersion()}/maplibre-gl-worker.mjs`);
       instance = new Map({
         container: container.current,
         center: [location.longitude, location.latitude],
-        zoom: 18,
+        zoom: view.initialZoom,
         minZoom: 15,
-        maxZoom: 22,
+        maxZoom: view.maxCameraZoom,
         maxPitch: 0,
         attributionControl: false,
         dragRotate: false,
@@ -190,13 +196,18 @@ export default function MeasurementRoofMap({
             aerial: {
               type: 'raster',
               tiles: imagery.tiles,
-              tileSize: 256,
-              maxzoom: imagery.maxNativeZoom ?? 19,
+              tileSize: view.tileSize,
+              maxzoom: view.maxNativeZoom,
             },
           },
           layers: [
             { id: 'background', type: 'background', paint: { 'background-color': '#dce2d5' } },
-            { id: 'aerial-image', type: 'raster', source: 'aerial' },
+            {
+              id: 'aerial-image',
+              type: 'raster',
+              source: 'aerial',
+              paint: { 'raster-resampling': 'linear' },
+            },
           ],
         },
       });
@@ -214,8 +225,22 @@ export default function MeasurementRoofMap({
       return;
     }
 
+    function activateFallback() {
+      if (!imagery?.fallback || disposed) return false;
+      aerialError = true;
+      setReady(false);
+      setIssue(null);
+      setEditing(false);
+      editingRef.current = false;
+      setTracing(false);
+      data.current.onReadyChange?.(false);
+      setFailedImageryId(imagery.id);
+      return true;
+    }
+
     const loadTimeout = window.setTimeout(() => {
       if (disposed || rasterReady || aerialError) return;
+      if (activateFallback()) return;
       data.current.onReadyChange?.(false);
       setIssue(
         'The aerial map is taking too long to load. Reload it or ask our team for a free inspection.',
@@ -224,6 +249,7 @@ export default function MeasurementRoofMap({
 
     instance.on('error', () => {
       if (disposed) return;
+      if (activateFallback()) return;
       aerialError = true;
       data.current.onReadyChange?.(false);
       setIssue(
@@ -415,7 +441,7 @@ export default function MeasurementRoofMap({
       map.current = null;
       data.current.onReadyChange?.(false);
     };
-  }, [property, attempt]);
+  }, [property, imagery, attempt]);
 
   useEffect(() => {
     const drawer = draw.current;
@@ -513,7 +539,6 @@ export default function MeasurementRoofMap({
     change(structures.map((item) => (item.id === active.id ? { ...item, footprint } : item)));
   }
 
-  const imagery = property.imagery;
   if (!imagery || !property.coordinates) {
     return (
       <p className={styles.notice}>
@@ -570,7 +595,7 @@ export default function MeasurementRoofMap({
               property.coordinates &&
               map.current?.jumpTo({
                 center: [property.coordinates.longitude, property.coordinates.latitude],
-                zoom: 18,
+                zoom: publicRasterView(imagery).initialZoom,
               })
             }
             disabled={!ready}
@@ -596,6 +621,7 @@ export default function MeasurementRoofMap({
           {imagery.label}
         </a>
         {imagery.acquisitionYear ? ` · ${imagery.acquisitionYear}` : ' · Imagery dates vary'}
+        {imagery.acquisitionScope === 'address-point' ? ' at the approximate address point' : ''}
       </p>
       {issue && (
         <div className={styles.notice} role="status">
@@ -610,6 +636,7 @@ export default function MeasurementRoofMap({
                 editingRef.current = false;
                 setTracing(false);
                 setAttempt((current) => current + 1);
+                setFailedImageryId(null);
               }}
             >
               Reload aerial map

@@ -6,6 +6,7 @@ import type {
   RoofImagery,
 } from './estimator-contract';
 import { footprintAreaSqFt } from './roof-estimate';
+import { publicRasterNativeZoom } from './public-roof-imagery';
 
 export type PublicRoofCandidate = RoofBuildingCandidate & {
   sourceId: 'txgio-2026' | 'hgac-2018';
@@ -28,19 +29,50 @@ export type PublicRoofDataResult = {
   message: string;
 };
 
-// Select USDA records explicitly; do not silently mix in commercial imagery.
-// Dynamic export avoids unpopulated cached tile levels and needs no credential.
-export const PUBLIC_ROOF_IMAGERY: RoofImagery = {
+const USDA_IMAGERY_URL =
+  'https://apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/conus_naip/ImageServer';
+const currentYear = new Date().getUTCFullYear();
+const datedTexasNaip = `Category = 1 AND ST = 'TX' AND year_ts >= 1900 AND year_ts <= ${currentYear} AND QQDATE IS NOT NULL`;
+
+function imageryTiles(sourceUrl: string, mosaicRule: Record<string, unknown>) {
+  return [
+    `${sourceUrl}/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&compressionQuality=90&interpolation=RSP_BilinearInterpolation&bandIds=0,1,2&f=image&mosaicRule=` +
+      encodeURIComponent(JSON.stringify(mosaicRule)),
+  ];
+}
+
+// This service mixes providers. Keep the older fallback strictly USDA-only.
+export const LEGACY_PUBLIC_ROOF_IMAGERY: RoofImagery = {
   id: 'usgs-conus-ortho',
   label: 'USDA NAIP aerial imagery via USGS',
-  tiles: [
-    'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&f=image&mosaicRule=' +
-      encodeURIComponent(JSON.stringify({ where: "agency = 'USDA'" })),
-  ],
+  tiles: imageryTiles(
+    'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer',
+    { where: "agency = 'USDA'" },
+  ),
   attribution: 'USDA, USGS The National Map: Orthoimagery',
   sourceUrl: 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer',
   acquisitionYear: null,
-  maxNativeZoom: 18,
+  maxNativeZoom: 17,
+  tileSize: 512,
+};
+
+export const PUBLIC_ROOF_IMAGERY: RoofImagery = {
+  id: 'usda-current-naip',
+  label: 'USDA NAIP aerial imagery',
+  tiles: imageryTiles(USDA_IMAGERY_URL, {
+    where: datedTexasNaip,
+    mosaicMethod: 'esriMosaicAttribute',
+    sortField: 'QQDATE',
+    sortValue: `${currentYear}/12/31`,
+    ascending: true,
+    mosaicOperation: 'MT_FIRST',
+  }),
+  attribution: 'USDA Farm Production and Conservation — NAIP',
+  sourceUrl: USDA_IMAGERY_URL,
+  acquisitionYear: null,
+  maxNativeZoom: 17,
+  tileSize: 512,
+  fallback: LEGACY_PUBLIC_ROOF_IMAGERY,
 };
 
 type PublicSource = {
@@ -120,12 +152,129 @@ const MAX_RESPONSE_BYTES = 2_000_000;
 const MAX_CANDIDATES = 200;
 const METERS_PER_LATITUDE_DEGREE = (6_371_008.8 * Math.PI) / 180;
 
-/** Resolve the actual public USDA image without sending contact information. */
+function copyImagery(imagery: RoofImagery): RoofImagery {
+  return {
+    ...imagery,
+    tiles: [...imagery.tiles],
+    ...(imagery.fallback ? { fallback: copyImagery(imagery.fallback) } : {}),
+  };
+}
+
+/** Resolve current USDA imagery without sending contact information. */
 export async function publicRoofImagery(
   coordinates: PropertyCoordinates,
   { fetchImpl = fetch }: Pick<PublicRoofDataOptions, 'fetchImpl'> = {},
 ): Promise<RoofImagery> {
-  const fallback = { ...PUBLIC_ROOF_IMAGERY, tiles: [...PUBLIC_ROOF_IMAGERY.tiles] };
+  const fallback = copyImagery(PUBLIC_ROOF_IMAGERY);
+  const parsed = coordinateSchema.safeParse(coordinates);
+  if (!parsed.success) return fallback;
+  // One aggregate deadline covers both current-catalog and raster-info calls.
+  const signal = AbortSignal.timeout(8_000);
+  const form = new URLSearchParams({
+    f: 'json',
+    where: datedTexasNaip,
+    geometry: JSON.stringify({
+      x: parsed.data.longitude,
+      y: parsed.data.latitude,
+      spatialReference: { wkid: 4326 },
+    }),
+    geometryType: 'esriGeometryPoint',
+    inSR: '4326',
+    spatialRel: 'esriSpatialRelIntersects',
+    outFields: 'OBJECTID,year_ts,ST,QQDATE',
+    returnGeometry: 'false',
+    resultRecordCount: '1',
+    orderByFields: 'year_ts DESC,QQDATE DESC,OBJECTID DESC',
+  });
+  try {
+    const response = await fetchImpl(`${USDA_IMAGERY_URL}/query`, {
+      method: 'POST',
+      body: form,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+      redirect: 'error',
+      cache: 'no-store',
+      signal,
+    });
+    const data = z
+      .object({
+        features: z
+          .array(
+            z.object({
+              attributes: z.object({
+                OBJECTID: z.number().int().positive(),
+                year_ts: z.number().int().min(1900).max(currentYear),
+                ST: z.literal('TX'),
+                QQDATE: z.number().finite().nonnegative(),
+              }),
+            }),
+          )
+          .length(1),
+      })
+      .parse(await readBoundedJson(response));
+    const image = data.features[0].attributes;
+    const acquired = new Date(image.QQDATE);
+    if (
+      !Number.isFinite(acquired.getTime()) ||
+      acquired.getUTCFullYear() !== image.year_ts ||
+      acquired.getTime() > Date.now()
+    )
+      throw new Error('Invalid USDA image acquisition date.');
+
+    let resolutionMeters: number | undefined;
+    try {
+      const infoResponse = await fetchImpl(`${USDA_IMAGERY_URL}/${image.OBJECTID}/info?f=json`, {
+        headers: { Accept: 'application/json' },
+        redirect: 'error',
+        cache: 'no-store',
+        signal,
+      });
+      const info = z
+        .object({
+          pixelSizeX: z.number().finite().min(0.05).max(10),
+          pixelSizeY: z.number().finite().min(0.05).max(10),
+          extent: z.object({
+            spatialReference: z.object({
+              wkid: z.number().int().optional(),
+              latestWkid: z.number().int().optional(),
+            }),
+          }),
+        })
+        .parse(await readBoundedJson(infoResponse));
+      const wkid = info.extent.spatialReference.latestWkid ?? info.extent.spatialReference.wkid;
+      // These Texas UTM reference systems use meters. Geographic degrees and
+      // unidentified foot units must never be reported as native meter GSD.
+      if (
+        wkid &&
+        [26914, 26915, 32614, 32615].includes(wkid) &&
+        Math.abs(info.pixelSizeX - info.pixelSizeY) < 0.001
+      )
+        resolutionMeters = Math.max(info.pixelSizeX, info.pixelSizeY);
+    } catch {
+      // Dated USDA imagery remains usable with a conservative native zoom.
+    }
+    return {
+      ...fallback,
+      id: `usda-current-naip-${image.OBJECTID}`,
+      acquisitionYear: image.year_ts,
+      acquisitionDate: acquired.toISOString().slice(0, 10),
+      acquisitionScope: 'address-point',
+      ...(resolutionMeters
+        ? {
+            resolutionMeters,
+            maxNativeZoom: publicRasterNativeZoom(coordinates.latitude, resolutionMeters, 512),
+          }
+        : {}),
+    };
+  } catch {
+    return legacyPublicRoofImagery(coordinates, { fetchImpl });
+  }
+}
+
+async function legacyPublicRoofImagery(
+  coordinates: PropertyCoordinates,
+  { fetchImpl = fetch }: Pick<PublicRoofDataOptions, 'fetchImpl'> = {},
+): Promise<RoofImagery> {
+  const fallback = copyImagery(LEGACY_PUBLIC_ROOF_IMAGERY);
   const parsed = coordinateSchema.safeParse(coordinates);
   if (!parsed.success) return fallback;
   const form = new URLSearchParams({
@@ -145,13 +294,13 @@ export async function publicRoofImagery(
     orderByFields: 'Year DESC,acquisition_date DESC,OBJECTID DESC',
   });
   try {
-    const response = await fetchImpl(`${PUBLIC_ROOF_IMAGERY.sourceUrl}/query`, {
+    const response = await fetchImpl(`${LEGACY_PUBLIC_ROOF_IMAGERY.sourceUrl}/query`, {
       method: 'POST',
       body: form,
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
       redirect: 'error',
       cache: 'no-store',
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(4_000),
     });
     const data = z
       .object({
@@ -189,13 +338,16 @@ export async function publicRoofImagery(
       image.resolution_value <= 10
         ? image.resolution_value
         : undefined;
-    const tile = new URL(PUBLIC_ROOF_IMAGERY.tiles[0]);
+    const tile = new URL(LEGACY_PUBLIC_ROOF_IMAGERY.tiles[0]);
     tile.searchParams.set(
       'mosaicRule',
       JSON.stringify({
-        where: "agency = 'USDA'",
-        mosaicMethod: 'esriMosaicLockRaster',
-        lockRasterIds: [image.OBJECTID],
+        where: "Category = 1 AND agency = 'USDA'",
+        mosaicMethod: 'esriMosaicAttribute',
+        sortField: 'acquisition_date',
+        sortValue: `${currentYear}/12/31`,
+        ascending: true,
+        mosaicOperation: 'MT_FIRST',
       }),
     );
     return {
@@ -204,22 +356,12 @@ export async function publicRoofImagery(
       // URLSearchParams escapes braces, but MapLibre needs the literal token.
       tiles: [tile.href.replace('%7Bbbox-epsg-3857%7D', '{bbox-epsg-3857}')],
       acquisitionYear: image.Year,
+      acquisitionScope: 'address-point',
       ...(acquisitionDate ? { acquisitionDate } : {}),
       ...(resolutionMeters
         ? {
             resolutionMeters,
-            maxNativeZoom: Math.max(
-              12,
-              Math.min(
-                20,
-                Math.ceil(
-                  Math.log2(
-                    (156543.03392804097 * Math.cos((coordinates.latitude * Math.PI) / 180)) /
-                      resolutionMeters,
-                  ),
-                ),
-              ),
-            ),
+            maxNativeZoom: publicRasterNativeZoom(coordinates.latitude, resolutionMeters, 512),
           }
         : {}),
     };
