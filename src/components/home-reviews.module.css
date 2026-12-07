@@ -56,42 +56,9 @@
   text-underline-offset: 4px;
 }
 
-.mission {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 28px 64px;
-  margin-top: 56px;
-  padding-top: 30px;
-  border-top: 1px solid var(--line);
-}
-
-.mission h3 {
-  margin-bottom: 10px;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-.mission p {
-  max-width: 64ch;
-  color: #555c51;
-  font-size: 1rem;
-  line-height: 1.75;
-}
-
-.mission > a {
-  flex-shrink: 0;
-  margin: 0;
-}
-
 @media (max-width: 1000px) {
   .heading {
     margin-bottom: 48px;
-  }
-
-  .mission {
-    align-items: flex-start;
-    gap: 28px;
   }
 }
 
@@ -117,15 +84,5 @@
 
   .google > strong {
     font-size: 2.75rem;
-  }
-
-  .mission {
-    flex-direction: column;
-    margin-top: 30px;
-    padding-top: 26px;
-  }
-
-  .mission p {
-    font-size: 0.9375rem;
   }
 }

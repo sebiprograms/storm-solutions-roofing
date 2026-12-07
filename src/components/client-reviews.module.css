@@ -6,7 +6,8 @@
   min-width: 0;
 }
 
-.grid:focus-visible {
+.grid:focus-visible,
+.viewport:focus-visible {
   outline: 2px solid var(--violet);
   outline-offset: 6px;
 }
@@ -14,17 +15,15 @@
 .card {
   display: flex;
   flex-direction: column;
-  grid-column: 2;
   min-width: 0;
   margin: 0;
-  padding: 30px 0;
+  padding: 20px 0;
   border-top: 1px solid var(--line);
   color: var(--ink);
 }
 
-.card:first-child {
+.featured {
   grid-column: 1;
-  grid-row: 1 / span 3;
   align-self: start;
   padding: 0;
   border: 0;
@@ -45,7 +44,7 @@
   overflow-wrap: anywhere;
 }
 
-.card:first-child .quote {
+.featured .quote {
   font-size: clamp(1.875rem, 2.6vw, 2.75rem);
   font-weight: 500;
   line-height: 1.4;
@@ -62,7 +61,7 @@
   line-height: 1.5;
 }
 
-.card:first-child .author {
+.featured .author {
   margin-top: 30px;
 }
 
@@ -93,6 +92,74 @@
   flex-shrink: 0;
 }
 
+.feed {
+  min-width: 0;
+  align-self: start;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  margin-bottom: 10px;
+}
+
+.controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: #5c635e;
+}
+
+.controls button:hover {
+  color: var(--violet);
+}
+
+.motion {
+  font-size: 0.875rem;
+}
+
+.arrows {
+  display: flex;
+}
+
+.viewport {
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(2, 1fr);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #b7bcc0 transparent;
+  scrollbar-gutter: stable;
+  padding-right: 12px;
+}
+
+.viewport > .card {
+  scroll-snap-align: start;
+}
+
+/* Later reviews scroll beneath the two rows without increasing the section height. */
+.viewport > .card:nth-child(n + 3) {
+  position: absolute;
+  left: 0;
+  right: 12px;
+  height: 50%;
+}
+
+.viewport > .card > * {
+  flex-shrink: 0;
+}
+
 @media (max-width: 1000px) {
   .grid {
     gap: 0 5vw;
@@ -104,6 +171,15 @@
 }
 
 @media (max-width: 760px) {
+  .feed,
+  .viewport {
+    display: contents;
+  }
+
+  .controls {
+    display: none;
+  }
+
   .grid {
     grid-template-columns: none;
     grid-auto-flow: column;
@@ -118,17 +194,20 @@
   }
 
   .card,
-  .card:first-child {
+  .viewport > .card:nth-child(n + 3),
+  .featured {
+    position: static;
     grid-column: auto;
     grid-row: auto;
     align-self: stretch;
+    height: auto;
     padding: 22px 0 0;
     border-top: 1px solid var(--line);
     scroll-snap-align: start;
   }
 
   .quote,
-  .card:first-child .quote {
+  .featured .quote {
     flex: 1;
     font-size: 1.125rem;
     font-weight: 400;
@@ -137,8 +216,18 @@
   }
 
   .author,
-  .card:first-child .author {
+  .featured .author {
     margin-top: 22px;
     gap: 4px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport {
+    scroll-behavior: auto;
+  }
+
+  .controls .motion {
+    display: none;
   }
 }

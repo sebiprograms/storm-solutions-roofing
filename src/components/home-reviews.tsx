@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { site } from '@/lib/site';
 import { ClientReviews } from './client-reviews';
 import { GoogleMark } from './google-mark';
@@ -42,18 +41,6 @@ export function HomeReviews() {
         </a>
       </div>
       <ClientReviews />
-      <div className={styles.mission}>
-        <div>
-          <h3>Our Mission:</h3>
-          <p>
-            From Katy to Clear Lake, we specialize in hail claims, windstorm-rated shingles, and
-            standing-seam metal roofs.
-          </p>
-        </div>
-        <Link href="/about" className="text-link">
-          About Storm Solutions <TextArrow />
-        </Link>
-      </div>
     </section>
   );
 }
