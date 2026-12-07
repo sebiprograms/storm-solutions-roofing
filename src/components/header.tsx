@@ -12,7 +12,7 @@ export function Header() {
       <a className="header-phone" href={site.phoneHref} aria-label={`Call ${site.phone}`}>
         {site.phone}
       </a>
-      <Link className="button button-dark header-cta" href="/contact">
+      <Link className="button button-violet header-cta" href="/contact">
         Get a Free Quote <span aria-hidden="true">+</span>
       </Link>
       <DesktopNav />

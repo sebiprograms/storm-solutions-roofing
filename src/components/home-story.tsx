@@ -61,7 +61,7 @@ export function HomeStory({ children }: { children: ReactNode }) {
             </p>
             <Link
               href="/contact?service=roof-inspections-storm-damage"
-              className="button button-light"
+              className="button button-violet"
             >
               Get a Free Quote <span aria-hidden="true">+</span>
             </Link>

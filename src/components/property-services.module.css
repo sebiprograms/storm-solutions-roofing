@@ -112,7 +112,7 @@
 }
 
 .dark {
-  background: #111719;
+  background: var(--surface-dark);
   color: #f2f2ee;
   border-top: 0;
 }
@@ -144,7 +144,7 @@
 
 .dark .card {
   overflow: hidden;
-  background: #1b2326;
+  background: var(--surface-dark);
   border: 1px solid #ffffff14;
   border-radius: 4px;
 }
@@ -159,6 +159,23 @@
 
 .dark .link:hover {
   color: white;
+}
+
+.link.quoteButton {
+  justify-content: center;
+  padding: 10px 14px;
+  border: 1px solid var(--quote-purple);
+  background: var(--quote-purple);
+  color: #fff;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.link.quoteButton:hover,
+.link.quoteButton:focus-visible {
+  background: #fff;
+  color: var(--quote-purple);
 }
 
 .editorial .heading {

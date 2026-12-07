@@ -5,6 +5,8 @@
   --muted: #65675f;
   --line: #d1d2c9;
   --violet: #61409a;
+  --quote-purple: var(--violet);
+  --surface-dark: #111719;
   --lavender: #bea8e2;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --gutter: max(
@@ -147,7 +149,7 @@ textarea:focus-visible {
   line-height: 1;
 }
 .button-dark {
-  background: var(--ink);
+  background: var(--surface-dark);
   color: white;
 }
 .button-dark:hover {
@@ -161,11 +163,17 @@ textarea:focus-visible {
   background: var(--lavender);
 }
 .button-violet {
-  background: var(--violet);
+  background: var(--quote-purple);
   color: white;
+  border-color: var(--quote-purple);
 }
-.button-violet:hover {
-  background: #492b7a;
+.button-violet:hover:not(:disabled),
+.button-violet:focus-visible {
+  background: #fff;
+  color: var(--quote-purple);
+}
+.mobile-menu nav > a.button-violet {
+  padding-inline: 18px;
 }
 .text-link {
   display: inline-block;
@@ -317,7 +325,7 @@ textarea:focus-visible {
   color: white;
   padding: 36px var(--gutter) 58px;
   isolation: isolate;
-  background: #373b3c;
+  background: var(--surface-dark);
 }
 .hero-photo {
   object-fit: cover;
@@ -576,7 +584,7 @@ textarea:focus-visible {
 }
 /* Services and roofing materials. */
 .services-section {
-  background: var(--ink);
+  background: var(--surface-dark);
   color: var(--paper);
 }
 .section-heading {
@@ -828,7 +836,7 @@ button[aria-pressed='true'] .layer-swatch {
 .storm-image div {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #14202155, #142021b8);
+  background: linear-gradient(90deg, #11171955, #111719b8);
 }
 .storm-content {
   grid-template-columns: 1.25fr 1fr;
@@ -974,7 +982,7 @@ button[aria-pressed='true'] .layer-swatch {
     object-position: 60% center;
   }
   .storm-image div {
-    background: #14202180;
+    background: #11171980;
   }
   .process-heading h2 {
     margin-top: 28px;
@@ -1106,7 +1114,7 @@ button[aria-pressed='true'] .layer-swatch {
   margin-top: 0;
 }
 .service-overview {
-  background: var(--ink);
+  background: var(--surface-dark);
   color: var(--paper);
 }
 .service-overview .service-index {
@@ -1623,7 +1631,7 @@ button[aria-pressed='true'] .layer-swatch {
   object-position: center;
 }
 .service-visual::after {
-  background: linear-gradient(0deg, #111b, transparent 75%);
+  background: linear-gradient(0deg, #111719bb, transparent 75%);
 }
 .contact-intro p br {
   display: revert;
@@ -1726,8 +1734,8 @@ h2 {
 }
 .hero-shade {
   background:
-    linear-gradient(90deg, #111a1ddd 0%, #111a1d80 55%, #111a1d25 100%),
-    linear-gradient(0deg, #111a1d80, transparent 28%);
+    linear-gradient(90deg, #111719dd 0%, #11171980 55%, #11171925 100%),
+    linear-gradient(0deg, #11171980, transparent 28%);
 }
 .hero-title-wrap {
   margin-top: 0;
@@ -1878,7 +1886,7 @@ h2 {
 .storm-section {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
-  background: #29312e;
+  background: var(--surface-dark);
 }
 .storm-image {
   position: relative;
@@ -1963,7 +1971,7 @@ h2 {
 }
 .site-footer {
   padding: 52px var(--gutter) 24px;
-  background: #222520;
+  background: var(--surface-dark);
 }
 .footer-top {
   grid-template-columns: 1.35fr 1fr 0.6fr 1.2fr;
@@ -2197,8 +2205,8 @@ h2 {
   }
   .hero-shade {
     background:
-      linear-gradient(90deg, #111a1dbb, #111a1d66),
-      linear-gradient(0deg, #111a1d66, transparent 35%);
+      linear-gradient(90deg, #111719bb, #11171966),
+      linear-gradient(0deg, #11171966, transparent 35%);
   }
   .hero h1 {
     font-size: clamp(2rem, 9.6vw, 3rem);
@@ -2582,10 +2590,12 @@ h2 {
   .mobile-inspection {
     padding: 10px 12px;
     color: white;
-    background: var(--violet);
+    background: var(--quote-purple);
   }
-  .mobile-inspection:hover {
-    background: #492b7a;
+  .mobile-inspection:hover,
+  .mobile-inspection:focus-visible {
+    background: #fff;
+    color: var(--quote-purple);
   }
   body:has(input:not([type='checkbox']):focus, textarea:focus, select:focus) .mobile-contact-bar {
     visibility: hidden;

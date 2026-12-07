@@ -3,7 +3,7 @@
   isolation: isolate;
   overflow: hidden;
   min-height: 880px;
-  background: #222b28;
+  background: var(--surface-dark);
   color: #fff;
 }
 
@@ -34,7 +34,7 @@
   z-index: -1;
   inset: 0;
   background:
-    linear-gradient(90deg, #111b18cc, #111b1866), linear-gradient(0deg, #111b18e6, #111b1820 80%);
+    linear-gradient(90deg, #111719cc, #11171966), linear-gradient(0deg, #111719e6, #11171920 80%);
   pointer-events: none;
 }
 

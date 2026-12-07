@@ -58,7 +58,11 @@ export function PropertyServices({
               <p>{service.description}</p>
               <div className={styles.links}>
                 {service.links.map((link) => (
-                  <Link className={styles.link} href={link.href} key={link.label}>
+                  <Link
+                    className={`${styles.link}${link.label === 'Get a Free Quote' ? ` ${styles.quoteButton}` : ''}`}
+                    href={link.href}
+                    key={link.label}
+                  >
                     {link.label} <TextArrow />
                   </Link>
                 ))}
