@@ -2,25 +2,25 @@ import { site } from '@/lib/site';
 import { ClientReviews } from './client-reviews';
 import { GoogleMark } from './google-mark';
 import { SsrMark } from './ssr-mark';
+import { ReviewsEntrance } from './reviews-entrance';
 import { TextArrow } from './text-arrow';
 import styles from './home-reviews.module.css';
 
 export function HomeReviews() {
   return (
-    <section
-      className={`section ${styles.section}`}
-      id="approach"
-      aria-labelledby="clients-heading"
-    >
-      <SsrMark className={styles.mark} />
+    <ReviewsEntrance className={`section ${styles.section}`}>
+      <div className={styles.markWrap} data-review-reveal="mark">
+        <SsrMark className={styles.mark} />
+      </div>
       <div className={styles.heading}>
-        <h2 id="clients-heading">
+        <h2 id="clients-heading" data-review-reveal="heading">
           Hear from
           <br />
           our clients
         </h2>
         <a
           className={styles.google}
+          data-review-reveal="rating"
           href={site.googleReviews.url}
           target="_blank"
           rel="noopener noreferrer"
@@ -43,6 +43,6 @@ export function HomeReviews() {
         </a>
       </div>
       <ClientReviews />
-    </section>
+    </ReviewsEntrance>
   );
 }
