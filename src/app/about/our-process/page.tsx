@@ -2,30 +2,14 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { roofProjects } from '@/lib/projects';
-
-const description =
-  'See how Storm Solutions inspects your roof, puts together a scope of work and reviews the completed job with you.';
+import { roofingProcess } from '@/lib/services';
+import styles from '@/components/roofing-copy.module.css';
 
 export const metadata: Metadata = {
   title: 'Our Roofing Process',
-  description,
+  description: roofingProcess.description,
   alternates: { canonical: '/about/our-process' },
 };
-
-const steps = [
-  {
-    title: 'Inspect the roof',
-    text: 'Share the property address, what you’ve noticed and when it started. If there are prior repairs or access instructions, let us know when we arrange the inspection.',
-  },
-  {
-    title: 'Review the scope and quote',
-    text: 'We’ll talk through what we found and which repair or replacement options fit. Review the materials, price and schedule before deciding how to proceed.',
-  },
-  {
-    title: 'Review the work',
-    text: 'Once the work is complete, review what was done and ask about caring for the roof. Keep a copy of the scope and details for future maintenance.',
-  },
-];
 
 export default function OurProcessPage() {
   const project = roofProjects[1];
@@ -38,7 +22,7 @@ export default function OurProcessPage() {
         </Link>
         <h1 className="display">Our Roofing Process</h1>
         <div className="service-heading-bottom">
-          <p className="page-lead">{description}</p>
+          <p className="page-lead">{roofingProcess.paragraphs[0]}</p>
           <Link className="button button-violet" href="/contact">
             Request an inspection <span aria-hidden="true">+</span>
           </Link>
@@ -54,17 +38,11 @@ export default function OurProcessPage() {
           sizes="100vw"
         />
       </figure>
-      <section className="article-section split-section section">
-        <h2>What to expect</h2>
-        <div>
-          <div className="detail-list">
-            {steps.map(({ title, text }) => (
-              <article key={title}>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
-            ))}
-          </div>
+      <section className="article-section section">
+        <div className={styles.copy}>
+          {roofingProcess.paragraphs.slice(1).map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
           <Link className="text-link" href="/gallery">
             View completed projects
           </Link>

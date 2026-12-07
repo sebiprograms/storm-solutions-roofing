@@ -152,9 +152,9 @@ type ServicePage = {
   width?: number;
   height?: number;
   inquiryService?: string;
-  sectionHeading?: string;
+  paragraphs?: readonly string[];
   intro?: string;
-  details: readonly { title: string; text: string }[];
+  details?: readonly { title: string; text: string }[];
   faq?: readonly { q: string; a: string }[];
   resource?: { label: string; href: string };
 };
@@ -175,239 +175,160 @@ const roofingPages = [
   {
     slug: 'roof-replacement',
     name: 'Roof Replacement',
-    description:
-      'Replacing an aging or storm-damaged roof in Houston? Compare asphalt shingles and standing seam metal, and find out what your roof needs.',
+    description: 'Houston is hard on a roof in a slow, steady way.',
     image: replacementImage,
     imageAlt: replacementAlt,
     width,
     height,
     inquiryService: 'roof-replacement',
-    sectionHeading: 'Planning your replacement',
-    details: [
-      {
-        title: 'When replacement makes sense',
-        text: 'Widespread wear, repeated leaks or damage across several slopes can point toward replacement. An inspection helps weigh the condition of the whole roof against the cost of more repairs.',
-      },
-      {
-        title: 'What goes into the quote',
-        text: 'Compare the roof covering along with tear-off, any decking repairs, underlayment, flashing and ventilation. Roof pitch and shape help determine which materials fit.',
-      },
+    paragraphs: [
+      'Houston is hard on a roof in a slow, steady way. Months of heat and humidity, afternoon downpours and the occasional tropical system can accelerate the deterioration of roofing materials. A roof that looks fine from the street can still be shedding granules into the gutters, curling at the edges or letting moisture into the decking. These can be more useful indicators of roof condition than age alone.',
+      'Architectural asphalt shingles are a popular choice for Houston homes because they balance cost and durability well. Impact-resistant and high wind-rated shingles are worth considering in a part of the country that sees both hail and hurricane-season wind. Standing seam metal costs more up front but offers excellent durability and sheds heavy rain effectively when properly installed. Underlayment and attic ventilation also deserve attention, especially given how hot Houston attics can get.',
+      'Storm Solutions Roofing can handle all necessary roofing permits for your replacement, whether your property is within the City of Houston or a surrounding municipality. Many neighborhoods also have deed restrictions or HOA guidelines covering shingle style and color. We can help you understand these requirements before selecting materials and getting the project underway.',
     ],
   },
   {
     slug: 'roof-repair',
     name: 'Roof Repair',
-    description:
-      'Houston roof repairs for leaks, missing shingles and loose flashing. Start with an inspection to locate the problem and discuss the repair.',
+    description: 'Roof leaks rarely show up directly beneath the point where water gets in.',
     image: '/images/roofing-craft.webp',
     imageAlt: 'Gloved hands aligning asphalt shingles on a roof',
     inquiryService: 'roof-maintenance-repairs',
-    sectionHeading: 'Finding the source',
-    details: [
-      {
-        title: 'Leaks around vents, valleys and walls',
-        text: 'Water can travel before it stains a ceiling. Share where the stain appeared and which rains bring it back. That helps narrow the search to roof transitions, vents and the area upslope.',
-      },
-      {
-        title: 'Missing shingles and loose roof details',
-        text: 'A small area of damage may be repairable when the surrounding material is sound. If damage spans several areas, we can discuss whether a larger repair or replacement makes sense.',
-      },
+    paragraphs: [
+      'Roof leaks rarely show up directly beneath the point where water gets in. Water can run along the decking and rafters before reaching a ceiling, so a stain in the hallway may come from a vent or wall transition several feet away. Some of the most common areas we inspect are plumbing vents, valleys, chimney flashing and the places where a roof meets a dormer or addition.',
+      'Wind and storms contribute to much of the roof damage seen throughout Greater Houston. A few lifted or missing shingles after a strong thunderstorm can often be repaired if the surrounding shingles are still in good condition. On an older roof, we also consider whether nearby materials have deteriorated enough to make further problems likely.',
+      'If you notice a leak, it helps to keep track of when it appears. Does it happen during wind-driven rain, a long soaking rain or only after a particular storm? That information helps our team narrow down the source. In the meantime, protect the affected interior area where possible and leave climbing onto the roof to us.',
     ],
   },
   {
     slug: 'hail-damage',
     name: 'Hail Damage',
-    description:
-      'Request a hail damage roof inspection in Houston after a storm. Find out what to look for from the ground and what to tell your roofer.',
+    description: 'Hailstorms in Houston can be surprisingly localized.',
     image: '/images/hail-on-shingles.webp',
     imageAlt: 'Small hailstones scattered across wet asphalt shingles',
     inquiryService: 'roof-inspections-storm-damage',
-    sectionHeading: 'After a hailstorm',
-    details: [
-      {
-        title: 'What you can see safely',
-        text: 'From the ground, look for dented downspouts, fallen shingle pieces or changes you can see from a window. Note new stains or drips inside and when they first appeared.',
-      },
-      {
-        title: 'What a roof inspection checks',
-        text: 'An inspection considers the pattern and location of marks on shingles, vents, flashing and other roof surfaces. The extent of damage and the condition of nearby material guide the repair options.',
-      },
+    paragraphs: [
+      'Hailstorms in Houston can be surprisingly localized. One neighborhood may experience significant hail while another just a few streets away sees only rain. The extent of roof damage depends on the size of the hailstones, wind conditions and the age and condition of the roofing material. An older roof can be more vulnerable to impacts than a recently installed one.',
+      'Dented gutters, downspouts and outdoor metal fixtures can indicate that hail has passed through your neighborhood. During an inspection, we look for impact marks, displaced granules, cracks and other signs of damage across the roofing surface. Ordinary wear, blistering and foot traffic can sometimes leave similar marks, making a closer examination worthwhile.',
+      'Keep a record of the storm date and take photographs of any visible damage from a safe location. Texas homeowners may have separate wind and hail deductibles, depending on their insurance policy. Our team can inspect your roof, document visible damage and explain whether repairs or replacement should be considered.',
     ],
   },
   {
     slug: 'commercial-roofing',
     name: 'Commercial Roofing',
     description:
-      'Roof repair, replacement and maintenance for Houston commercial properties. Discuss the condition of your roof and the needs of your building.',
+      'Commercial roofing in Houston often comes down to how effectively a building handles water, heat and wind.',
     ...commercialRoofImage,
     inquiryService: 'commercial-roofing',
-    sectionHeading: 'Roofing for an active building',
-    details: [
-      {
-        title: 'Roof condition and building use',
-        text: 'Roof type, drainage, rooftop equipment and previous repairs all affect the work. An inspection helps identify what needs attention now and what to budget for later.',
-      },
-      {
-        title: 'Access and scheduling',
-        text: 'Tell us about business hours, loading areas and roof access. These details help plan the inspection and any work around the people using the building.',
-      },
+    paragraphs: [
+      'Commercial roofing in Houston often comes down to how effectively a building handles water, heat and wind. Many commercial properties have low-slope roofing systems where drainage plays a particularly important role. Clogged drains, restricted scuppers and areas that collect standing water can turn relatively minor roofing defects into interior leaks during heavy rainfall.',
+      'Roofing systems vary considerably between buildings. TPO, modified bitumen, built-up roofing and metal panels are common throughout Greater Houston, with each material presenting different maintenance and repair considerations. Rooftop air conditioning units, skylights, pipes and other equipment also create areas that require particular attention.',
+      'At Storm Solutions Roofing, we consider the condition of the entire roofing system alongside the needs of the building. Whether the property is a warehouse, office building, retail center or industrial facility, we can help identify immediate concerns and develop a practical approach to repairs, maintenance or replacement.',
     ],
   },
   {
     slug: 'commercial-roof-replacement',
     name: 'Commercial Roof Replacement',
     description:
-      'Plan a Houston commercial roof replacement around the existing roof system, rooftop equipment and day-to-day building operations.',
+      'Replacing a commercial roof is often as much about what lies beneath the surface as the roof covering itself.',
     ...commercialRoofImage,
     inquiryService: 'commercial-roofing',
-    sectionHeading: 'Scoping a commercial replacement',
-    details: [
-      {
-        title: 'Review the existing roof assembly',
-        text: 'The condition of the roof covering, insulation and deck helps establish what can stay and what needs removal. Drains, roof edges and equipment curbs also belong in the scope.',
-      },
-      {
-        title: 'Plan for deliveries and equipment',
-        text: 'Identify where materials can be staged and which entrances or loading lanes need to stay open. Discuss any equipment access or shutdown windows before work is scheduled.',
-      },
+    paragraphs: [
+      'Replacing a commercial roof is often as much about what lies beneath the surface as the roof covering itself. Moisture can accumulate within damaged roofing systems, compromising insulation and contributing to problems that remain hidden for years. Evaluating the existing assembly helps determine which components can remain and which need to be removed or replaced.',
+      'Commercial roofing projects in Houston can involve permitting, energy efficiency requirements and considerations surrounding insulation and reflective roofing materials. Storm Solutions Roofing can handle the necessary roofing permits and help determine which requirements apply to your building. We also consider drainage, roof edges, equipment curbs and other details that influence the performance of the finished system.',
+      "Scheduling is particularly important for businesses that need to remain operational during construction. We work with property owners and facility managers to plan material deliveries, equipment access, parking and work areas around daily operations. Houston's unpredictable weather also needs to be considered when establishing a realistic construction schedule.",
     ],
   },
   {
     slug: 'commercial-roof-repair',
     name: 'Commercial Roof Repair',
     description:
-      'Get a commercial roof leak assessed in Houston. Check seams, drains and flashing around rooftop equipment to help locate the source.',
+      'On a flat or low-slope roof, the place where water drips inside can be a considerable distance from where it enters.',
     ...commercialRoofImage,
     inquiryService: 'commercial-roofing',
-    sectionHeading: 'Tracing a commercial roof leak',
-    details: [
-      {
-        title: 'Check roof details near the leak',
-        text: 'Open seams, punctures and flashing around pipes or equipment can let water in. On a low-slope roof, the entry point can be some distance from the interior drip.',
-      },
-      {
-        title: 'Share the building history',
-        text: 'Mark the affected rooms on a floor plan and note recent rooftop equipment work or previous patches. That gives the inspector a starting point on a large roof.',
-      },
+    paragraphs: [
+      "On a flat or low-slope roof, the place where water drips inside can be a considerable distance from where it enters. Moisture can travel along the roof deck, structural beams or insulation before finding a way into the building. That is why our approach to commercial leak repairs begins with understanding the roof system and the property's history rather than simply examining the ceiling stain.",
+      "Common problems include open membrane seams, damaged flashing, loose edge metal, deteriorating sealant and standing water. Houston's prolonged exposure to heat and sunlight can contribute to the deterioration of these materials. Rooftop equipment is another frequent source of problems, particularly when previous installation or servicing has disturbed the surrounding roofing components.",
+      'Our team can assess the affected areas and determine whether a targeted repair is appropriate. Information about previous repairs, affected rooms and the weather conditions surrounding a leak can help us locate the source and identify any underlying issues that deserve attention.',
     ],
   },
   {
     slug: 'commercial-roof-maintenance',
     name: 'Commercial Roof Maintenance & Inspection',
     description:
-      'Schedule a commercial roof inspection in Houston and plan maintenance around drainage, seams, flashings and rooftop equipment.',
+      'Commercial roof problems often develop gradually before becoming apparent during heavy rainfall.',
     ...commercialRoofImage,
     inquiryService: 'commercial-roofing',
-    sectionHeading: 'What to keep an eye on',
-    details: [
-      {
-        title: 'Drainage and roof traffic',
-        text: 'Keep track of recurring ponding, blocked drains and wear along paths to rooftop equipment. Take note when other trades work on the roof so new penetrations can be checked.',
-      },
-      {
-        title: 'Inspection records',
-        text: 'Keep a record of previous repairs and the roof areas inspected. Use it to decide what to revisit after severe weather and which items belong in the next maintenance budget.',
-      },
+    paragraphs: [
+      'Commercial roof problems often develop gradually before becoming apparent during heavy rainfall. A blocked drain, lifted membrane seam or deteriorating pipe flashing can remain unnoticed until water enters the building. Routine inspections give us an opportunity to identify these issues before they develop into more extensive repairs.',
+      'During a commercial roof inspection, we pay particular attention to drains, scuppers, seams, flashing, rooftop equipment and areas where water tends to collect. With hurricane season running from June through November, a spring inspection can be especially useful for Houston property owners. Additional inspections following significant storms or rooftop equipment work are also worth considering.',
+      'Keeping photographs and records of previous inspections provides a clearer picture of how a roofing system is aging. We can help property owners and facility managers identify recurring problems, prioritize maintenance and prepare for larger roofing expenses before they become urgent.',
     ],
   },
   {
     slug: 'multi-family-roofing',
     name: 'Multi-Family Roofing',
     description:
-      'Roof inspections, repairs and replacements for Houston apartments, townhomes and multi-building properties.',
+      'Apartment and townhome communities throughout Houston often contain buildings constructed at different times, with different roofing materials and repair histories.',
     ...apartmentRoofImage,
     inquiryService: 'multi-family-roofing',
-    sectionHeading: 'Managing more than one roof',
-    details: [
-      {
-        title: 'Work through the property by building',
-        text: 'Roofs on the same property can have different ages, materials and repair histories. A building list helps the owner or property manager prioritize the roofs that need attention.',
-      },
-      {
-        title: 'Plan around residents',
-        text: 'Share access rules, parking constraints and notice requirements up front. These details matter when the work affects busy walkways, entrances or occupied units.',
-      },
+    paragraphs: [
+      'Apartment and townhome communities throughout Houston often contain buildings constructed at different times, with different roofing materials and repair histories. One building may have a relatively new roof while another is beginning to show significant wear. Treating the entire property as a single roofing system can make it difficult to establish where attention is needed most.',
+      "Houston's summer storms, hurricane-season wind and occasional hail events can affect buildings within the same community differently depending on their exposure, surrounding trees and roof design. At Storm Solutions Roofing, we can assess properties building by building, taking individual roof conditions and previous maintenance into account.",
+      'Residents are an important part of any multifamily roofing project. Work near walkways, entrances and parking areas requires coordination, particularly on occupied properties. We work with property managers to establish access requirements, material staging and project schedules while considering the people who live there.',
     ],
   },
   {
     slug: 'multi-family-roof-replacement',
     name: 'Multi-Family Roof Replacement',
     description:
-      'Plan roof replacement for Houston apartments or townhomes by building, with a scope and schedule that account for residents and property access.',
+      'Replacing roofs across an apartment community or townhome development requires a different approach from replacing the roof on a single home.',
     ...apartmentRoofImage,
     inquiryService: 'multi-family-roofing',
-    sectionHeading: 'Planning a phased replacement',
-    details: [
-      {
-        title: 'Set the order of work',
-        text: 'Start with the roof condition and leak history of each building. Grouping buildings into phases can help coordinate budgets, material staging and resident notices.',
-      },
-      {
-        title: 'Coordinate shared spaces',
-        text: 'Agree on where crews and materials can go before work starts. Identify how each phase affects parking, pedestrian routes and access to occupied units.',
-      },
+    paragraphs: [
+      'Replacing roofs across an apartment community or townhome development requires a different approach from replacing the roof on a single home. Completing the work in phases can help property owners manage expenses, prioritize buildings with the greatest need and limit how many residents are affected at one time.',
+      'We begin by considering the condition of each building, including roof age, existing roofing layers, decking and previous repairs. Storm Solutions Roofing can handle the necessary roofing permits for the project and coordinate the scope of work with property management. For larger communities, this information helps establish a realistic replacement schedule.',
+      "Communication is particularly important throughout a multifamily roofing project. We work with property managers to coordinate construction schedules, parking arrangements, material staging and resident access. Houston's weather can introduce unexpected delays, so allowing flexibility within the schedule helps keep the overall project manageable.",
     ],
   },
   {
     slug: 'multi-family-roof-repair',
     name: 'Multi-Family Roof Repair',
     description:
-      'Request an inspection for leaks or roof damage at a Houston apartment or townhome property. Share the affected buildings and units.',
+      'When leaks are reported in several apartments or townhomes, the cause may be a shared section of roofing.',
     ...apartmentRoofImage,
     inquiryService: 'multi-family-roofing',
-    sectionHeading: 'Reporting leaks by building and unit',
-    details: [
-      {
-        title: 'Collect the details from residents',
-        text: 'Include the building number, unit, room and date of each report. Note whether the leak returns in heavy rain or when wind comes from a particular direction.',
-      },
-      {
-        title: 'Identify shared roof areas',
-        text: 'Reports from nearby units can point toward a shared valley, wall transition or drainage area. Arrange access with the property manager so the inspector can compare what’s happening above and inside.',
-      },
+    paragraphs: [
+      'When leaks are reported in several apartments or townhomes, the cause may be a shared section of roofing. A single valley, stretch of wall flashing or blocked drainage outlet can allow water to reach multiple units. Understanding how the buildings are connected helps our team determine whether the damage is isolated or part of a larger roofing problem.',
+      'The most useful information for our inspection includes the affected building number, unit, room and date of each leak report. A leak that appears only during wind-driven rain may have a different source from one that develops after several hours of steady rainfall. Photographs of interior stains and previous repairs can also help establish where to begin.',
+      'We coordinate with property managers to arrange appropriate roof and interior access where necessary. Examining both the affected units and the roofing system above them allows us to better understand the problem and determine what repairs are needed.',
     ],
   },
   {
     slug: 'multi-family-roof-maintenance',
     name: 'Multi-Family Roof Maintenance & Inspection',
     description:
-      'Set up roof inspections and maintenance planning for Houston apartment and townhome properties, one building at a time.',
+      'For a property with numerous buildings, keeping a straightforward inventory of each roof can make maintenance decisions considerably easier.',
     ...apartmentRoofImage,
     inquiryService: 'multi-family-roofing',
-    sectionHeading: 'Tracking roof condition across the property',
-    details: [
-      {
-        title: 'Start with a building inventory',
-        text: 'Record the roof material, known installation date, previous repairs and current concerns for each building. Add photos where they help show changes over time.',
-      },
-      {
-        title: 'Use findings to plan upcoming work',
-        text: 'Log repeated leaks, loose flashing and drainage problems beside each building. Keep those notes when setting priorities for repairs and future replacement.',
-      },
+    paragraphs: [
+      'For a property with numerous buildings, keeping a straightforward inventory of each roof can make maintenance decisions considerably easier. Roof type, installation date, previous repairs and recurring concerns all provide useful information when determining which buildings need attention first.',
+      "Houston's climate makes roof maintenance an ongoing consideration. Heat, humidity and prolonged sunlight affect roofing materials, while heavy rainfall can expose weaknesses in flashing and drainage systems. Properties with mature trees may also experience debris accumulation in gutters and drains, contributing to moisture problems around roof edges and fascia.",
+      'Storm Solutions Roofing can help property managers establish a maintenance approach suited to the needs of their community. Inspections before hurricane season and following major storms can provide useful information for annual repair budgets, reserve planning and future roof replacements.',
     ],
   },
   {
     slug: 'roof-insurance-claims',
     name: 'Roof Insurance Claims',
     description:
-      'Suspect storm damage to your Houston roof? Learn what to document for your insurance company and request a roofing inspection.',
+      'After a storm, the first priority is making sure your property is safe and preventing further damage where possible.',
     image: '/images/storm-roof.webp',
     imageAlt: 'Shingle roof after rain with storm clouds clearing overhead',
     inquiryService: 'roof-insurance-claims',
-    sectionHeading: 'What to do after roof damage',
-    details: [
-      {
-        title: 'Record what changed',
-        text: 'Write down the date of the storm and where damage or leaks appeared. Take photos from a safe location and keep receipts for any temporary work.',
-      },
-      {
-        title: 'Talk to your insurance company',
-        text: 'Report damage promptly and ask your insurer which photos, estimates and other records it needs. Your insurer can explain coverage, deductibles and the steps to file a claim.',
-      },
-      {
-        title: 'Get the roof inspected',
-        text: 'We can assess the roof, explain the visible damage and discuss repair or replacement options. Your insurer reviews the claim and makes the coverage decision.',
-      },
+    paragraphs: [
+      'After a storm, the first priority is making sure your property is safe and preventing further damage where possible. Note the date of the storm, photograph any visible damage from the ground or a window and keep receipts for temporary protective work. Events such as the May 2024 Houston derecho and Hurricane Beryl are reminders of how quickly severe weather can affect properties across Greater Houston.',
+      'Texas has specific insurance rules that homeowners should understand. Roofing contractors cannot waive or absorb your insurance deductible, and contractors performing the roofing work cannot act as your public insurance adjuster. Deductibles, coverage and claim deadlines vary by policy, so it is worth reviewing your insurance documents and speaking directly with your insurer.',
+      'Storm Solutions Roofing can inspect your property, document visible roof damage and provide a written estimate for recommended repairs or replacement. We can explain our findings and the construction work involved, while your insurance company determines coverage under your policy. Additional guidance is available through the Texas Department of Insurance storm recovery guide or its consumer help line at 800-252-3439.',
     ],
     resource: {
       label: 'Texas Department of Insurance storm recovery guide',
@@ -415,6 +336,15 @@ const roofingPages = [
     },
   },
 ] satisfies readonly ServicePage[];
+
+export const roofingProcess = {
+  description: 'Every project begins with understanding the condition of your roof.',
+  paragraphs: [
+    "Every project begins with understanding the condition of your roof. We examine the roofing surface, flashing, vents, drainage and accessible underlying areas where appropriate. We also ask about the property's history, including previous repairs, recurring leaks and any recent storm damage. Understanding these details helps guide our inspection.",
+    'After the inspection, we go over what we found and explain which repair or replacement options make sense for your property. We discuss materials, labor, pricing, cleanup and scheduling so you have a clear understanding of the proposed work before making a decision. Storm Solutions Roofing can also handle all necessary roofing permits as part of the project.',
+    'Once the work is complete, we review the finished roof with you and discuss any relevant maintenance or care recommendations. We provide the applicable project and warranty documentation for your records, giving you the information you need to look after your roofing system in the years ahead.',
+  ],
+} as const;
 
 export const servicePages: readonly ServicePage[] = [...services, ...roofingPages];
 
