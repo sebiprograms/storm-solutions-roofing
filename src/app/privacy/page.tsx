@@ -55,8 +55,10 @@ export default function PrivacyPage() {
               Your contact information is saved before the estimator begins a property lookup. The
               business can follow up even if you leave before completing an estimate. After you
               submit the estimate form, the website sends the property address to configured
-              geographic-data services to locate the building. Available data, its source and any
-              measurement assumptions are shown during the estimate.
+              geographic-data services to locate the building. These include Texas StratMap address
+              points and Harris County Appraisal District parcels, with Census address lookup as a
+              fallback. Available data, its source and any measurement assumptions are shown during
+              the estimate.
             </p>
             <p>
               Building measurements, your roofing selections and a preliminary price range can be
