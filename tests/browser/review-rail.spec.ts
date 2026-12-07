@@ -206,7 +206,10 @@ test('continuous reviews loop upward without duplicate nodes, jumps or a taller 
   await section.evaluate(async (element) => {
     await Promise.all(
       Array.from(element.querySelectorAll('[data-review-reveal]')).flatMap((target) =>
-        target.getAnimations().map((animation) => animation.finished.catch(() => {})),
+        target
+          .getAnimations()
+          .filter((animation) => animation.playState === 'running')
+          .map((animation) => animation.finished.catch(() => {})),
       ),
     );
   });
