@@ -37,7 +37,6 @@
 .mobileTrigger.mobileTrigger:focus-visible {
   background: #fff;
   color: var(--quote-purple);
-  box-shadow: inset 0 0 0 1px var(--quote-purple);
 }
 
 .plus {

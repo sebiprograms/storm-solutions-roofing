@@ -176,6 +176,7 @@
 .link.quoteButton:focus-visible {
   background: #fff;
   color: var(--quote-purple);
+  border-color: #fff;
 }
 
 .editorial .heading {
