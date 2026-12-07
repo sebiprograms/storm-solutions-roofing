@@ -53,8 +53,12 @@ async function advanceScroll(page: Page, milliseconds: number) {
 
 async function sampleEntrance(target: Locator) {
   await expect
-    .poll(() => target.evaluate((element) => element.getAnimations().length))
-    .toBeGreaterThan(0);
+    .poll(() =>
+      target.evaluate((element) =>
+        element.getAnimations().some((animation) => animation.playState === 'running'),
+      ),
+    )
+    .toBe(true);
   return target.evaluate((element) => {
     const animation = element.getAnimations()[0];
     const timing = animation.effect!.getTiming();
@@ -157,6 +161,97 @@ for (const mobile of [false, true]) {
       hasTouch: mobile,
     });
 
+    test('refreshing then entering the review section reveals it once without a visible flash', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto('/');
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready);
+      const heading = page.locator('[data-review-entry] #clients-heading');
+      await expect(heading).toHaveCSS('opacity', '0');
+      const prepared = await heading.evaluate((element) => ({
+        top: element.getBoundingClientRect().top,
+        viewport: window.innerHeight,
+        count: element.getAnimations().length,
+        state: element.getAnimations()[0]?.playState,
+      }));
+      expect(prepared.top).toBeGreaterThan(prepared.viewport);
+      expect(prepared.count).toBe(1);
+      expect(prepared.state).toBe('paused');
+
+      const entry = await heading.evaluate(async (element) => {
+        const animation = element.getAnimations()[0];
+        const top = element.getBoundingClientRect().top + window.scrollY;
+        const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+        // Expose only the bottom strip, before the observer's inset entry threshold.
+        window.scrollTo({ top: top - window.innerHeight + 24, behavior: 'instant' });
+        await frame();
+        await frame();
+        const strip = {
+          visible: window.innerHeight - element.getBoundingClientRect().top,
+          opacity: Number(getComputedStyle(element).opacity),
+          state: animation.playState,
+          sameAnimation: element.getAnimations()[0] === animation,
+        };
+
+        const samples: { opacity: number; sameAnimation: boolean; running: boolean }[] = [];
+        const started = performance.now();
+        let running = false;
+        window.scrollTo({ top: top - window.innerHeight * 0.55, behavior: 'instant' });
+        await new Promise<void>((resolve) => {
+          const sample = (now: number) => {
+            const active = element.getAnimations();
+            const current = active[0];
+            running ||= animation.playState === 'running';
+            const opacity = Number(getComputedStyle(element).opacity);
+            samples.push({
+              opacity,
+              sameAnimation: active.length === 0 || (active.length === 1 && current === animation),
+              running: animation.playState === 'running',
+            });
+            if ((running && active.length === 0 && opacity === 1) || now - started > 2000) {
+              resolve();
+            } else requestAnimationFrame(sample);
+          };
+          requestAnimationFrame(sample);
+        });
+        return { strip, samples };
+      });
+      expect(entry.strip.visible).toBeGreaterThan(0);
+      expect(entry.strip.visible).toBeLessThan(30);
+      expect(entry.strip.opacity).toBe(0);
+      expect(entry.strip.state).toBe('paused');
+      expect(entry.strip.sameAnimation).toBe(true);
+      expect(entry.samples.filter((sample) => sample.running).length).toBeGreaterThan(2);
+      expect(entry.samples.some((sample) => sample.opacity > 0 && sample.opacity < 1)).toBe(true);
+      for (let index = 0; index < entry.samples.length; index += 1) {
+        expect(entry.samples[index].sameAnimation).toBe(true);
+        if (index > 0) {
+          expect(entry.samples[index].opacity + 0.000001).toBeGreaterThanOrEqual(
+            entry.samples[index - 1].opacity,
+          );
+        }
+      }
+      expect(entry.samples.at(-1)?.opacity).toBe(1);
+      expect(await heading.evaluate((element) => element.getAnimations().length)).toBe(0);
+
+      const top = await heading.evaluate(
+        (element) => element.getBoundingClientRect().top + window.scrollY,
+      );
+      await setPosition(page, 0);
+      await setPosition(page, top - (mobile ? 600 : 450));
+      await heading.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      await expect(heading).toHaveCSS('opacity', '1');
+      expect(await heading.evaluate((element) => element.getAnimations().length)).toBe(0);
+    });
+
     test('reviews fade and rise without changing layout, while focus and reduced motion reveal content', async ({
       page,
     }) => {
@@ -168,6 +263,10 @@ for (const mobile of [false, true]) {
       if (mobile) await expect(page.locator('html')).not.toHaveClass(/\blenis\b/);
 
       const heading = section.locator('#clients-heading');
+      // Wait for hydration to prepare the offscreen entrance before scrolling its SSR content.
+      await expect
+        .poll(() => heading.evaluate((element) => element.getAnimations()[0]?.playState))
+        .toBe('paused');
       const top = await heading.evaluate(
         (element) => element.getBoundingClientRect().top + window.scrollY,
       );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 const delays: Record<string, number> = {
   mark: 0,
@@ -19,17 +19,46 @@ export function ReviewsEntrance({
 }) {
   const section = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = section.current;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!element || reduced.matches || typeof element.animate !== 'function') return;
+    if (
+      !element ||
+      reduced.matches ||
+      typeof element.animate !== 'function' ||
+      typeof IntersectionObserver === 'undefined'
+    )
+      return;
 
     const targets = Array.from(element.querySelectorAll<HTMLElement>('[data-review-reveal]'));
     const animations = new Map<HTMLElement, Animation>();
     const seen = new Set<HTMLElement>();
     for (const target of targets) {
       const bounds = target.getBoundingClientRect();
-      if (bounds.top < window.innerHeight && bounds.bottom > 0) seen.add(target);
+      if (bounds.top < window.innerHeight || target.contains(document.activeElement)) {
+        seen.add(target);
+        continue;
+      }
+      const animation = target.animate(
+        [
+          { opacity: 0, transform: 'translateY(20px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        {
+          id: 'review-entrance',
+          duration: 620,
+          delay: delays[target.dataset.reviewReveal || ''] || 0,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'both',
+        },
+      );
+      animation.pause();
+      animation.currentTime = 0;
+      animations.set(target, animation);
+      animation.onfinish = () => {
+        animations.delete(target);
+        animation.cancel();
+      };
     }
 
     const observer = new IntersectionObserver(
@@ -40,25 +69,12 @@ export function ReviewsEntrance({
           observer.unobserve(target);
           if (seen.has(target) || reduced.matches) continue;
           seen.add(target);
-          if (target.contains(document.activeElement)) continue;
-          const animation = target.animate(
-            [
-              { opacity: 0, transform: 'translateY(20px)' },
-              { opacity: 1, transform: 'translateY(0)' },
-            ],
-            {
-              id: 'review-entrance',
-              duration: 620,
-              delay: delays[target.dataset.reviewReveal || ''] || 0,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-              fill: 'backwards',
-            },
-          );
-          animations.set(target, animation);
-          animation.onfinish = () => {
-            animations.delete(target);
+          const animation = animations.get(target);
+          if (!animation) continue;
+          if (target.contains(document.activeElement)) {
             animation.cancel();
-          };
+            animations.delete(target);
+          } else animation.play();
         }
       },
       { rootMargin: '0px 0px -10% 0px' },
@@ -91,6 +107,7 @@ export function ReviewsEntrance({
       element.removeEventListener('focusin', revealFocused);
       reduced.removeEventListener('change', onPreference);
       animations.forEach((animation) => animation.cancel());
+      animations.clear();
     };
   }, []);
 
