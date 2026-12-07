@@ -4,6 +4,12 @@ import { GoogleMark } from './google-mark';
 import { ReviewRail } from './review-rail';
 import styles from './client-reviews.module.css';
 
+const reviewDate = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 export function ClientReviews() {
   if (customerReviews.length === 0) return null;
 
@@ -71,6 +77,9 @@ function ReviewCard({ review, featured = false }: { review: CustomerReview; feat
       </blockquote>
       <figcaption className={styles.author}>
         <strong>{review.name}</strong>
+        <time className={styles.date} dateTime={review.publishedMonth}>
+          {reviewDate.format(new Date(`${review.publishedMonth}-01T00:00:00Z`))}
+        </time>
         <cite>
           <a
             href={review.url}
@@ -79,7 +88,7 @@ function ReviewCard({ review, featured = false }: { review: CustomerReview; feat
             aria-label={`Google review by ${review.name}`}
           >
             <GoogleMark size={22} />
-            <span>Google review</span>
+            <span>View Google profile</span>
           </a>
         </cite>
       </figcaption>
