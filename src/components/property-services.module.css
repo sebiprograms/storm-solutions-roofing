@@ -117,21 +117,14 @@
   border-top: 0;
 }
 
-.dark::before,
 .dark::after {
   position: absolute;
   z-index: -1;
   inset: 0 auto auto 0;
-  width: min(60%, 900px);
+  width: min(76%, 1200px);
   aspect-ratio: 1;
   pointer-events: none;
   content: '';
-}
-
-.dark::before {
-  background: #172023;
-  opacity: 1;
-  filter: none;
 }
 
 .dark::after {
@@ -244,11 +237,10 @@
 }
 
 @media (max-width: 760px) {
-  .dark::before,
   .dark::after {
     top: 0;
     left: 0;
-    width: 92%;
+    width: 100%;
   }
 
   .dark .content {
