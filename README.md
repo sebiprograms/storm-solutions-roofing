@@ -50,7 +50,9 @@ Home; services overview; standing seam metal; asphalt shingles; inspections and 
 
 The homepage work showcase uses company photos and a controllable background video. The estimator opens from a fixed green desktop tab or the mobile contact bar, saves contact details first and requires a valid server session before geographic lookup or pricing. Customers confirm or trace their roof over public aerial imagery and choose Flat, Shallow, Medium or Steep. Area and pricing calculations are deterministic and use no LLM inference or paid per-property service. The mobile/tablet menu uses a native disclosure enhanced with link-close and Escape behavior.
 
-Google satellite identification is an optional visual provider, configured after lead capture through a restricted browser key. Its polygons are independently sourced and cannot be edited on Google imagery. Missing configuration retains the public-imagery estimator. Direct Google/public-editor switching is disabled by default because Google's standard terms restrict linked non-Google maps; the separate license flag requires actual applicable permission. See [Google Maps configuration, licensing and costs](docs/google-maps.md). Google imagery has not been compared live without a configured key.
+ArcGIS World Imagery is the preferred visual provider when `ARCGIS_BROWSER_API_KEY` is configured. It uses the official MapLibre ArcGIS plugin and authenticated `arcgis/imagery` style after lead capture. Customers select independent green building outlines; manual edits use the separate USDA NAIP view and preserve the same geometry/session. A missing key or imagery failure retains the NAIP estimator. The project's key was configured for **Vercel Preview only on 7 December 2026**. No paid billing or subscription was activated by this work; account PAYG status still requires owner verification and must remain disabled. See [ArcGIS setup, licensing and costs](docs/arcgis-imagery.md). Consult [verification](docs/verification.md) and the [imagery quality record](docs/imagery-quality.md) for the authenticated ten-property visual review; key configuration alone does not establish image quality.
+
+The current Preview credential was rejected by Esri with **HTTP 401 / error 498, Token Invalid**. An authorized hosted test saved one synthetic lead and automatically loaded newer USDA NAIP fallback imagery. No ArcGIS image was displayed, so its ten-property visual acceptance remains blocked pending a valid replacement credential. No customer-facing ArcGIS clarity improvement is claimed from that test.
 
 ## Architecture
 
@@ -61,7 +63,7 @@ Google satellite identification is an optional visual provider, configured after
 - `src/app/api/inquiries/` and `src/app/api/estimator/` — validated, bounded, spam-protected lead and estimate endpoints.
 - `src/lib/public-roof-data.ts` and `public-roof-property.ts` — bounded public footprint, aerial imagery and address lookup.
 - `src/components/roof-picker.tsx` — visual provider selection, persistent map lifecycle and licensed editor separation.
-- `src/components/google-roof-map.tsx` and `measurement-roof-map.tsx` — Google identification and the independent public-imagery editor.
+- `src/components/arcgis-roof-map.tsx` and `measurement-roof-map.tsx` — ArcGIS identification and the independent NAIP editor.
 - `src/lib/confirmed-roof.ts` and `roof-estimate.ts` — confirmed geometry, slope, overlap validation and approved pricing calculations.
 - `src/lib/roof-benchmark.ts` — comparison with independently verified roof areas, with separate calibration and validation sets.
 - `db/` — reviewed database migration and setup tooling.
@@ -74,7 +76,7 @@ Google satellite identification is an optional visual provider, configured after
 - [Asset documentation](docs/assets.md)
 - [Lead delivery contract and configuration](docs/lead-delivery.md)
 - [Public roof data, licensing and approved preliminary pricing](docs/roof-data.md)
-- [Optional Google Maps setup and verification limits](docs/google-maps.md)
+- [ArcGIS imagery setup, licensing and verification limits](docs/arcgis-imagery.md)
 - [Quote implementation report and remaining dependencies](docs/quote-system.md)
 - [Verification and measured performance](docs/verification.md)
 - [Launch dependencies and migration](docs/launch.md)
