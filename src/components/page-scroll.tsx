@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import type Lenis from 'lenis';
+import { attachReviewsScrollGuide } from '@/lib/reviews-scroll-guide';
 
 export function PageScroll() {
   useEffect(() => {
@@ -10,13 +11,16 @@ export function PageScroll() {
     );
     let active = true;
     let scroll: Lenis | undefined;
+    let guide: ReturnType<typeof attachReviewsScrollGuide> | undefined;
     const updateLock = () => {
       if (!scroll) return;
       const locked = [document.documentElement, document.body].some((element) =>
         ['hidden', 'clip'].includes(element.style.overflowY),
       );
-      if (locked) scroll.stop();
-      else scroll.start();
+      if (locked) {
+        guide?.cancel();
+        scroll.stop();
+      } else scroll.start();
     };
     const lockObserver = new MutationObserver(updateLock);
     lockObserver.observe(document.documentElement, {
@@ -27,6 +31,8 @@ export function PageScroll() {
 
     async function update() {
       if (!preference.matches) {
+        guide?.destroy();
+        guide = undefined;
         scroll?.destroy();
         scroll = undefined;
         return;
@@ -43,6 +49,7 @@ export function PageScroll() {
         syncTouch: false,
         prevent: (node) => node.tagName === 'DIALOG' || node.classList.contains('maplibregl-map'),
       });
+      guide = attachReviewsScrollGuide(scroll);
       updateLock();
     }
 
@@ -50,14 +57,17 @@ export function PageScroll() {
       // Native scrolling remains available if the optional motion bundle cannot load.
       void update().catch(() => {});
     };
-    const reset = () => scroll?.reset();
+    const reset = () => {
+      guide?.cancel();
+      scroll?.reset();
+    };
     const onNativeScroll = () => {
       // Let focus, browser restoration and other native jumps interrupt wheel momentum.
       if (
         scroll?.isScrolling === 'smooth' &&
         Math.abs(window.scrollY - scroll.animatedScroll) > 2
       ) {
-        scroll.reset();
+        reset();
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -80,6 +90,7 @@ export function PageScroll() {
       window.removeEventListener('pageshow', reset);
       window.removeEventListener('scroll', onNativeScroll);
       window.removeEventListener('keydown', onKeyDown);
+      guide?.destroy();
       scroll?.destroy();
     };
   }, []);
