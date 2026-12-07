@@ -3,7 +3,7 @@ import { site } from './site';
 export type CustomerReview = {
   name: string;
   quote: string;
-  rating: 1 | 2 | 3 | 4 | 5;
+  rating?: 1 | 2 | 3 | 4 | 5;
   url: string;
 };
 
@@ -35,5 +35,23 @@ export const customerReviews: readonly CustomerReview[] = [
       'The site preparation was methodical and detailed, ensuring the safety of our personal property. The installation and cleanup were performed as agreed, and the new roof looks great.',
     rating: 5,
     url: 'https://www.google.com/maps/contrib/104112330279972281751/reviews?hl=en-US',
+  },
+  {
+    name: 'AnthonyFrances G.',
+    quote:
+      'Storm Solutions Roofing and Construction did a fantastic job installing my new roof. Chandler was a pleasure to work with from start to finish.',
+    rating: 5,
+    url: 'https://www.google.com/maps/contrib/104195017350456403067/reviews?hl=en',
+  },
+  {
+    name: 'Kyle',
+    quote:
+      'He was easy to communicate with and did a great job following up throughout the project. His team did a fantastic job on the installation and my new roof looks great.',
+    url: site.googleReviews.url,
+  },
+  {
+    name: 'Steven C.',
+    quote: 'Excellent and professional roof repair service. Prompt and courteous workers.',
+    url: site.googleReviews.url,
   },
 ];

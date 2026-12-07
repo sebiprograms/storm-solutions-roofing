@@ -118,11 +118,11 @@ test('phone reviews scroll sideways while the page stays within the viewport', a
   const reviews = page.getByRole('group', { name: 'Customer reviews' });
   const cards = reviews.locator('figure');
   await reviews.scrollIntoViewIfNeeded();
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(7);
   await expect(cards.first()).toBeInViewport({ ratio: 1 });
   await expect(cards.last()).not.toBeInViewport();
   await reviews.hover();
-  await page.mouse.wheel(1400, 0);
+  await page.mouse.wheel(await reviews.evaluate((element) => element.scrollWidth), 0);
   await expect(cards.last()).toBeInViewport({ ratio: 0.95 });
   await expect(cards.first()).not.toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

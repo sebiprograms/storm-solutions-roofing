@@ -1,6 +1,7 @@
 'use client';
 
 import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import styles from './client-reviews.module.css';
 
 export function ReviewRail({ children }: { children: ReactNode }) {
@@ -8,7 +9,11 @@ export function ReviewRail({ children }: { children: ReactNode }) {
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const count = Children.count(children);
+  const [start, setStart] = useState(0);
+  const position = useRef(0);
+  const items = Children.toArray(children);
+  const count = items.length;
+  const ordered = [...items.slice(start), ...items.slice(0, start)];
 
   function advance(direction: number) {
     const element = viewport.current;
@@ -28,13 +33,85 @@ export function ReviewRail({ children }: { children: ReactNode }) {
   useEffect(() => {
     const element = viewport.current;
     if (!element) return;
+    const desktop = window.matchMedia('(min-width: 761px)');
+    let frame = 0;
+    const sizeRows = () => {
+      frame = 0;
+      if (!desktop.matches) {
+        element.style.removeProperty('height');
+        return;
+      }
+      const row = Math.ceil(
+        Math.max(
+          0,
+          ...Array.from(element.querySelectorAll('figure')).map((item) => {
+            const style = getComputedStyle(item);
+            return (
+              Array.from(item.children).reduce((height, child) => {
+                const childStyle = getComputedStyle(child);
+                return (
+                  height +
+                  child.getBoundingClientRect().height +
+                  parseFloat(childStyle.marginTop) +
+                  parseFloat(childStyle.marginBottom)
+                );
+              }, 0) +
+              parseFloat(style.paddingTop) +
+              parseFloat(style.paddingBottom) +
+              parseFloat(style.borderTopWidth)
+            );
+          }),
+        ),
+      );
+      if (!row) return;
+      const progress = element.scrollTop / (element.clientHeight / 2 || row);
+      element.style.height = `${row * 2}px`;
+      element.scrollTop = progress * row;
+      position.current = element.scrollTop;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(sizeRows);
+    };
+    const resize = new ResizeObserver(schedule);
+    resize.observe(element);
+    for (const item of element.querySelectorAll('figure')) {
+      for (const child of item.children) resize.observe(child);
+    }
+    desktop.addEventListener('change', schedule);
+    sizeRows();
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      desktop.removeEventListener('change', schedule);
+    };
+  }, [count]);
+
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
     const motion = window.matchMedia(
       '(min-width: 761px) and (prefers-reduced-motion: no-preference)',
     );
     let inView = false;
-    let timer: ReturnType<typeof setInterval> | undefined;
+    let frame = 0;
+    let lastTime = 0;
+    const step = (time: number) => {
+      const elapsed = lastTime ? Math.min(time - lastTime, 100) : 0;
+      lastTime = time;
+      position.current += elapsed * 0.012;
+      const row = element.firstElementChild?.getBoundingClientRect().height;
+      if (row) {
+        const passed = Math.floor(position.current / row);
+        if (passed > 0) {
+          position.current -= passed * row;
+          flushSync(() => setStart((current) => (current + passed) % count));
+        }
+        element.scrollTop = position.current;
+      }
+      frame = requestAnimationFrame(step);
+    };
     const update = () => {
-      clearInterval(timer);
+      cancelAnimationFrame(frame);
       const playing =
         count > 2 &&
         motion.matches &&
@@ -45,27 +122,23 @@ export function ReviewRail({ children }: { children: ReactNode }) {
         !focused;
       element.parentElement!.dataset.reviewMotion = playing ? 'playing' : 'paused';
       if (!playing) return;
-      timer = setInterval(() => {
-        const row = element.firstElementChild?.getBoundingClientRect().height;
-        if (!row) return;
-        const current = Math.round(element.scrollTop / row);
-        const next = current >= count - 2 ? 0 : current + 1;
-        element.scrollTo({ top: next * row, behavior: 'smooth' });
-      }, 8000);
+      position.current = element.scrollTop;
+      lastTime = 0;
+      frame = requestAnimationFrame(step);
     };
     const observer = new IntersectionObserver(
       ([entry]) => {
-        inView = entry.intersectionRatio >= 0.5;
+        inView = entry.isIntersecting;
         update();
       },
-      { threshold: 0.5 },
+      { threshold: 0 },
     );
     observer.observe(element);
     motion.addEventListener('change', update);
     document.addEventListener('visibilitychange', update);
     update();
     return () => {
-      clearInterval(timer);
+      cancelAnimationFrame(frame);
       observer.disconnect();
       motion.removeEventListener('change', update);
       document.removeEventListener('visibilitychange', update);
@@ -91,7 +164,7 @@ export function ReviewRail({ children }: { children: ReactNode }) {
           className={styles.motion}
           type="button"
           aria-label={paused ? 'Play review scrolling' : 'Pause review scrolling'}
-          onClick={() => setPaused(!paused)}
+          onClick={() => setPaused((current) => !current)}
         >
           {paused ? 'Play' : 'Pause'}
         </button>
@@ -137,7 +210,16 @@ export function ReviewRail({ children }: { children: ReactNode }) {
             setPaused(true);
         }}
       >
-        {children}
+        {ordered.map((item, index) => (
+          <div
+            className={styles.slot}
+            data-review-slot
+            key={(start + index) % count}
+            style={index > 1 ? { top: `${index * 50}%` } : undefined}
+          >
+            {item}
+          </div>
+        ))}
       </div>
     </div>
   );

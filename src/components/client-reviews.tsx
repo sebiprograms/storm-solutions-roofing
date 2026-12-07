@@ -10,45 +10,37 @@ export function ClientReviews() {
     <div className={styles.grid} role="group" aria-label="Customer reviews" tabIndex={0}>
       <ReviewCard review={customerReviews[0]} featured />
       <ReviewRail>
-        {customerReviews.slice(1).map((review, position) => (
-          <ReviewCard review={review} position={position} key={review.name} />
+        {customerReviews.slice(1).map((review) => (
+          <ReviewCard review={review} key={review.name} />
         ))}
       </ReviewRail>
     </div>
   );
 }
 
-function ReviewCard({
-  review,
-  featured = false,
-  position = 0,
-}: {
-  review: CustomerReview;
-  featured?: boolean;
-  position?: number;
-}) {
+function ReviewCard({ review, featured = false }: { review: CustomerReview; featured?: boolean }) {
+  const rating = review.rating;
   return (
-    <figure
-      className={`${styles.card}${featured ? ` ${styles.featured}` : ''}`}
-      style={position > 1 ? { top: `${position * 50}%` } : undefined}
-    >
-      <div className={styles.rating} role="img" aria-label={`${review.rating} out of 5 stars`}>
-        {[1, 2, 3, 4, 5].map((star) => (
-          <svg
-            key={star}
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill={star <= review.rating ? 'currentColor' : 'none'}
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m12 2.5 2.94 5.96 6.58.95-4.76 4.64 1.12 6.55L12 17.51 6.12 20.6l1.12-6.55L2.48 9.4l6.58-.95L12 2.5Z" />
-          </svg>
-        ))}
-      </div>
+    <figure className={`${styles.card}${featured ? ` ${styles.featured}` : ''}`}>
+      {rating !== undefined ? (
+        <div className={styles.rating} role="img" aria-label={`${rating} out of 5 stars`}>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <svg
+              key={star}
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill={star <= rating ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m12 2.5 2.94 5.96 6.58.95-4.76 4.64 1.12 6.55L12 17.51 6.12 20.6l1.12-6.55L2.48 9.4l6.58-.95L12 2.5Z" />
+            </svg>
+          ))}
+        </div>
+      ) : null}
       <blockquote className={styles.quote}>
         <p>{review.quote}</p>
       </blockquote>

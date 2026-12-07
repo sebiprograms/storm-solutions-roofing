@@ -136,27 +136,31 @@
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
-  scroll-behavior: smooth;
-  scroll-snap-type: y mandatory;
+  overflow-anchor: none;
+  scroll-behavior: auto;
   scrollbar-width: thin;
   scrollbar-color: #b7bcc0 transparent;
   scrollbar-gutter: stable;
   padding-right: 12px;
 }
 
-.viewport > .card {
-  scroll-snap-align: start;
+.slot {
+  min-width: 0;
 }
 
 /* Later reviews scroll beneath the two rows without increasing the section height. */
-.viewport > .card:nth-child(n + 3) {
+.slot:nth-child(n + 3) {
   position: absolute;
   left: 0;
   right: 12px;
   height: 50%;
 }
 
-.viewport > .card > * {
+.slot > .card {
+  height: 100%;
+}
+
+.slot > .card > * {
   flex-shrink: 0;
 }
 
@@ -172,12 +176,19 @@
 
 @media (max-width: 760px) {
   .feed,
-  .viewport {
+  .viewport,
+  .slot {
     display: contents;
   }
 
   .controls {
     display: none;
+  }
+
+  .slot:nth-child(n + 3) {
+    position: static;
+    height: auto;
+    inset: auto;
   }
 
   .grid {
@@ -194,7 +205,7 @@
   }
 
   .card,
-  .viewport > .card:nth-child(n + 3),
+  .slot > .card,
   .featured {
     position: static;
     grid-column: auto;
