@@ -15,7 +15,7 @@ export const site = {
 
 export const socialImage = {
   url: new URL(
-    '/images/storm-solutions-card.png',
+    '/images/storm-solutions-woodlands-card.png',
     process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : site.url,
@@ -23,5 +23,5 @@ export const socialImage = {
   width: 1200,
   height: 630,
   type: 'image/png',
-  alt: `${site.name} — ${site.serviceArea}`,
+  alt: `Storm Solutions Roofing logo and name over finished roofs in The Woodlands — ${site.serviceArea}`,
 } as const;
