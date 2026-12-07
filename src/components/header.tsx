@@ -3,10 +3,11 @@ import { Brand } from './brand';
 import { DesktopNav } from './desktop-nav';
 import { site } from '@/lib/site';
 import { MobileMenu } from './mobile-menu';
+import { HeaderSurface } from './header-surface';
 
 export function Header() {
   return (
-    <header className="site-header">
+    <HeaderSurface>
       <Brand />
       <a className="header-phone" href={site.phoneHref} aria-label={`Call ${site.phone}`}>
         {site.phone}
@@ -16,6 +17,6 @@ export function Header() {
       </Link>
       <DesktopNav />
       <MobileMenu />
-    </header>
+    </HeaderSurface>
   );
 }

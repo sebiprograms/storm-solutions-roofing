@@ -186,6 +186,22 @@ textarea:focus-visible {
   top: 0;
   z-index: 40;
   border-bottom: 1px solid var(--line);
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+.site-header[data-scrolled='true'] {
+  background-color: #dedfdbee;
+  border-bottom-color: #bfc2bb9c;
+  box-shadow: 0 4px 22px #2426230a;
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .site-header[data-scrolled='true'] {
+    background-color: #d8dad4c2;
+  }
 }
 .brand {
   display: inline-flex;
