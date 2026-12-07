@@ -2,17 +2,20 @@
 
 import Image from 'next/image';
 import { useEffect, useRef } from 'react';
-import truckBody from '../../public/images/ssr-truck-body.webp';
+import truckBody from '../../public/images/ssr-truck-perspective.webp';
+import truckTire from '../../public/images/ssr-truck-tire.webp';
 import styles from './truck-journey.module.css';
 
 export function TruckJourney() {
   const bandRef = useRef<HTMLDivElement>(null);
   const truckRef = useRef<HTMLDivElement>(null);
+  const frontWheelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const band = bandRef.current;
     const truck = truckRef.current;
-    if (!band || !truck) return;
+    const frontWheel = frontWheelRef.current;
+    if (!band || !truck || !frontWheel) return;
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
@@ -35,7 +38,7 @@ export function TruckJourney() {
         Math.max(0, (viewport - bounds.top) / (viewport + bounds.height)),
       );
       const distance = (bounds.width + width) * progress;
-      const circumference = width * 0.162 * Math.PI;
+      const circumference = frontWheel.offsetWidth * Math.PI;
       truck.style.setProperty('--truck-x', `${distance - width}px`);
       truck.style.setProperty('--wheel-turn', `${(distance / circumference) * 360}deg`);
     };
@@ -51,6 +54,7 @@ export function TruckJourney() {
     observer.observe(band);
     resize.observe(band);
     resize.observe(truck);
+    resize.observe(frontWheel);
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
     window.addEventListener('pageshow', schedule);
@@ -73,11 +77,29 @@ export function TruckJourney() {
       <div className={styles.road} />
       <div ref={truckRef} className={styles.truck} data-truck-vehicle>
         <div className={styles.shadow} />
-        <div className={`${styles.wheel} ${styles.rearWheel}`} data-truck-wheel>
-          <Image src="/images/ssr-truck-wheel.svg" alt="" width={200} height={200} />
+        <div className={`${styles.contact} ${styles.rearContact}`} />
+        <div className={`${styles.contact} ${styles.frontContact}`} />
+        <div className={`${styles.wheel} ${styles.rearWheel}`}>
+          <div className={styles.wheelProjection}>
+            <Image
+              className={styles.wheelFace}
+              src={truckTire}
+              alt=""
+              sizes="(max-width: 760px) 42px, 72px"
+              data-truck-wheel
+            />
+          </div>
         </div>
-        <div className={`${styles.wheel} ${styles.frontWheel}`} data-truck-wheel>
-          <Image src="/images/ssr-truck-wheel.svg" alt="" width={200} height={200} />
+        <div ref={frontWheelRef} className={`${styles.wheel} ${styles.frontWheel}`}>
+          <div className={styles.wheelProjection}>
+            <Image
+              className={styles.wheelFace}
+              src={truckTire}
+              alt=""
+              sizes="(max-width: 760px) 50px, 84px"
+              data-truck-wheel
+            />
+          </div>
         </div>
         <Image
           className={styles.body}

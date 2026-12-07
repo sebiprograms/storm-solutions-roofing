@@ -139,6 +139,8 @@ The official `@esri/maplibre-arcgis` adapter is pinned to version 1.3.3. Its unm
 
 ## SSR truck animation — 7 December 2026
 
+The current homepage uses the [truck depth refinement](truck-artwork.md): a shallow front three-quarter body and textured tires with recessed rims. The following records the original side-profile version retained as a source reference.
+
 `public/images/ssr-truck-body.webp` is a decorative three-dimensional-style truck render generated with the built-in image tool using the user's supplied SSR truck photograph as its reference. It is separate from the authentic company project gallery and makes no additional certification claims. The original transparent PNG remains outside the repository; Sharp resizes it to 1600 × 533 and converts it to WebP at quality 90 with full alpha quality. The local `public/images/ssr-truck-wheel.svg` is original vector artwork with separate rotating wheels. No Swell Roofing image, truck artwork or source code is copied.
 
 The body and wheels are layered in `TruckJourney`; scrolling determines their translation and wheel rotation. Reduced-motion preferences retain a stationary centred truck. The asset is decorative and hidden from assistive technology.
