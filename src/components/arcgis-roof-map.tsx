@@ -11,6 +11,7 @@ import type {
 import {
   ARCGIS_BASEMAP_STYLE,
   ARCGIS_PROPERTY_ZOOM,
+  arcgisIdentificationStyle,
   arcgisImageryMaxZoom,
   arcgisMapFailure,
   type ArcGISMapFailure,
@@ -125,7 +126,11 @@ function fitProperty(
         Math.max(...points.map((point) => point.latitude)),
       ],
     ],
-    { padding: { top: 40, left: 36, right: 36, bottom: 72 }, maxZoom: 19, duration: 0 },
+    {
+      padding: { top: 40, left: 36, right: 36, bottom: 72 },
+      maxZoom: Math.min(19, map.getMaxZoom()),
+      duration: 0,
+    },
   );
 }
 
@@ -315,6 +320,8 @@ export default function ArcGISRoofMap({
         fail('load');
         return;
       }
+      const identificationStyle = arcgisIdentificationStyle(style);
+      basemap.style = identificationStyle;
       maplibre.setWorkerUrl(`/vendor/maplibre/${maplibre.getVersion()}/maplibre-gl-worker.mjs`);
       const map = new maplibre.Map({
         container: container.current,
@@ -322,7 +329,7 @@ export default function ArcGISRoofMap({
         center: [location.longitude, location.latitude],
         zoom: ARCGIS_PROPERTY_ZOOM,
         minZoom: 15,
-        maxZoom: arcgisImageryMaxZoom(style),
+        maxZoom: arcgisImageryMaxZoom(identificationStyle),
         maxPitch: 0,
         pitch: 0,
         bearing: 0,

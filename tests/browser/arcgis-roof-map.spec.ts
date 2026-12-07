@@ -377,12 +377,15 @@ test('ArcGIS renders exact independent green outlines and submits them without t
 }) => {
   const snapshot = await mockSavedSession(page);
   await mockConfiguration(page);
-  await mockImagery(page);
+  const imagery = await mockImagery(page);
   const captured = await captureSelection(page);
   await page.goto('/');
   const dialog = await openQuote(page);
   await expect(dialog.getByRole('checkbox', { name: /This outline matches/ })).toBeDisabled();
   await chooseFirstOutline(dialog);
+  await expect(
+    satelliteMap(dialog).getByRole('button', { name: 'Zoom in', exact: true }),
+  ).toBeDisabled();
   await expect(dialog.getByRole('button', { name: 'Trace a roof', exact: true })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Adjust outline', exact: true })).toHaveCount(0);
   await expect(
@@ -414,6 +417,13 @@ test('ArcGIS renders exact independent green outlines and submits them without t
   await submitSelection(dialog);
   expect(captured[0].structures[0].candidateId).toBe('independent-candidate-1');
   expect(captured[0].structures[0].footprint).toEqual(snapshot.property!.candidates![0].footprint);
+  expect(imagery.tileUrls.length).toBeGreaterThan(0);
+  expect(
+    imagery.tileUrls.every((url) => {
+      const level = new URL(url).pathname.match(/\/arcgis-imagery\/(\d+)\//)?.[1];
+      return level !== undefined && Number(level) <= 19;
+    }),
+  ).toBe(true);
 });
 
 test('desktop canvas click selects the rendered green public polygon through native hit testing', async ({
