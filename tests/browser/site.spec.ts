@@ -125,8 +125,8 @@ test('phone reviews show one vertical review without a manually scrollable carou
   const rail = reviews.getByRole('region', { name: 'More customer reviews', exact: true });
   const cards = rail.locator('figure');
   await rail.scrollIntoViewIfNeeded();
-  await expect(reviews.locator('figure')).toHaveCount(7);
-  await expect(cards).toHaveCount(6);
+  await expect(reviews.locator('figure')).toHaveCount(8);
+  await expect(cards).toHaveCount(7);
   await expect(cards.first()).toBeInViewport({ ratio: 0.98 });
   await expect(cards.nth(1)).not.toBeInViewport({ ratio: 0.02 });
   const before = await cards

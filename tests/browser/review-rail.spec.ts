@@ -35,7 +35,7 @@ async function openReviews(page: Page, width = 1440, height = 1200) {
   const feed = page.locator('[data-review-feed]');
   const rail = page.getByRole('region', { name: 'More customer reviews', exact: true });
   await rail.scrollIntoViewIfNeeded();
-  await expect(rail.locator('figure')).toHaveCount(6);
+  await expect(rail.locator('figure')).toHaveCount(7);
   return { feed, rail };
 }
 
@@ -47,10 +47,32 @@ for (const width of [1024, 1440]) {
     await installPausedClock(page);
     const { feed, rail } = await openReviews(page, width);
     const reviews = page.getByRole('group', { name: 'Customer reviews', exact: true });
-    await expect(reviews.locator('figure')).toHaveCount(7);
+    await expect(reviews.locator('figure')).toHaveCount(8);
     await expect(reviews.locator('figure').first().locator('figcaption strong')).toHaveText(
       'Lloyd E.',
     );
+    await expect(reviews.locator('figcaption time')).toHaveCount(8);
+    for (const [name, month, label] of [
+      ['Lloyd E.', '2026-10', 'October 2026'],
+      ['Chris M.', '2026-11', 'November 2026'],
+      ['Lynn S.', '2026-09', 'September 2026'],
+      ['Tom M.', '2026-11', 'November 2026'],
+      ['AnthonyFrances G.', '2026-10', 'October 2026'],
+      ['Kyle', '2026-10', 'October 2026'],
+      ['Steven C.', '2026-11', 'November 2026'],
+      ['Kevin H.', '2026-09', 'September 2026'],
+    ]) {
+      const caption = reviews.locator('figcaption').filter({ hasText: name });
+      await expect(caption.locator('time')).toHaveAttribute('datetime', month);
+      await expect(caption.locator('time')).toHaveText(label);
+      await expect(caption.getByRole('link')).toHaveText('View Google profile');
+      expect(
+        await caption.evaluate((element) => Array.from(element.children, (child) => child.tagName)),
+      ).toEqual(['STRONG', 'TIME', 'CITE']);
+    }
+    await expect(
+      reviews.locator('figure').filter({ hasText: 'Kevin H.' }).getByRole('img'),
+    ).toHaveCount(0);
     await expect.poll(() => visibleReviewNames(rail)).toEqual(['Chris M.', 'Lynn S.']);
     await expect(feed).toHaveAttribute('data-review-motion', 'playing');
     await expect(rail).toHaveCSS('overflow-y', 'clip');
@@ -210,8 +232,8 @@ test('continuous reviews loop upward without duplicate nodes, jumps or a taller 
   expect(await originals.evaluate((nodes) => nodes.every((node) => node.isConnected))).toBe(true);
   await originals.dispose();
   const names = await reviews.locator('figcaption strong').allTextContents();
-  expect(names).toHaveLength(7);
-  expect(new Set(names).size).toBe(7);
+  expect(names).toHaveLength(8);
+  expect(new Set(names).size).toBe(8);
   expect(names).toEqual(
     expect.arrayContaining([
       'Lloyd E.',
@@ -219,6 +241,7 @@ test('continuous reviews loop upward without duplicate nodes, jumps or a taller 
       'Lynn S.',
       'Tom M.',
       'AnthonyFrances G.',
+      'Kevin H.',
       'Kyle',
       'Steven C.',
     ]),
@@ -237,7 +260,7 @@ test('reduced motion exposes a static full review list with every source link re
   await expect(feed).toHaveAttribute('data-review-motion', 'paused');
   await expect(rail).toHaveCSS('mask-image', 'none');
   const links = rail.getByRole('link');
-  await expect(links).toHaveCount(6);
+  await expect(links).toHaveCount(7);
   for (const link of await links.all()) {
     await expect(link).not.toHaveAttribute('tabindex', '-1');
   }

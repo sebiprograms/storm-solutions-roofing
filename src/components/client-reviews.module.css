@@ -63,6 +63,11 @@
   font-weight: 700;
 }
 
+.date {
+  color: #5c635e;
+  white-space: nowrap;
+}
+
 .author cite {
   font-style: normal;
 }
