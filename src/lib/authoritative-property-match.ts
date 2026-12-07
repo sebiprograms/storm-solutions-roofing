@@ -8,6 +8,8 @@ import {
   type RoofBuildingCandidate,
 } from './estimator-contract';
 import { distanceMeters, footprintAreaSqFt } from './roof-estimate';
+import type { ValidatedAddress } from './address-search-contract';
+import { normalizeAddressText } from './address-normalization';
 
 export const STRATMAP_ADDRESS_URL =
   'https://feature.geographic.texas.gov/arcgis/rest/services/Address_Points/stratmap_address_points_48_most_recent/MapServer/0';
@@ -631,18 +633,21 @@ function emptyEvidence(): AuthoritativePropertyAddress {
 async function resolveUncached(
   address: NormalizedPropertyAddress,
   fetchImpl: typeof fetch,
+  localPoint?: { point: AuthoritativeAddressPoint; conflict: boolean },
 ): Promise<AuthoritativePropertyAddress> {
   const result = emptyEvidence();
   const signal = AbortSignal.timeout(6_000);
   const names = streetQueryNames(address).map(sql).join(',');
   const [points, parcels] = await Promise.allSettled([
-    query(
-      STRATMAP_ADDRESS_URL,
-      `add_number IN (${[...new Set([address.number, `${address.number}${address.numberSuffix}`])].map(sql).join(',')}) AND UPPER(st_name) IN (${names}) AND post_code LIKE ${sql(`${address.postalCode}%`)} AND state = 'TX'`,
-      POINT_FIELDS,
-      fetchImpl,
-      signal,
-    ),
+    localPoint
+      ? Promise.resolve([])
+      : query(
+          STRATMAP_ADDRESS_URL,
+          `add_number IN (${[...new Set([address.number, `${address.number}${address.numberSuffix}`])].map(sql).join(',')}) AND UPPER(st_name) IN (${names}) AND post_code LIKE ${sql(`${address.postalCode}%`)} AND state = 'TX'`,
+          POINT_FIELDS,
+          fetchImpl,
+          signal,
+        ),
     query(
       HCAD_PARCELS_URL,
       `site_str_num = ${address.number} AND UPPER(site_str_name) IN (${names}) AND site_zip LIKE ${sql(`${address.postalCode}%`)}`,
@@ -652,9 +657,10 @@ async function resolveUncached(
     ),
   ]);
   const pointResult =
-    points.status === 'fulfilled'
+    localPoint ??
+    (points.status === 'fulfilled'
       ? uniquePoint(points.value, address)
-      : { point: null, conflict: points.reason instanceof IncompleteAddressMatch };
+      : { point: null, conflict: points.reason instanceof IncompleteAddressMatch });
   let parcelResult =
     parcels.status === 'fulfilled'
       ? uniqueParcel(parcels.value, address)
@@ -683,8 +689,8 @@ async function resolveUncached(
   if (pointResult.point)
     result.attribution.push({
       label:
-        'Texas Geographic Information Office; contributing 911 addressing authorities and H-GAC — StratMap address points, CC0-1.0',
-      url: STRATMAP_ADDRESS_URL,
+        'Texas Geographic Information Office; contributing 911 addressing authorities and H-GAC — StratMap address points',
+      url: pointResult.point.sourceUrl,
     });
   if (parcelResult.parcel)
     result.attribution.push({
@@ -726,11 +732,66 @@ export async function resolveAuthoritativePropertyAddress(
   {
     fetchImpl = fetch,
     cache = fetchImpl === fetch,
-  }: { fetchImpl?: typeof fetch; cache?: boolean } = {},
+    validatedAddress,
+  }: {
+    fetchImpl?: typeof fetch;
+    cache?: boolean;
+    validatedAddress?: ValidatedAddress;
+  } = {},
 ): Promise<AuthoritativePropertyAddress> {
+  // This hint is resolved from the private index and saved with the lead. Browser
+  // coordinates are never accepted, and the point alone cannot select a building.
+  const sameAddress =
+    validatedAddress &&
+    ['line1', 'city', 'state', 'postalCode'].every(
+      (key) =>
+        normalizeAddressText(address[key as keyof PropertyAddress]) ===
+        normalizeAddressText(validatedAddress[key as keyof PropertyAddress]),
+    );
+  const acquisitionCandidate = validatedAddress?.source.dateAcquired.replace(
+    /^(\d{4})(\d{2})(\d{2})$/,
+    '$1-$2-$3',
+  );
+  const acquired =
+    acquisitionCandidate && /^\d{4}-\d{2}-\d{2}$/.test(acquisitionCandidate)
+      ? new Date(`${acquisitionCandidate}T00:00:00.000Z`)
+      : null;
+  const acquisitionDate =
+    acquired &&
+    Number.isFinite(acquired.getTime()) &&
+    acquired.getTime() <= Date.now() &&
+    acquired.toISOString().slice(0, 10) === acquisitionCandidate
+      ? acquisitionCandidate
+      : undefined;
+  const localPoint =
+    sameAddress && validatedAddress
+      ? {
+          point: {
+            id: `${validatedAddress.source.archiveSha256}:${validatedAddress.source.sourceOrdinal}`,
+            coordinates: validatedAddress.coordinates,
+            source: 'stratmap' as const,
+            sourceUrl: validatedAddress.source.sourceUrl,
+            county: validatedAddress.county.toUpperCase().replace(/ COUNTY$/, ''),
+            ...(acquisitionDate ? { acquisitionDate } : {}),
+          },
+          conflict: validatedAddress.conflictingLocations,
+        }
+      : undefined;
   const normalized = normalizePropertyAddressForMatching(address);
-  if (!normalized) return emptyEvidence();
-  const key = JSON.stringify(normalized);
+  if (!normalized) {
+    const result = emptyEvidence();
+    if (localPoint) {
+      result.status = 'ambiguous';
+      result.coordinates = localPoint.point.coordinates;
+      result.addressPoint = localPoint.point;
+      result.attribution.push({
+        label: 'Texas StratMap address points',
+        url: localPoint.point.sourceUrl,
+      });
+    }
+    return result;
+  }
+  const key = JSON.stringify([normalized, localPoint]);
   const now = Date.now();
   if (cache) {
     const cached = publicAddressCache.get(key);
@@ -740,7 +801,7 @@ export async function resolveAuthoritativePropertyAddress(
     while (publicAddressCache.size >= MAX_CACHE_ENTRIES)
       publicAddressCache.delete(publicAddressCache.keys().next().value!);
   }
-  const pending = resolveUncached(normalized, fetchImpl).catch(() => emptyEvidence());
+  const pending = resolveUncached(normalized, fetchImpl, localPoint).catch(() => emptyEvidence());
   if (cache) publicAddressCache.set(key, { expires: now + CACHE_TTL_MS, result: pending });
   const result = await pending;
   if (cache && result.status === 'unavailable') publicAddressCache.delete(key);

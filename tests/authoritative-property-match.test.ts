@@ -8,6 +8,7 @@ import {
   resolveAuthoritativePropertyAddress,
 } from '../src/lib/authoritative-property-match';
 import { calculateRoofSurfaceArea } from '../src/lib/roof-estimate';
+import type { ValidatedAddress } from '../src/lib/address-search-contract';
 import {
   matchingAddress,
   matchingCandidate,
@@ -22,6 +23,63 @@ import {
   matchingRing,
   matchingSourceFetch,
 } from './fixtures/authoritative-property';
+
+test('a saved local source point skips the mutable address API but still requires independent parcel and building evidence', async () => {
+  const validatedAddress: ValidatedAddress = {
+    ...matchingAddress,
+    state: 'TX',
+    id: 'fixture',
+    label: 'fixture',
+    county: 'Harris',
+    coordinates: matchingOrigin,
+    conflictingLocations: false,
+    source: {
+      collectionId: 'be6d5f05-2f5f-4bb6-9717-1165de96e6cb',
+      releaseYear: 2026,
+      countyFips: 48201,
+      archiveSha256: 'a'.repeat(64),
+      sourceOrdinal: 461743,
+      dateAcquired: '2026-07-14',
+      dateUpdatedRaw: '',
+      sourceName: 'H-GAC',
+      sourceUrl: 'https://tnris-data-warehouse.s3.us-east-1.amazonaws.com/fixture.zip',
+    },
+  };
+  const requested: string[] = [];
+  const fetchImpl = matchingSourceFetch({ inspect: (url) => requested.push(url) });
+  const evidence = await resolveAuthoritativePropertyAddress(matchingAddress, {
+    validatedAddress,
+    fetchImpl,
+  });
+  assert.equal(
+    requested.some((url) => url.includes('/Address_Points/')),
+    false,
+  );
+  assert.ok(requested.some((url) => url.includes('/HCAD/')));
+  assert.equal(evidence.addressPoint?.id, `${'a'.repeat(64)}:461743`);
+  assert.equal(evidence.addressPoint?.acquisitionDate, '2026-07-14');
+  assert.ok(evidence.parcel);
+  const candidates = [
+    matchingCandidate('main', matchingMainRing),
+    matchingCandidate('garage', matchingGarageRing),
+    matchingCandidate('neighbor', matchingOtherRing),
+  ];
+  assert.equal(
+    rankAuthoritativeBuildings(evidence, candidates).selectedCandidateId,
+    candidates[0].id,
+  );
+  const pointOnly = await resolveAuthoritativePropertyAddress(matchingAddress, {
+    validatedAddress,
+    fetchImpl: matchingSourceFetch({ parcels: [] }),
+  });
+  assert.equal(rankAuthoritativeBuildings(pointOnly, candidates).selectedCandidateId, null);
+  const conflicting = await resolveAuthoritativePropertyAddress(matchingAddress, {
+    validatedAddress: { ...validatedAddress, conflictingLocations: true },
+    fetchImpl,
+  });
+  assert.equal(conflicting.status, 'ambiguous');
+  assert.equal(rankAuthoritativeBuildings(conflicting, candidates).selectedCandidateId, null);
+});
 
 test('address normalization preserves directions and matches street suffixes without fuzzy names', () => {
   const canonical = normalizePropertyAddressForMatching({

@@ -32,6 +32,7 @@ export default defineConfig({
       VERCEL: '',
       LEAD_STORAGE_MODE: 'local',
       LEAD_LOCAL_DB_PATH: process.env.STORM_E2E_DIRECTORY,
+      ADDRESS_AUTOCOMPLETE_ENABLED: 'false',
       LEAD_ADMIN_TOKEN: LEAD_TEST_ADMIN_TOKEN,
       LEAD_JOBS_TOKEN: LEAD_TEST_JOBS_TOKEN,
       LEAD_RATE_LIMIT_SECRET: 'local-browser-test-rate-limit-only-2026',

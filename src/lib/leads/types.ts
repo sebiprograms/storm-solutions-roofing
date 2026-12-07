@@ -5,6 +5,7 @@ import type {
   RoofEstimate,
   RoofProperty,
 } from '../estimator-contract';
+import type { ValidatedAddress } from '../address-search-contract';
 
 export type LeadStatus =
   | 'new_lead'
@@ -56,6 +57,7 @@ export type LeadRecord = {
   phone: string;
   address: string;
   addressParts: PropertyAddress | null;
+  validatedAddress?: ValidatedAddress;
   service: string;
   source: string;
   notes: string;
@@ -102,7 +104,11 @@ export type LeadReceipt = {
   localOnly: boolean;
 };
 
-export type EstimatorStart = LeadInput & { address: PropertyAddress; requestId: string };
+export type EstimatorStart = LeadInput & {
+  address: PropertyAddress;
+  requestId: string;
+  addressSelectionId?: string;
+};
 
 export type EstimatorSession = {
   token: string;
@@ -113,6 +119,9 @@ export type LeadServiceDependencies = {
   env: LeadEnvironment;
   now?: () => number;
   fetchImpl?: typeof fetch;
-  locateProperty?: (address: PropertyAddress) => Promise<RoofProperty>;
+  locateProperty?: (
+    address: PropertyAddress,
+    validatedAddress?: ValidatedAddress,
+  ) => Promise<RoofProperty>;
   calculateEstimate?: (property: RoofProperty, selection: EstimateSelection) => RoofEstimate;
 };
