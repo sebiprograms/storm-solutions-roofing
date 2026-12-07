@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import type { EstimatorSnapshot, RoofProperty } from '../../src/lib/estimator-contract';
 import { readLead } from './test-settings';
 
-const quoteLabel = 'Get a free quote';
+const quoteLabel = 'Instant free quote';
 const origin = 'http://127.0.0.1:3100';
 
 function customer() {
@@ -114,32 +114,61 @@ test('the quote drawer traps focus, restores the trigger and keeps measurement c
   await dialog.getByRole('button', { name: 'Close roofing estimator', exact: true }).click();
 });
 
-test('mobile uses one bottom quote control beside the callable phone number', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  const bar = page.getByRole('navigation', { name: 'Contact options', exact: true });
-  await expect(bar).toHaveCount(1);
-  await expect(bar).toBeVisible();
-  await expect(bar.getByRole('link', { name: 'Call (713) 909-4794', exact: true })).toHaveAttribute(
-    'href',
-    'tel:+17139094794',
-  );
-  await expect(page.getByRole('button', { name: quoteLabel, exact: true })).toHaveCount(1);
-  const trigger = bar.getByRole('button', { name: quoteLabel, exact: true });
-  await trigger.click();
-  const dialog = page.getByRole('dialog', { name: 'Get a free roof estimate', exact: true });
-  await expect(dialog.getByLabel('Full name', { exact: true })).toBeVisible();
-  await expect(bar).toBeHidden();
-  await expect
-    .poll(async () => Math.abs((await dialog.boundingBox())?.x ?? Infinity))
-    .toBeLessThan(0.5);
-  const box = (await dialog.boundingBox())!;
-  expect(box.x).toBeCloseTo(0, 0);
-  expect(box.width).toBe(390);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.keyboard.press('Escape');
-  await expect(bar).toBeVisible();
-  await expect(trigger).toBeFocused();
+test.describe('phone quote controls', () => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  for (const viewport of [
+    { width: 320, height: 740 },
+    { width: 390, height: 844 },
+    { width: 667, height: 375 },
+  ]) {
+    test(`mobile keeps the instant side tab and bottom contact action at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      const bar = page.getByRole('navigation', { name: 'Contact options', exact: true });
+      await expect(bar).toHaveCount(1);
+      await expect(bar).toBeVisible();
+      await expect(
+        bar.getByRole('link', { name: 'Call (713) 909-4794', exact: true }),
+      ).toHaveAttribute('href', 'tel:+17139094794');
+      const side = page.getByRole('button', { name: quoteLabel, exact: true });
+      const bottom = bar.getByRole('button', { name: 'Get a free quote', exact: true });
+      await expect(side).toHaveCount(1);
+      await expect(side).toBeInViewport({ ratio: 1 });
+      await expect(bottom).toBeInViewport({ ratio: 1 });
+      const startingBounds = (await side.boundingBox())!;
+      expect(startingBounds.width).toBeGreaterThanOrEqual(44);
+      expect(startingBounds.height).toBeGreaterThanOrEqual(44);
+      const barBounds = (await bar.boundingBox())!;
+      expect(startingBounds.y + startingBounds.height).toBeLessThanOrEqual(barBounds.y);
+
+      await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+      await expect(side).toBeInViewport({ ratio: 1 });
+      expect((await side.boundingBox())!.y).toBeCloseTo(startingBounds.y, 0);
+
+      for (const trigger of [side, bottom]) {
+        await trigger.tap();
+        const dialog = page.getByRole('dialog', { name: 'Get a free roof estimate', exact: true });
+        await expect(dialog.getByLabel('Full name', { exact: true })).toBeVisible();
+        await expect(side).toBeHidden();
+        await expect(bar).toBeHidden();
+        await expect
+          .poll(async () => Math.abs((await dialog.boundingBox())?.x ?? Infinity))
+          .toBeLessThan(0.5);
+        expect((await dialog.boundingBox())!.width).toBeCloseTo(viewport.width, 1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          viewport.width,
+        );
+        await dialog.getByRole('button', { name: 'Close roofing estimator', exact: true }).tap();
+        await expect(dialog).not.toBeVisible();
+        await expect(side).toBeVisible();
+        await expect(bar).toBeVisible();
+        await expect(trigger).toBeFocused();
+      }
+    });
+  }
 });
 
 test('invalid contact and property details remain editable without starting a lookup', async ({

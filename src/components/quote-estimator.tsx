@@ -643,7 +643,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
     <QuoteContext.Provider value={{ openQuote, isOpen }}>
       {children}
       <QuoteTrigger className={styles.tab}>
-        <span>Get a free quote</span>
+        <span>Instant free quote</span>
         <span className={styles.plus} aria-hidden="true">
           +
         </span>

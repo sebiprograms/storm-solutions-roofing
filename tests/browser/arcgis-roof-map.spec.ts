@@ -171,7 +171,7 @@ async function mockSavedSession(page: Page, snapshot = savedFixture()) {
 }
 
 async function openQuote(page: Page) {
-  await page.getByRole('button', { name: 'Get a free quote', exact: true }).click();
+  await page.getByRole('button', { name: 'Instant free quote', exact: true }).click();
   const dialog = page.locator('#roof-quote-dialog');
   await expect(dialog).toBeVisible();
   return dialog;
