@@ -18,6 +18,7 @@
   margin-bottom: 17px;
 }
 .mapShell {
+  isolation: isolate;
   position: relative;
   min-width: 0;
   overflow: hidden;

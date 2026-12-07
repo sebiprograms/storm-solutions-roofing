@@ -256,6 +256,59 @@ async function selectRenderedPolygon(page: Page, touch: boolean) {
   expect(captured[0].structures[0].footprint).toEqual(property.candidates[0].footprint);
 }
 
+async function closeAboveScrolledMap(page: Page, provider: 'arcgis' | 'naip', touch: boolean) {
+  await mockSavedSession(page);
+  await mockConfiguration(page, provider === 'arcgis');
+  await mockImagery(page);
+  await page.goto('/');
+  const dialog = await openQuote(page);
+  const map =
+    provider === 'arcgis'
+      ? satelliteMap(dialog)
+      : dialog.getByRole('region', { name: 'Aerial property map', exact: true });
+  await expect(map.locator('canvas')).toBeVisible();
+  if (provider === 'arcgis') {
+    await expect(dialog.getByText('Loading satellite imagery…', { exact: true })).toHaveCount(0);
+  } else {
+    await expect(dialog.getByRole('button', { name: 'Adjust outline', exact: true })).toBeEnabled();
+  }
+  const control =
+    provider === 'arcgis'
+      ? map.getByRole('button', { name: 'Zoom in', exact: true })
+      : dialog.locator('[aria-label="Map controls"]').getByRole('button', {
+          name: 'Zoom in',
+          exact: true,
+        });
+  await control.evaluate((button) => {
+    const drawer = button.closest('dialog')!;
+    const close = drawer.querySelector('[aria-label="Close roofing estimator"]')!;
+    const controlBox = button.getBoundingClientRect();
+    const closeBox = close.getBoundingClientRect();
+    drawer.scrollTop += controlBox.y + controlBox.height / 2 - (closeBox.y + closeBox.height / 2);
+  });
+  const close = dialog.getByRole('button', { name: 'Close roofing estimator', exact: true });
+  const closeBox = (await close.boundingBox())!;
+  const controlBox = (await control.boundingBox())!;
+  const point = { x: closeBox.x + closeBox.width / 2, y: closeBox.y + closeBox.height / 2 };
+  // Both controls occupy this screen point after scrolling. The sticky header must
+  // receive the interaction even though MapLibre's controls have their own z-index.
+  expect(point.x).toBeGreaterThanOrEqual(controlBox.x);
+  expect(point.x).toBeLessThanOrEqual(controlBox.x + controlBox.width);
+  expect(point.y).toBeGreaterThanOrEqual(controlBox.y);
+  expect(point.y).toBeLessThanOrEqual(controlBox.y + controlBox.height);
+  expect(
+    await close.evaluate((button) => {
+      const bounds = button.getBoundingClientRect();
+      return button.contains(
+        document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2),
+      );
+    }),
+  ).toBe(true);
+  if (touch) await page.touchscreen.tap(point.x, point.y);
+  else await page.mouse.click(point.x, point.y);
+  await expect(dialog).not.toBeVisible();
+}
+
 test.beforeEach(async ({ page, context }) => {
   const key = randomUUID().replaceAll('-', '');
   await context.setExtraHTTPHeaders({
@@ -432,6 +485,14 @@ test('desktop canvas click selects the rendered green public polygon through nat
   await selectRenderedPolygon(page, false);
 });
 
+for (const provider of ['arcgis', 'naip'] as const) {
+  test(`desktop close button stays above ${provider} controls scrolled under the sticky header`, async ({
+    page,
+  }) => {
+    await closeAboveScrolledMap(page, provider, false);
+  });
+}
+
 test('slope, material, results and reopening retain one ArcGIS map; reload resumes the saved result', async ({
   page,
 }) => {
@@ -512,6 +573,13 @@ test.describe('touchscreen phone', () => {
   }) => {
     await selectRenderedPolygon(page, true);
   });
+  for (const provider of ['arcgis', 'naip'] as const) {
+    test(`phone close button stays above ${provider} controls scrolled under the sticky header`, async ({
+      page,
+    }) => {
+      await closeAboveScrolledMap(page, provider, true);
+    });
+  }
   test('mobile measurement view edits permitted imagery and returns with geometry and slope intact', async ({
     page,
   }) => {
