@@ -19,10 +19,10 @@
 .road {
   position: absolute;
   right: 0;
-  bottom: 28px;
+  bottom: 10px;
   left: 0;
-  height: 1px;
-  background: #2426231c;
+  height: 45%;
+  background: radial-gradient(ellipse at 50% 100%, #2426230a, transparent 68%);
 }
 
 .truck {
@@ -33,7 +33,7 @@
   bottom: 25px;
   left: 0;
   width: var(--truck-width);
-  aspect-ratio: 2172 / 800;
+  aspect-ratio: 1600 / 652;
   transform: translate3d(var(--truck-x), 0, 0);
   will-change: transform;
 }
@@ -50,37 +50,86 @@
 
 .wheel {
   position: absolute;
-  top: 53%;
   z-index: 1;
-  width: 16.2%;
   aspect-ratio: 1;
-  transform: rotate(var(--wheel-turn));
-  will-change: transform;
 }
 
-.wheel img {
+.wheelProjection {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform: skewY(3.7deg) scaleX(0.82);
+  isolation: isolate;
+}
+
+.wheelProjection::before {
+  position: absolute;
+  z-index: -1;
+  inset: -8% -3% 32%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 30%, #080a0d, #171b1f 80%);
+  content: '';
+}
+
+.wheelProjection::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(165deg, #03060840, transparent 40% 65%, #03060826);
+  content: '';
+}
+
+.wheelFace {
   display: block;
   width: 100%;
   height: 100%;
+  transform: rotate(var(--wheel-turn));
+  transform-origin: 50% 50%;
+  will-change: transform;
 }
 
 .rearWheel {
-  left: 11.8%;
+  top: 45.86%;
+  left: 7.375%;
+  width: 15.625%;
 }
 
 .frontWheel {
-  left: 76.35%;
+  top: 50.92%;
+  left: 62.44%;
+  width: 18.75%;
 }
 
 .shadow {
   position: absolute;
-  right: 3%;
-  bottom: -2%;
-  left: 3%;
-  height: 7%;
+  right: 2%;
+  top: 81%;
+  left: 6%;
+  height: 12%;
   border-radius: 50%;
-  background: #24262326;
-  filter: blur(3px);
+  background: radial-gradient(ellipse, #14161a38, #14161a12 60%, transparent 74%);
+  filter: blur(5px);
+  transform: rotate(5deg);
+}
+
+.contact {
+  position: absolute;
+  height: 2%;
+  border-radius: 50%;
+  background: #10121670;
+  filter: blur(1.5px);
+}
+
+.rearContact {
+  top: 83.5%;
+  left: 8.9%;
+  width: 12.5%;
+}
+
+.frontContact {
+  top: 96%;
+  left: 64.2%;
+  width: 15.4%;
 }
 
 @media (max-width: 760px) {
@@ -91,7 +140,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .truck,
-  .wheel {
+  .wheelFace {
     will-change: auto;
   }
 }
