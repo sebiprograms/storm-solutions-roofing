@@ -5,4 +5,4 @@
     fill-rule="evenodd"
   />
   <path d="M424 57H550L470 173H528L315 370L397 218H332Z" fill="#969b9d" />
-</symbol><pattern id="marks" width="130" height="110" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><use href="#ssr" x="20" y="24" width="90" height="62"/></pattern></defs><path fill="url(#marks)" d="M0 0h1400v1400H0z"/></svg>
+</symbol><pattern id="marks" width="130" height="110" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><use href="#ssr" x="25" y="27.5" width="80" height="55"/></pattern></defs><path fill="url(#marks)" d="M0 0h1400v1400H0z"/></svg>
