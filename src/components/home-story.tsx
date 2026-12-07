@@ -10,8 +10,8 @@ export function HomeStory({ children }: { children: ReactNode }) {
     <>
       <div className={styles.background}>
         {children}
-        <PropertyServices />
         <WorkShowcase />
+        <PropertyServices appearance="dark" />
         <section className="process-section section" id="process" aria-labelledby="process-heading">
           <div className="process-heading">
             <h2 id="process-heading">What to expect</h2>
@@ -61,9 +61,9 @@ export function HomeStory({ children }: { children: ReactNode }) {
             </p>
             <Link
               href="/contact?service=roof-inspections-storm-damage"
-              className="button button-light"
+              className="button button-violet"
             >
-              Request an inspection <span aria-hidden="true">+</span>
+              Get a Free Quote <span aria-hidden="true">+</span>
             </Link>
           </div>
         </div>

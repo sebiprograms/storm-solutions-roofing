@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { QuoteTrigger } from './quote-estimator';
+import styles from './quote-estimator.module.css';
 import { site } from '@/lib/site';
 
 export function MobileContactBar() {
@@ -21,9 +22,9 @@ export function MobileContactBar() {
         </svg>
         <span>{site.phone}</span>
       </a>
-      <Link className="mobile-inspection" href="/contact#inspection">
-        Request inspection
-      </Link>
+      <QuoteTrigger className={`mobile-inspection ${styles.mobileTrigger}`}>
+        Get a free quote
+      </QuoteTrigger>
     </nav>
   );
 }

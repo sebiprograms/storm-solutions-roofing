@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { z } from 'zod';
 import { inquiryServiceSlugs } from './services';
+import { leadAttributionSchema } from './lead-attribution';
+import { getLeadService, type LeadService } from './leads/service';
+import type { LeadEnvironment } from './leads/types';
 
 const MAX_BODY_BYTES = 16_384;
 const MIN_FILL_TIME_MS = 2_000;
@@ -37,6 +37,8 @@ export const inquirySchema = z
     consent: z.literal(true, { error: 'Please agree to be contacted about your inquiry.' }),
     website: z.string().max(200).optional().default(''),
     startedAt: z.number().int().positive(),
+    requestId: z.uuid().optional(),
+    attribution: leadAttributionSchema.optional(),
   })
   .strict();
 
@@ -45,13 +47,8 @@ export type Inquiry = Pick<
   'name' | 'phone' | 'email' | 'service' | 'address' | 'details' | 'consent'
 >;
 
-type Environment = {
-  NODE_ENV?: string;
-  SITE_URL?: string;
-  LEAD_DELIVERY_MODE?: string;
-  LEAD_WEBHOOK_URL?: string;
-  LEAD_WEBHOOK_TOKEN?: string;
-};
+type Environment = LeadEnvironment;
+type InquiryLeadService = Pick<LeadService, 'createLead' | 'consumeRateLimit'>;
 
 type RateLimitResult = { allowed: boolean; retryAfter: number };
 type RateLimiter = (key: string, now: number) => RateLimitResult;
@@ -86,9 +83,10 @@ function reply(
   message: string,
   errors?: Record<string, string>,
   headers?: HeadersInit,
+  leadId?: string,
 ) {
   return Response.json(
-    { ok: status === 202, message, ...(errors ? { errors } : {}) },
+    { ok: status === 202, message, ...(errors ? { errors } : {}), ...(leadId ? { leadId } : {}) },
     {
       status,
       headers: { 'Cache-Control': 'no-store', ...headers },
@@ -151,41 +149,20 @@ function originAllowed(request: Request, siteUrl?: string, development = false) 
   }
 }
 
-function validWebhook(value?: string): value is string {
-  if (!value) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
-
-async function captureLocally(id: string, payload: object) {
-  const directory = path.join(process.cwd(), '.local', 'leads');
-  await mkdir(directory, { recursive: true, mode: 0o700 });
-  await writeFile(path.join(directory, `${id}.json`), JSON.stringify(payload, null, 2), {
-    mode: 0o600,
-    flag: 'wx',
-  });
-}
-
 type HandlerOptions = {
   env: Environment;
-  fetchImpl?: typeof fetch;
   now?: () => number;
   rateLimiter?: RateLimiter;
-  makeId?: () => string;
-  captureLocal?: typeof captureLocally;
+  getService?: () => Promise<InquiryLeadService>;
+  onSaved?: () => void;
 };
 
 export function createInquiryHandler({
   env,
-  fetchImpl = fetch,
   now = Date.now,
   rateLimiter = createRateLimiter(),
-  makeId = randomUUID,
-  captureLocal = captureLocally,
+  getService = () => getLeadService(env),
+  onSaved,
 }: HandlerOptions) {
   return async (request: Request): Promise<Response> => {
     if (!originAllowed(request, env.SITE_URL, env.NODE_ENV === 'development'))
@@ -228,7 +205,7 @@ export function createInquiryHandler({
       }
       return reply(400, 'Please check the highlighted fields.', errors);
     }
-    const { website, startedAt, ...inquiry } = parsed.data;
+    const { website, startedAt, requestId, attribution, ...inquiry } = parsed.data;
     if (website || time - startedAt < MIN_FILL_TIME_MS || time - startedAt > MAX_FILL_TIME_MS) {
       return reply(
         400,
@@ -236,40 +213,45 @@ export function createInquiryHandler({
       );
     }
 
-    const local = env.NODE_ENV === 'development' && env.LEAD_DELIVERY_MODE === 'local';
-    if (!local && !validWebhook(env.LEAD_WEBHOOK_URL)) return reply(503, DELIVERY_ERROR);
-    const payload = {
-      event: 'roofing.inquiry',
-      inquiryId: makeId(),
-      submittedAt: new Date(time).toISOString(),
-      inquiry,
-    };
     try {
-      if (local) {
-        await captureLocal(payload.inquiryId, payload);
+      const service = await getService();
+      const sharedRate = await service.consumeRateLimit(clientKey, 'inquiry-create');
+      if (!sharedRate.allowed)
         return reply(
-          202,
-          'Your request was saved for local testing. It has not been sent to Storm Solutions.',
+          429,
+          'Too many attempts. Please wait before trying again, or call us.',
+          undefined,
+          {
+            'Retry-After': String(sharedRate.retryAfter),
+          },
         );
-      }
-      const delivery = await fetchImpl(env.LEAD_WEBHOOK_URL!, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(env.LEAD_WEBHOOK_TOKEN ? { Authorization: `Bearer ${env.LEAD_WEBHOOK_TOKEN}` } : {}),
-          'Idempotency-Key': payload.inquiryId,
-        },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(8_000),
-        redirect: 'error',
-        cache: 'no-store',
+      const receipt = await service.createLead({
+        name: inquiry.name,
+        email: inquiry.email,
+        phone: inquiry.phone,
+        address: inquiry.address,
+        service: inquiry.service,
+        notes: inquiry.details,
+        consent: inquiry.consent,
+        source: 'website_inquiry',
+        requestId,
+        attribution,
       });
-      if (!delivery.ok) return reply(503, DELIVERY_ERROR);
+      try {
+        onSaved?.();
+      } catch {}
       return reply(
         202,
-        'Your inquiry has been received. Storm Solutions will follow up to discuss next steps. This is not an appointment confirmation.',
+        receipt.localOnly
+          ? 'Your request was saved for local testing. It has not been sent to Storm Solutions.'
+          : 'Your inquiry has been received. Storm Solutions will follow up to discuss next steps. This is not an appointment confirmation.',
+        undefined,
+        undefined,
+        receipt.leadId,
       );
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && 'status' in error && error.status === 409)
+        return reply(409, 'This submission has changed. Start a new inquiry and try again.');
       return reply(503, DELIVERY_ERROR);
     }
   };

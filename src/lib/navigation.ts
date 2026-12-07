@@ -8,7 +8,7 @@ export const navigationGroups = [
     links: [
       { href: '/services/asphalt-shingle-roofing', label: 'Asphalt Shingle Roofing' },
       { href: '/services/standing-seam-metal-roofing', label: 'Standing Seam Metal Roofing' },
-      { href: '/contact?service=roof-replacement', label: 'Request an Inspection' },
+      { href: '/contact?service=roof-replacement', label: 'Get a Free Quote' },
     ],
   },
   {
@@ -48,7 +48,7 @@ export const navigationGroups = [
     links: [
       { href: '/services/roof-inspections-storm-damage', label: 'Inspections & Storm Damage' },
       { href: '/services/hail-damage', label: 'Hail Damage' },
-      { href: '/contact?service=roof-insurance-claims', label: 'Request an Inspection' },
+      { href: '/contact?service=roof-insurance-claims', label: 'Get a Free Quote' },
     ],
   },
   {

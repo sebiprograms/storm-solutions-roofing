@@ -59,7 +59,7 @@ export default function GalleryPage() {
       <section className={styles.cta} aria-labelledby="gallery-quote-heading">
         <h2 id="gallery-quote-heading">Get a free quote</h2>
         <Link className="button button-violet" href="/contact">
-          Request an inspection <span aria-hidden="true">+</span>
+          Get a Free Quote <span aria-hidden="true">+</span>
         </Link>
       </section>
     </main>

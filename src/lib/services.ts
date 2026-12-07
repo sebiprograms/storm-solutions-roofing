@@ -400,7 +400,7 @@ export const propertyServices = [
       'Roof trouble can interrupt a working day. Talk with us about repairs or replacement for your commercial building.',
     links: [
       { label: 'Explore commercial roofing', href: '/services/commercial-roofing' },
-      { label: 'Request an inspection', href: '/contact?service=commercial-roofing' },
+      { label: 'Get a Free Quote', href: '/contact?service=commercial-roofing' },
     ],
   },
 ] as const;

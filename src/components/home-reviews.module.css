@@ -1,0 +1,89 @@
+.section {
+  padding-block: 88px;
+  background: var(--paper);
+}
+
+.heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 64px;
+}
+
+.heading h2 {
+  font-size: clamp(2.8rem, 4.2vw, 5rem);
+  line-height: 1.1;
+}
+
+.google {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 14px;
+  padding-block: 8px;
+}
+
+.google > strong {
+  font-size: clamp(2.75rem, 4vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.googleDetails {
+  display: grid;
+  gap: 5px;
+}
+
+.stars {
+  display: flex;
+  gap: 3px;
+  color: var(--violet);
+}
+
+.googleLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #5c635e;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.google:hover .googleLink {
+  color: var(--violet);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 1000px) {
+  .heading {
+    margin-bottom: 48px;
+  }
+}
+
+@media (max-width: 760px) {
+  .section {
+    padding-block: 58px;
+  }
+
+  .heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 26px;
+    margin-bottom: 34px;
+  }
+
+  .heading h2 {
+    font-size: 3rem;
+  }
+
+  .google {
+    gap: 12px;
+  }
+
+  .google > strong {
+    font-size: 2.75rem;
+  }
+}

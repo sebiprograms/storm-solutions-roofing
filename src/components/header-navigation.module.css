@@ -141,3 +141,24 @@ details[open] > summary .chevron {
   padding: 7px 0;
   font-size: 0.9375rem;
 }
+
+.desktopDropdown a.quoteLink,
+.mobileDropdown a.quoteLink {
+  justify-content: center;
+  margin-block: 5px;
+  padding: 10px 14px;
+  border: 1px solid var(--quote-purple);
+  background: var(--quote-purple);
+  color: #fff;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.desktopDropdown a.quoteLink:hover,
+.desktopDropdown a.quoteLink:focus-visible,
+.mobileDropdown a.quoteLink:hover,
+.mobileDropdown a.quoteLink:focus-visible {
+  background: #fff;
+  color: var(--quote-purple);
+}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { getInquiryService, inquiryServices } from '@/lib/services';
 import { site } from '@/lib/site';
+import { collectLeadAttribution } from '@/lib/lead-attribution';
 
 type FieldName = 'name' | 'phone' | 'email' | 'service' | 'address' | 'details' | 'consent';
 type Outcome =
@@ -39,6 +40,7 @@ export function InquiryForm({ initialService }: { initialService?: string }) {
   const statusRef = useRef<HTMLDivElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
   const startedAt = useRef(0);
+  const requestId = useRef('');
   const submitting = useRef(false);
   const activeRequest = useRef<AbortController | null>(null);
   const [pending, setPending] = useState(false);
@@ -47,6 +49,7 @@ export function InquiryForm({ initialService }: { initialService?: string }) {
 
   useEffect(() => {
     startedAt.current = Date.now();
+    requestId.current = crypto.randomUUID();
     return () => activeRequest.current?.abort();
   }, []);
 
@@ -93,6 +96,8 @@ export function InquiryForm({ initialService }: { initialService?: string }) {
           consent: data.get('consent') === 'on',
           website: data.get('website') || '',
           startedAt: startedAt.current,
+          requestId: requestId.current,
+          attribution: collectLeadAttribution(new URL(window.location.href), document.referrer),
         }),
         signal: controller.signal,
       });
@@ -132,6 +137,7 @@ export function InquiryForm({ initialService }: { initialService?: string }) {
 
   function startAgain() {
     startedAt.current = Date.now();
+    requestId.current = crypto.randomUUID();
     setOutcome(null);
     window.requestAnimationFrame(() =>
       formRef.current?.querySelector<HTMLInputElement>('[name="name"]')?.focus(),

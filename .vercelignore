@@ -1,0 +1,21 @@
+# Local credentials, databases and provider caches never belong in a deployment.
+.env
+.env.*
+.local/
+.projects/
+.vercel/
+supabase/.temp/
+
+# Rebuild dependencies and output in Vercel's clean build environment.
+node_modules/
+public/vendor/maplibre/
+.next/
+.git/
+coverage/
+test-results/
+playwright-report/
+artifacts/
+.cache/
+*.tsbuildinfo
+*.log
+.DS_Store

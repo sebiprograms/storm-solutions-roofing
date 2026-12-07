@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { readdir, readFile, unlink } from 'node:fs/promises';
+import { readLead } from './test-settings';
 const paths = [
   '/',
   '/services',
@@ -87,7 +87,7 @@ for (const width of [390, 1440]) {
     await page.goto('/');
     const link = page.locator('.hero-explore');
     const services = page.locator('#services');
-    const headerHeight = (await page.locator('.site-header').boundingBox())!.height;
+    const header = page.locator('.site-header');
 
     for (const activation of ['click', 'repeat click', 'keyboard']) {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -99,28 +99,55 @@ for (const width of [390, 1440]) {
       }
       await expect(page).toHaveURL('/#services');
       await expect
-        .poll(() => services.evaluate((el) => el.getBoundingClientRect().top))
-        .toBeGreaterThanOrEqual(headerHeight);
-      await expect
-        .poll(() => services.evaluate((el) => el.getBoundingClientRect().top))
-        .toBeLessThanOrEqual(headerHeight + 24);
+        .poll(async () => {
+          const [sectionBounds, headerBounds] = await Promise.all([
+            services.boundingBox(),
+            header.boundingBox(),
+          ]);
+          const clearance = sectionBounds!.y - (headerBounds!.y + headerBounds!.height);
+          return clearance >= 0 && clearance <= 24;
+        })
+        .toBe(true);
     }
   });
 }
 
-test('phone reviews scroll sideways while the page stays within the viewport', async ({ page }) => {
+test('phone reviews show one vertical review without a manually scrollable carousel', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date('2026-12-07T12:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-07T12:01:00Z'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
   const reviews = page.getByRole('group', { name: 'Customer reviews' });
-  const cards = reviews.locator('figure');
-  await reviews.scrollIntoViewIfNeeded();
-  await expect(cards).toHaveCount(4);
-  await expect(cards.first()).toBeInViewport({ ratio: 1 });
-  await expect(cards.last()).not.toBeInViewport();
-  await reviews.hover();
+  const rail = reviews.getByRole('region', { name: 'More customer reviews', exact: true });
+  const cards = rail.locator('figure');
+  await rail.scrollIntoViewIfNeeded();
+  await expect(reviews.locator('figure')).toHaveCount(7);
+  await expect(cards).toHaveCount(6);
+  await expect(cards.first()).toBeInViewport({ ratio: 0.98 });
+  await expect(cards.nth(1)).not.toBeInViewport({ ratio: 0.02 });
+  const before = await cards
+    .first()
+    .evaluate(
+      (element) =>
+        element.getBoundingClientRect().left - element.parentElement!.getBoundingClientRect().left,
+    );
+  await rail.hover();
   await page.mouse.wheel(1400, 0);
-  await expect(cards.last()).toBeInViewport({ ratio: 0.95 });
-  await expect(cards.first()).not.toBeInViewport();
+  expect(await rail.evaluate((element) => element.scrollLeft)).toBe(0);
+  expect(await rail.evaluate((element) => element.scrollTop)).toBe(0);
+  expect(
+    await cards
+      .first()
+      .evaluate(
+        (element) =>
+          element.getBoundingClientRect().left -
+          element.parentElement!.getBoundingClientRect().left,
+      ),
+  ).toBeCloseTo(before, 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => window.scrollX)).toBe(0);
   await cards.first().getByRole('link').focus();
@@ -144,8 +171,8 @@ test('mobile contact controls stay available without covering the inquiry or foo
   await expect(call).toHaveAttribute('href', 'tel:+17139094794');
   await expect(call.locator('svg')).toBeVisible();
   await expect(inspection).toBeInViewport({ ratio: 1 });
-  await expect(inspection).toHaveAccessibleName('Request inspection');
-  await expect(inspection).toHaveAttribute('href', '/contact#inspection');
+  await expect(inspection).toHaveAccessibleName('Get a free quote');
+  await expect(inspection).toHaveAttribute('aria-haspopup', 'dialog');
   expect((await call.boundingBox())!.x).toBeLessThan((await inspection.boundingBox())!.x);
 
   await page.evaluate(() => window.scrollTo({ top: window.innerHeight, behavior: 'instant' }));
@@ -158,9 +185,34 @@ test('mobile contact controls stay available without covering the inquiry or foo
   const menu = page.locator('.mobile-menu');
   await menu.locator(':scope > summary').click();
   await expect(menu).toHaveAttribute('open');
+  const navigation = menu.getByRole('navigation', { name: 'Mobile navigation' });
+  await navigation.locator('details > summary').first().click();
+  await expect
+    .poll(async () => {
+      const [navBounds, headerBounds, barBounds] = await Promise.all([
+        navigation.boundingBox(),
+        header.boundingBox(),
+        contactBar.boundingBox(),
+      ]);
+      return (
+        navBounds!.x >= 0 &&
+        navBounds!.x + navBounds!.width <= 390 &&
+        navBounds!.y >= headerBounds!.y + headerBounds!.height - 1 &&
+        navBounds!.y + navBounds!.height <= barBounds!.y
+      );
+    })
+    .toBe(true);
+  expect(await navigation.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+    true,
+  );
+  const menuPhone = navigation.getByRole('link', { name: '(713) 909-4794', exact: true });
+  await menuPhone.scrollIntoViewIfNeeded();
+  await expect(menuPhone).toBeInViewport({ ratio: 1 });
   await inspection.click();
-  await expect(page).toHaveURL('/contact#inspection');
+  await expect(page.getByRole('dialog')).toBeVisible();
   await expect(menu).not.toHaveAttribute('open');
+  await page.getByRole('button', { name: 'Close roofing estimator', exact: true }).click();
+  await page.goto('/contact#inspection');
   const firstField = page.getByLabel('Your name', { exact: true });
   await expect(firstField).toBeInViewport({ ratio: 1 });
   await expect
@@ -525,10 +577,16 @@ test('work showcase plays inline, pauses motion and opens the selected gallery p
   await expect(page).toHaveURL('/gallery#spring-overhead-roof');
   const target = page.locator('#spring-overhead-roof');
   await expect(target).toBeInViewport();
-  const header = (await page.locator('.site-header').boundingBox())!;
+  const header = page.locator('.site-header');
   await expect
-    .poll(() => target.evaluate((el) => el.getBoundingClientRect().top))
-    .toBeGreaterThanOrEqual(header.height);
+    .poll(async () => {
+      const [targetBounds, headerBounds] = await Promise.all([
+        target.boundingBox(),
+        header.boundingBox(),
+      ]);
+      return targetBounds!.y - (headerBounds!.y + headerBounds!.height);
+    })
+    .toBeGreaterThanOrEqual(0);
 });
 
 test('background video recovers from browser interruptions while respecting explicit pause', async ({
@@ -700,7 +758,6 @@ test('service enquiries keep the matching selection and show contact options wit
 test('inquiry preselection, native validation and real local capture are truthful', async ({
   page,
 }) => {
-  const before = new Set(await readdir('.local/leads').catch(() => [] as string[]));
   await page.goto('/contact?service=standing-seam-metal-roofing');
   await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue(
     'standing-seam-metal-roofing',
@@ -718,24 +775,20 @@ test('inquiry preselection, native validation and real local capture are truthfu
     (r) => r.url().includes('/api/inquiries') && r.request().method() === 'POST',
   );
   await page.getByRole('button', { name: 'Send inquiry', exact: true }).click();
-  expect((await response).status()).toBe(202);
+  const accepted = await response;
+  expect(accepted.status()).toBe(202);
+  const receipt = await accepted.json();
   await expect(page.locator('.form-status')).toContainText(
     'It has not been sent to Storm Solutions.',
   );
   await expect(page.locator('.form-status')).toBeFocused();
   await expect(page.locator('form')).toHaveCount(0);
-  const created = (await readdir('.local/leads')).filter((file) => !before.has(file));
-  expect(created).toHaveLength(1);
-  const localFile = `.local/leads/${created[0]}`;
-  try {
-    const saved = JSON.parse(await readFile(localFile, 'utf8'));
-    expect(saved.inquiry.email).toBe('browser-test@example.invalid');
-    expect(saved.inquiry.service).toBe('standing-seam-metal-roofing');
-    expect(saved.inquiry.address).toBe(propertyAddress);
-    expect(saved.inquiry).not.toHaveProperty('zip');
-  } finally {
-    await unlink(localFile);
-  }
+  const saved = await readLead(page.request, receipt.leadId);
+  expect(saved.email).toBe('browser-test@example.invalid');
+  expect(saved.service).toBe('standing-seam-metal-roofing');
+  expect(saved.address).toBe(propertyAddress);
+  expect(saved.source).toBe('website_inquiry');
+  expect(saved).not.toHaveProperty('zip');
 });
 
 test('delivery errors retain input and never show a success confirmation', async ({ page }) => {
@@ -879,7 +932,7 @@ test('new service and About pages have unique metadata, images, and inspection l
       .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth), { message: path })
       .toBeGreaterThan(0);
     await expect(
-      main.getByRole('link', { name: 'Request an inspection', exact: true }).first(),
+      main.getByRole('link', { name: 'Get a Free Quote', exact: true }).first(),
     ).toHaveAttribute('href', inquiry);
   }
   expect(titles.size).toBe(pages.length);
@@ -897,7 +950,7 @@ test('new service inspection links preselect the matching lead category', async 
     await page.goto(`/services/${slug}`);
     await page
       .locator('main')
-      .getByRole('link', { name: 'Request an inspection', exact: true })
+      .getByRole('link', { name: 'Get a Free Quote', exact: true })
       .first()
       .click();
     await expect(page).toHaveURL(`/contact?service=${service}`);

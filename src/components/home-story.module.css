@@ -15,14 +15,6 @@
   content: '';
 }
 
-.background :global(#services) {
-  background: transparent;
-}
-
-.background :global(#services)::before {
-  content: none;
-}
-
 @media (max-width: 760px) {
   .background::before {
     opacity: 0.02;

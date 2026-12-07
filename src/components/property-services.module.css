@@ -7,7 +7,7 @@
   border-top: 1px solid var(--line);
 }
 
-.section::before {
+.section:not(.dark)::before {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -111,6 +111,73 @@
   color: #492b7a;
 }
 
+.dark {
+  background: var(--surface-dark);
+  color: #f2f2ee;
+  border-top: 0;
+}
+
+.dark::after {
+  --pattern-reference-width: min(60vw, 900px);
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  width: min(76%, 1200px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  content: '';
+  background: url('/images/ssr-pattern.svg') left top / calc(var(--pattern-reference-width) * 2)
+    auto no-repeat;
+  opacity: 0.17;
+}
+
+.dark .heading {
+  position: relative;
+  max-width: 1040px;
+  margin-bottom: 48px;
+}
+
+.dark .intro,
+.dark .content > p {
+  color: #c2c9cb;
+}
+
+.dark .card {
+  overflow: hidden;
+  background: var(--surface-dark);
+  border: 1px solid #ffffff14;
+  border-radius: 4px;
+}
+
+.dark .content {
+  padding: 26px;
+}
+
+.dark .link {
+  color: #d7c3f4;
+}
+
+.dark .link:hover {
+  color: white;
+}
+
+.link.quoteButton {
+  justify-content: center;
+  padding: 10px 14px;
+  border: 1px solid var(--quote-purple);
+  background: var(--quote-purple);
+  color: #fff;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.link.quoteButton:hover,
+.link.quoteButton:focus-visible {
+  background: #fff;
+  color: var(--quote-purple);
+}
+
 .editorial .heading {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -186,6 +253,17 @@
 }
 
 @media (max-width: 760px) {
+  .dark::after {
+    --pattern-reference-width: 92vw;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  .dark .content {
+    padding: 22px;
+  }
+
   .editorial .heading,
   .editorial .card {
     grid-template-columns: 1fr;
@@ -216,7 +294,7 @@
     gap: 36px;
   }
 
-  .section::before {
+  .section:not(.dark)::before {
     top: 7%;
     right: -10vw;
     width: 96vw;

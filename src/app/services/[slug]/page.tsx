@@ -52,7 +52,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
         <div className="service-heading-bottom">
           <p className="page-lead">{service.paragraphs?.[0] ?? service.description}</p>
           <Link className="button button-violet" href={inquiryUrl}>
-            {service.inquiryService ? 'Request an inspection' : 'Discuss your roof'}{' '}
+            {service.inquiryService ? 'Get a Free Quote' : 'Discuss your roof'}{' '}
             <span aria-hidden="true">+</span>
           </Link>
         </div>
@@ -127,7 +127,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
       <section className="page-cta section compact-cta">
         <h2>Arrange a roof assessment</h2>
         <Link className="button button-violet" href={inquiryUrl}>
-          Request an inspection <span aria-hidden="true">+</span>
+          Get a Free Quote <span aria-hidden="true">+</span>
         </Link>
       </section>
     </main>

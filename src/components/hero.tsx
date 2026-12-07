@@ -25,8 +25,8 @@ export function Hero() {
           <span className="hero-accent">{site.serviceArea}</span>
         </h1>
         <div className="hero-actions">
-          <Link className="button button-light" href="/contact">
-            Request an inspection <span aria-hidden="true">+</span>
+          <Link className="button button-violet" href="/contact">
+            Get a Free Quote <span aria-hidden="true">+</span>
           </Link>
           <a className="hero-explore" href="#services">
             Our services <TextArrow />

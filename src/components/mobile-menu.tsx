@@ -85,7 +85,12 @@ export function MobileMenu() {
                 </li>
                 {links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href}>{link.label}</Link>
+                    <Link
+                      className={link.label === 'Get a Free Quote' ? styles.quoteLink : undefined}
+                      href={link.href}
+                    >
+                      {link.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -94,7 +99,9 @@ export function MobileMenu() {
         </div>
         <Link href="/services">Our services</Link>
         <Link href={workLink.href}>{workLink.label}</Link>
-        <Link href="/contact">Request an inspection</Link>
+        <Link className="button button-violet" href="/contact">
+          Get a Free Quote
+        </Link>
         <a href={site.phoneHref}>{site.phone}</a>
       </nav>
     </details>

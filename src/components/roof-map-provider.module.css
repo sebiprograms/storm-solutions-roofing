@@ -1,0 +1,39 @@
+.provider {
+  min-width: 0;
+}
+.address {
+  margin: 0 0 15px;
+  color: #315b49;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.notice {
+  margin: 8px 0 14px;
+  color: #596052;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+.switcher {
+  margin-bottom: 18px;
+}
+.switcher button {
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #315b49;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.switcher button:focus-visible {
+  outline: 2px solid #315b49;
+  outline-offset: 3px;
+}
+.switcher button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

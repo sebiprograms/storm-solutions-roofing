@@ -64,7 +64,11 @@ export function DesktopNav() {
               <ul className={styles.desktopDropdown}>
                 {links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} onNavigate={closeDropdown}>
+                    <Link
+                      className={link.label === 'Get a Free Quote' ? styles.quoteLink : undefined}
+                      href={link.href}
+                      onNavigate={closeDropdown}
+                    >
                       {link.label}
                     </Link>
                   </li>

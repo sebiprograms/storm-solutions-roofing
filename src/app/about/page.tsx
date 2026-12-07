@@ -38,7 +38,7 @@ export default function AboutPage() {
       <section className="page-cta section compact-cta">
         <h2>Talk to us about your roof</h2>
         <Link className="button button-violet" href="/contact">
-          Request an inspection <span aria-hidden="true">+</span>
+          Get a Free Quote <span aria-hidden="true">+</span>
         </Link>
       </section>
     </main>

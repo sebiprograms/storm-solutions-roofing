@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/gallery',
     '/contact',
     '/privacy',
+    '/terms',
   ];
   return paths.map((path) => ({ url: new URL(path, site.url).href }));
 }
