@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="tire"><stop offset=".55" stop-color="#25272a"/><stop offset=".76" stop-color="#121315"/><stop offset=".92" stop-color="#2c2d30"/><stop offset="1" stop-color="#101113"/></radialGradient>
+    <linearGradient id="chrome" x2="1" y2="1"><stop stop-color="#f4f3eb"/><stop offset=".18" stop-color="#777b82"/><stop offset=".4" stop-color="#e6e8e5"/><stop offset=".57" stop-color="#53565d"/><stop offset=".8" stop-color="#d6d9db"/><stop offset="1" stop-color="#7d8186"/></linearGradient>
+    <path id="spoke" d="M91 85 82 45Q88 41 96 41L99 81 101 81 104 41Q112 41 118 45L109 85 105 94 95 94Z"/>
+  </defs>
+  <circle cx="100" cy="100" r="98" fill="url(#tire)" stroke="#08090a" stroke-width="3"/>
+  <circle cx="100" cy="100" r="92" fill="none" stroke="#48494b" stroke-width="8" stroke-dasharray="3 7"/>
+  <circle cx="100" cy="100" r="79" fill="none" stroke="#434549" stroke-width="1.5"/>
+  <circle cx="100" cy="100" r="69" fill="url(#chrome)" stroke="#090a0c" stroke-width="3"/>
+  <circle cx="100" cy="100" r="60" fill="#1b1e23"/>
+  <g fill="url(#chrome)" stroke="#80848b" stroke-width=".7">
+    <use href="#spoke"/><use href="#spoke" transform="rotate(45 100 100)"/><use href="#spoke" transform="rotate(90 100 100)"/><use href="#spoke" transform="rotate(135 100 100)"/><use href="#spoke" transform="rotate(180 100 100)"/><use href="#spoke" transform="rotate(225 100 100)"/><use href="#spoke" transform="rotate(270 100 100)"/><use href="#spoke" transform="rotate(315 100 100)"/>
+  </g>
+  <circle cx="100" cy="100" r="22" fill="url(#chrome)" stroke="#74797f" stroke-width="2"/>
+  <g fill="#15171c"><circle cx="100" cy="85" r="2.3"/><circle cx="111" cy="89" r="2.3"/><circle cx="115" cy="100" r="2.3"/><circle cx="111" cy="111" r="2.3"/><circle cx="100" cy="115" r="2.3"/><circle cx="89" cy="111" r="2.3"/><circle cx="85" cy="100" r="2.3"/><circle cx="89" cy="89" r="2.3"/></g>
+  <circle cx="100" cy="100" r="10" fill="#4d525c" stroke="#e4e6e4" stroke-width="2"/>
+</svg>

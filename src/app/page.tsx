@@ -3,10 +3,12 @@ import { Hero } from '@/components/hero';
 import { HomeStory } from '@/components/home-story';
 import { TextArrow } from '@/components/text-arrow';
 import { ClientReviews } from '@/components/client-reviews';
+import { TruckJourney } from '@/components/truck-journey';
 export default function Home() {
   return (
     <main id="main">
       <Hero />
+      <TruckJourney />
       <HomeStory>
         <section className="intro section" id="approach" aria-labelledby="clients-heading">
           <h2 id="clients-heading">

@@ -1,0 +1,97 @@
+.band {
+  position: relative;
+  height: clamp(170px, 17vw, 260px);
+  overflow: clip;
+  isolation: isolate;
+  background: var(--paper);
+}
+
+.band::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  opacity: 0.2;
+  background-image: radial-gradient(#92968d 0.6px, transparent 0.8px);
+  background-size: 20px 20px;
+  mask-image: linear-gradient(transparent, black 75%, transparent);
+}
+
+.road {
+  position: absolute;
+  right: 0;
+  bottom: 28px;
+  left: 0;
+  height: 1px;
+  background: #2426231c;
+}
+
+.truck {
+  --truck-width: clamp(260px, 28vw, 448px);
+  --truck-x: calc((100vw - var(--truck-width)) / 2);
+  --wheel-turn: 0deg;
+  position: absolute;
+  bottom: 25px;
+  left: 0;
+  width: var(--truck-width);
+  aspect-ratio: 2172 / 800;
+  transform: translate3d(var(--truck-x), 0, 0);
+  will-change: transform;
+}
+
+.body {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.wheel {
+  position: absolute;
+  top: 53%;
+  z-index: 1;
+  width: 16.2%;
+  aspect-ratio: 1;
+  transform: rotate(var(--wheel-turn));
+  will-change: transform;
+}
+
+.wheel img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rearWheel {
+  left: 11.8%;
+}
+
+.frontWheel {
+  left: 76.35%;
+}
+
+.shadow {
+  position: absolute;
+  right: 3%;
+  bottom: -2%;
+  left: 3%;
+  height: 7%;
+  border-radius: 50%;
+  background: #24262326;
+  filter: blur(3px);
+}
+
+@media (max-width: 760px) {
+  .band {
+    height: 170px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .truck,
+  .wheel {
+    will-change: auto;
+  }
+}
