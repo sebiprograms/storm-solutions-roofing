@@ -2,18 +2,19 @@
 
 The site uses verified Storm Solutions project photography, user-supplied photography, generated editorial imagery and licensed stock photography, identified below. Only the verified Instagram photographs in `public/images/projects/` are presented as completed company work; the generated and stock images illustrate subjects and building types. No employee identity is claimed. At the user's request, the public photography disclaimer and provenance labels in image descriptions were removed. Image alt text describes its subject; this document retains the asset provenance.
 
-The generated originals remain outside the repository. Only optimized, locally served WebP production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The current 1200 × 630 social card uses the SSR roof-and-lightning mark, company name and purple Houston, Texas label on the cream brand background. It is rendered from local fonts and the vector mark with `npm run social:render`, then compressed with Sharp. The previous hero JPEG remains available for older image links.
+The generated originals remain outside the repository. Optimized, locally served production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The current 1200 × 630 social card places the SSR roof-and-lightning mark, Storm Solutions Roofing name and purple Houston, Texas label over the authentic finished Woodlands roof photograph. It is rendered as HTML/CSS with local fonts and the vector mark using `npm run social:render`, then compressed with Sharp. The previous cream card and hero JPEG remain available for older image links.
 
-| Production asset                         | Purpose                                                                          |
-| ---------------------------------------- | -------------------------------------------------------------------------------- |
-| `public/images/metal-roof.webp`          | Original cinematic hero and standing seam service imagery                        |
-| `public/images/shingle-roof.webp`        | Detailed asphalt-shingle material and service imagery                            |
-| `public/images/metal-detail.webp`        | Macro material view in the interactive service index                             |
-| `public/images/residential-aerial.webp`  | Residential material composition; 1536 × 1024, 332,064 bytes                     |
-| `public/images/roofing-craft.webp`       | Shingle installation detail; 1536 × 1024, 383,636 bytes                          |
-| `public/images/storm-roof.webp`          | Wet roof and clearing weather for inspection context; 1536 × 1024, 267,508 bytes |
-| `public/images/social.jpg`               | 1200 × 630 social sharing composition                                            |
-| `public/images/storm-solutions-card.png` | 1200 × 630 branded link preview with company name and Houston, Texas             |
+| Production asset                                   | Purpose                                                                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `public/images/metal-roof.webp`                    | Original cinematic hero and standing seam service imagery                                                          |
+| `public/images/shingle-roof.webp`                  | Detailed asphalt-shingle material and service imagery                                                              |
+| `public/images/metal-detail.webp`                  | Macro material view in the interactive service index                                                               |
+| `public/images/residential-aerial.webp`            | Residential material composition; 1536 × 1024, 332,064 bytes                                                       |
+| `public/images/roofing-craft.webp`                 | Shingle installation detail; 1536 × 1024, 383,636 bytes                                                            |
+| `public/images/storm-roof.webp`                    | Wet roof and clearing weather for inspection context; 1536 × 1024, 267,508 bytes                                   |
+| `public/images/social.jpg`                         | 1200 × 630 social sharing composition                                                                              |
+| `public/images/storm-solutions-card.png`           | Previous 1200 × 630 link preview, retained for previously shared image URLs                                        |
+| `public/images/storm-solutions-woodlands-card.png` | 1200 × 630 link preview with the SSR mark, Storm Solutions Roofing and the authentic finished Woodlands roof photo |
 
 ## Generation prompts
 
