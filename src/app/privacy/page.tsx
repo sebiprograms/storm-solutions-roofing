@@ -93,29 +93,29 @@ export default function PrivacyPage() {
               advertising trackers or analytics cookies. Website photographs and fonts are served
               with the website. The optional roof map loads after your contact details have been
               saved. Depending on the configured provider, it requests public aerial imagery from
-              USDA and USGS or displays Google Maps satellite imagery. These services receive the
+              USDA and USGS or displays ArcGIS imagery supplied by Esri. These services receive the
               requested map area and ordinary network request information. We do not send your name,
               phone number or email address to geographic providers. Calling or emailing us opens
               the application you choose; those applications have their own privacy practices.
             </p>
             <p>
-              When Google Maps is enabled, Google receives map requests and technical information
-              such as your IP address and browser information, and may process cookies or other
-              information under the{' '}
+              When ArcGIS imagery is enabled, Esri receives requests for the displayed map area and
+              ordinary technical information such as your IP address and browser information. Its
+              handling of this information is described in the{' '}
               <a
-                href="https://policies.google.com/privacy"
+                href="https://www.esri.com/en-us/privacy/privacy-statements/privacy-statement"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Google Privacy Policy
-              </a>
-              . Google Maps features are also subject to the{' '}
+                Esri Privacy Statement
+              </a>{' '}
+              and applicable{' '}
               <a
-                href="https://maps.google.com/help/terms_maps/"
+                href="https://www.esri.com/en-us/privacy/privacy-statements/privacy-supplement"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Google Maps End User Additional Terms of Service
+                Products &amp; Services supplement
               </a>
               . See our <a href="/terms">website terms</a> for map and estimate information.
             </p>

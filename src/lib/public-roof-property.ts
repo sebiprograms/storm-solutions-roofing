@@ -54,7 +54,7 @@ export async function locatePublicRoofProperty(
       assumptions: [
         ...discovered.assumptions,
         imagery.acquisitionDate
-          ? `The public USDA/USGS measurement image was acquired on ${imagery.acquisitionDate}; later roof changes may not be visible. This date does not describe Google imagery.`
+          ? `The USDA catalog lists imagery acquired on ${imagery.acquisitionDate} at the approximate address point. Surrounding tiles and fallback imagery may have different dates; later roof changes may not be visible. This date does not describe ArcGIS visual imagery.`
           : 'The public measurement image acquisition date is unavailable; check that the outline matches the current roof.',
       ],
       message: discovered.message,

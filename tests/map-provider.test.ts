@@ -6,11 +6,11 @@ import { createPGliteLeadDatabase, type LeadDatabase } from '../src/lib/leads/da
 import { createEstimatorHandlers, ESTIMATOR_COOKIE } from '../src/lib/leads/http';
 import { createLeadService, ESTIMATOR_IDLE_MS } from '../src/lib/leads/service';
 
-const browserKey = 'AIza_synthetic_browser_key_for_tests_123';
+const browserKey = 'AAPK.synthetic_browser_key_for_tests_123';
 const env = {
   NODE_ENV: 'production',
   SITE_URL: 'https://roof.example',
-  GOOGLE_MAPS_BROWSER_API_KEY: browserKey,
+  ARCGIS_BROWSER_API_KEY: browserKey,
 };
 const fallback = { provider: 'maplibre', measurementSwitchAllowed: false };
 let database: LeadDatabase;
@@ -88,59 +88,42 @@ async function captured() {
   };
 }
 
-test('map configuration validates the browser key and only allows an explicitly licensed editor switch', () => {
-  for (const provider of [undefined, 'auto', 'google']) {
+test('map configuration validates restricted ArcGIS credentials and retains the independent editor', () => {
+  for (const provider of [undefined, 'auto', 'arcgis']) {
     assert.deepEqual(getRoofMapConfiguration({ ...env, ROOF_MAP_PROVIDER: provider }), {
-      provider: 'google',
-      googleMapsApiKey: browserKey,
-      measurementSwitchAllowed: false,
+      provider: 'arcgis',
+      arcgisApiKey: browserKey,
+      measurementSwitchAllowed: true,
     });
   }
   assert.deepEqual(
-    getRoofMapConfiguration({
-      ...env,
-      GOOGLE_MAPS_BROWSER_API_KEY: `  ${browserKey}\n`,
-      GOOGLE_MAPS_LINKED_EDITOR_LICENSE_CONFIRMED: 'true',
-    }),
-    { provider: 'google', googleMapsApiKey: browserKey, measurementSwitchAllowed: true },
+    getRoofMapConfiguration({ ...env, ARCGIS_BROWSER_API_KEY: `  ${browserKey}\n` }),
+    {
+      provider: 'arcgis',
+      arcgisApiKey: browserKey,
+      measurementSwitchAllowed: true,
+    },
   );
-  for (const confirmed of ['TRUE', 'false', '1', ' true ']) {
-    assert.equal(
-      getRoofMapConfiguration({ ...env, GOOGLE_MAPS_LINKED_EDITOR_LICENSE_CONFIRMED: confirmed })
-        .measurementSwitchAllowed,
-      false,
-    );
-  }
-  for (const provider of ['maplibre', 'invalid', 'https://other.example', '', 'GOOGLE']) {
-    assert.deepEqual(
-      getRoofMapConfiguration({
-        ...env,
-        ROOF_MAP_PROVIDER: provider,
-        GOOGLE_MAPS_LINKED_EDITOR_LICENSE_CONFIRMED: 'true',
-        GOOGLE_MAPS_SCRIPT_URL: 'https://other.example/unsafe.js',
-      }),
-      fallback,
-    );
+  for (const provider of ['maplibre', 'google', 'invalid', 'https://other.example', '', 'ARCGIS']) {
+    assert.deepEqual(getRoofMapConfiguration({ ...env, ROOF_MAP_PROVIDER: provider }), fallback);
   }
   for (const key of [
     undefined,
     '',
     'short',
-    'x'.repeat(201),
+    'x'.repeat(8193),
     'https://other.example/key',
     'a'.repeat(20) + '<script>',
     'a'.repeat(20) + '\u0000',
   ]) {
-    assert.deepEqual(
-      getRoofMapConfiguration({ ...env, GOOGLE_MAPS_BROWSER_API_KEY: key }),
-      fallback,
-    );
+    assert.deepEqual(getRoofMapConfiguration({ ...env, ARCGIS_BROWSER_API_KEY: key }), fallback);
   }
-  for (const length of [20, 200]) {
-    assert.equal(
-      getRoofMapConfiguration({ GOOGLE_MAPS_BROWSER_API_KEY: 'a'.repeat(length) }).provider,
-      'google',
-    );
+  for (const key of [
+    'a'.repeat(20),
+    'a'.repeat(8192),
+    'eyJ.signed_token.payload-with_underscores',
+  ]) {
+    assert.equal(getRoofMapConfiguration({ ARCGIS_BROWSER_API_KEY: key }).provider, 'arcgis');
   }
 });
 
@@ -208,9 +191,9 @@ test('a committed real lead unlocks only its private allowlisted map configurati
   assert.deepEqual(await response.json(), {
     ok: true,
     configuration: {
-      provider: 'google',
-      googleMapsApiKey: browserKey,
-      measurementSwitchAllowed: false,
+      provider: 'arcgis',
+      arcgisApiKey: browserKey,
+      measurementSwitchAllowed: true,
     },
   });
   const noOrigin = mapRequest(cookie, { 'sec-fetch-site': 'same-origin' });
@@ -219,12 +202,12 @@ test('a committed real lead unlocks only its private allowlisted map configurati
   assert.equal((await database.query('SELECT id FROM storm_leads.leads')).rows.length, 1);
 });
 
-test('forced open maps and missing Google configuration continue working after capture without returning a key', async () => {
+test('forced open maps and missing ArcGIS configuration continue working after capture without returning a key', async () => {
   const { service, cookie } = await captured();
   for (const configuration of [
-    { ...env, ROOF_MAP_PROVIDER: 'maplibre', GOOGLE_MAPS_LINKED_EDITOR_LICENSE_CONFIRMED: 'true' },
-    { ...env, GOOGLE_MAPS_BROWSER_API_KEY: undefined, ROOF_MAP_PROVIDER: 'google' },
-    { ...env, GOOGLE_MAPS_BROWSER_API_KEY: 'invalid', ROOF_MAP_PROVIDER: 'auto' },
+    { ...env, ROOF_MAP_PROVIDER: 'maplibre' },
+    { ...env, ARCGIS_BROWSER_API_KEY: undefined, ROOF_MAP_PROVIDER: 'arcgis' },
+    { ...env, ARCGIS_BROWSER_API_KEY: 'invalid', ROOF_MAP_PROVIDER: 'auto' },
   ]) {
     const handlers = createEstimatorHandlers({
       env: configuration,
@@ -235,18 +218,18 @@ test('forced open maps and missing Google configuration continue working after c
     assertPrivate(response);
     assert.deepEqual(await response.json(), { ok: true, configuration: fallback });
   }
-  const licensed = createEstimatorHandlers({
-    env: { ...env, GOOGLE_MAPS_LINKED_EDITOR_LICENSE_CONFIRMED: 'true' },
+  const preferred = createEstimatorHandlers({
+    env,
     getService: async () => service,
   });
   assert.equal(
-    (await (await licensed.mapConfiguration(mapRequest(cookie))).json()).configuration
+    (await (await preferred.mapConfiguration(mapRequest(cookie))).json()).configuration
       .measurementSwitchAllowed,
     true,
   );
 });
 
-test('unknown or expired real sessions cannot obtain Google configuration and are cleared privately', async () => {
+test('unknown or expired real sessions cannot obtain ArcGIS configuration and are cleared privately', async () => {
   const { handlers, cookie, service, leadId } = await captured();
   for (const invalidCookie of [`${ESTIMATOR_COOKIE}=${'z'.repeat(43)}`, cookie]) {
     if (invalidCookie === cookie) time += ESTIMATOR_IDLE_MS + 1;

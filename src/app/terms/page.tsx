@@ -29,32 +29,32 @@ export default function TermsPage() {
             </p>
           </article>
           <article>
-            <h3>Google Maps features</h3>
+            <h3>Maps and aerial imagery</h3>
             <p>
-              When enabled, this website includes Google Maps features and content. Use of those
-              features and content is subject to the{' '}
+              When configured, the estimator displays ArcGIS imagery supplied by Esri to help you
+              identify your property. Use of that map is subject to the applicable{' '}
               <a
-                href="https://maps.google.com/help/terms_maps/"
+                href="https://www.esri.com/content/dam/esrisites/en-us/media/legal/platform/platform-legal.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Google Maps End User Additional Terms of Service
+                ArcGIS Location Platform terms
               </a>{' '}
-              and the{' '}
+              and{' '}
               <a
-                href="https://policies.google.com/privacy"
+                href="https://www.esri.com/en-us/legal/terms/data-attributions"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Google Privacy Policy
+                data-provider terms
               </a>
               .
             </p>
             <p>
-              Google satellite imagery helps identify an existing building outline. The roof
-              geometry comes from the independent sources shown with the estimator. Google imagery
-              must not be copied, scraped or used to trace or adjust roof boundaries through this
-              website. Map attribution and provider notices must remain intact.
+              Roof outlines come from the independent sources shown with the estimator. ArcGIS
+              imagery is for visual identification only and must not be copied, scraped or used to
+              trace or adjust roof boundaries through this website. Manual boundary changes use a
+              separate USDA NAIP imagery view. Keep map attribution and provider notices intact.
             </p>
           </article>
           <article>

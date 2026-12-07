@@ -6,7 +6,7 @@ import type { RoofProperty, RoofStructure } from '@/lib/estimator-contract';
 import type { RoofMapConfiguration } from '@/lib/roof-map-provider';
 import styles from './roof-map-provider.module.css';
 
-const GoogleRoofMap = dynamic(() => import('./google-roof-map'), { ssr: false });
+const ArcGISRoofMap = dynamic(() => import('./arcgis-roof-map'), { ssr: false });
 const MeasurementRoofMap = dynamic(() => import('./measurement-roof-map'), { ssr: false });
 const fallback: RoofMapConfiguration = {
   provider: 'maplibre',
@@ -37,10 +37,9 @@ export default function RoofPicker({
 }: PickerProps) {
   const [configuration, setConfiguration] = useState<RoofMapConfiguration | null>(null);
   const [editing, setEditing] = useState(false);
-  const [googleFailed, setGoogleFailed] = useState(false);
-  const [googleReady, setGoogleReady] = useState(false);
+  const [arcgisFailed, setArcGISFailed] = useState(false);
+  const [arcgisReady, setArcGISReady] = useState(false);
   const [measurementReady, setMeasurementReady] = useState(false);
-  const [googleInitialized, setGoogleInitialized] = useState(false);
   const request = useRef<Promise<RoofMapConfiguration> | null>(null);
   const readyCallback = useRef(onReadyChange);
 
@@ -62,13 +61,13 @@ export default function RoofPicker({
         const data = await response.json();
         const config = data?.configuration;
         return data.ok === true &&
-          config?.provider === 'google' &&
-          typeof config.googleMapsApiKey === 'string' &&
-          config.googleMapsApiKey.length >= 20
+          config?.provider === 'arcgis' &&
+          typeof config.arcgisApiKey === 'string' &&
+          config.arcgisApiKey.length >= 20
           ? {
-              provider: 'google' as const,
-              googleMapsApiKey: config.googleMapsApiKey,
-              measurementSwitchAllowed: config.measurementSwitchAllowed === true,
+              provider: 'arcgis' as const,
+              arcgisApiKey: config.arcgisApiKey,
+              measurementSwitchAllowed: true as const,
             }
           : fallback;
       })
@@ -81,13 +80,10 @@ export default function RoofPicker({
     };
   }, [active]);
 
-  const googleConfiguration = configuration?.provider === 'google' ? configuration : null;
-  const google = Boolean(googleConfiguration && !googleFailed);
-  const fallbackAllowed = !googleInitialized || googleConfiguration?.measurementSwitchAllowed;
-  const measurement = Boolean(
-    configuration && (!googleConfiguration || editing || (googleFailed && fallbackAllowed)),
-  );
-  const selectedReady = measurement ? measurementReady : googleReady;
+  const arcgisConfiguration = configuration?.provider === 'arcgis' ? configuration : null;
+  const arcgis = Boolean(arcgisConfiguration && !arcgisFailed);
+  const measurement = Boolean(configuration && (!arcgisConfiguration || editing || arcgisFailed));
+  const selectedReady = measurement ? measurementReady : arcgisReady;
 
   useEffect(() => {
     readyCallback.current?.(active && selectedReady);
@@ -106,35 +102,35 @@ export default function RoofPicker({
 
   return (
     <div className={styles.provider}>
-      {googleFailed && (
+      {arcgisFailed && (
         <p role="status" className={styles.notice}>
-          {fallbackAllowed
-            ? 'Satellite imagery is unavailable. The measurement map is available below; your selected roofs and request are saved.'
-            : 'Satellite imagery is unavailable. Your roof details are saved. Request a manual assessment below and our team can help.'}
+          Satellite imagery is unavailable. The measurement map is available below; your selected
+          roofs and request are saved.
         </p>
       )}
-      {google && googleConfiguration && (
+      {arcgis && arcgisConfiguration && (
         <div hidden={editing}>
-          <GoogleRoofMap
+          <ArcGISRoofMap
             property={property}
             structures={structures}
             address={address}
-            apiKey={googleConfiguration.googleMapsApiKey}
+            apiKey={arcgisConfiguration.arcgisApiKey}
             active={active && !editing}
             onChange={onChange}
-            onReadyChange={setGoogleReady}
+            onReadyChange={setArcGISReady}
             disabled={disabled}
             readOnly={readOnly}
-            onMapCreated={() => {
-              setGoogleInitialized(true);
-            }}
             onFailure={() => {
-              setGoogleFailed(true);
-              setGoogleReady(false);
+              setArcGISFailed(true);
+              setArcGISReady(false);
+              setMeasurementReady(false);
             }}
             onEditRequested={
-              !readOnly && googleConfiguration.measurementSwitchAllowed
-                ? () => setEditing(true)
+              !readOnly && arcgisConfiguration.measurementSwitchAllowed
+                ? () => {
+                    setMeasurementReady(false);
+                    setEditing(true);
+                  }
                 : undefined
             }
           />
@@ -143,7 +139,7 @@ export default function RoofPicker({
       {measurement && (
         <div>
           <p className={styles.address}>{address}</p>
-          {google && (
+          {arcgis && (
             <div className={styles.switcher}>
               <p className={styles.notice}>
                 Measurement view uses public aerial imagery. Boundary changes are made here.

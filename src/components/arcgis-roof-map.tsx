@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl';
 import type {
   PropertyCoordinates,
   RoofBuildingCandidate,
@@ -8,27 +9,33 @@ import type {
   RoofStructure,
 } from '@/lib/estimator-contract';
 import {
-  GoogleMapsLoadError,
-  loadGoogleMaps,
-  subscribeGoogleMapsAuthorizationFailure,
-  type GoogleMapsFailure,
-} from '@/lib/google-maps-loader';
-import styles from './google-roof-map.module.css';
+  ARCGIS_BASEMAP_STYLE,
+  ARCGIS_PROPERTY_ZOOM,
+  arcgisImageryMaxZoom,
+  arcgisMapFailure,
+  type ArcGISMapFailure,
+} from '@/lib/arcgis-map';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import styles from './arcgis-roof-map.module.css';
 
-export type GoogleRoofMapProps = {
+export type ArcGISRoofMapProps = {
   property: RoofProperty;
   structures: RoofStructure[];
   address: string;
   apiKey: string;
   onChange: (structures: RoofStructure[]) => void;
   onReadyChange?: (ready: boolean) => void;
-  onFailure?: (reason: GoogleMapsFailure) => void;
+  onFailure?: (reason: ArcGISMapFailure) => void;
   onMapCreated?: () => void;
   onEditRequested?: () => void;
   disabled?: boolean;
   readOnly?: boolean;
   active?: boolean;
 };
+
+const CANDIDATES = 'roof-candidates';
+const CANDIDATE_FILL = 'roof-candidates-fill';
+const SELECTED = 'roof-selected';
 
 function validRing(points: PropertyCoordinates[]) {
   return (
@@ -44,16 +51,25 @@ function validRing(points: PropertyCoordinates[]) {
   );
 }
 
-function path(points: PropertyCoordinates[]): google.maps.LatLngLiteral[] {
-  return points.map((point) => ({ lat: point.latitude, lng: point.longitude }));
+function polygon(id: string, points: PropertyCoordinates[]) {
+  return {
+    type: 'Feature' as const,
+    id,
+    properties: { candidateId: id },
+    geometry: {
+      type: 'Polygon' as const,
+      // Identification does not round, adjust or derive the saved public geometry.
+      coordinates: [points.map((point) => [point.longitude, point.latitude])],
+    },
+  };
 }
 
-function labelPosition(points: PropertyCoordinates[]): google.maps.LatLngLiteral {
+function labelPosition(points: PropertyCoordinates[]): [number, number] {
   const corners = points.slice(0, -1);
-  return {
-    lat: corners.reduce((sum, point) => sum + point.latitude, 0) / corners.length,
-    lng: corners.reduce((sum, point) => sum + point.longitude, 0) / corners.length,
-  };
+  return [
+    corners.reduce((sum, point) => sum + point.longitude, 0) / corners.length,
+    corners.reduce((sum, point) => sum + point.latitude, 0) / corners.length,
+  ];
 }
 
 function framePoints(
@@ -65,7 +81,6 @@ function framePoints(
   if (selected.length) return selected.flatMap((item) => item.footprint);
   const location = property.coordinates;
   if (!location) return [];
-  // Nearby outlines frame the search only; no building is selected by distance.
   const nearby = [...candidates]
     .sort(
       (a, b) =>
@@ -83,7 +98,7 @@ function framePoints(
 }
 
 function fitProperty(
-  instance: google.maps.Map,
+  map: MapLibreMap,
   property: RoofProperty,
   candidates: RoofBuildingCandidate[],
   structures: RoofStructure[],
@@ -91,57 +106,31 @@ function fitProperty(
   const points = framePoints(property, candidates, structures);
   if (!points.length) return;
   if (points.length === 1) {
-    instance.setCenter({ lat: points[0].latitude, lng: points[0].longitude });
-    instance.setZoom(18);
+    map.jumpTo({
+      center: [points[0].longitude, points[0].latitude],
+      zoom: Math.min(ARCGIS_PROPERTY_ZOOM, map.getMaxZoom()),
+      pitch: 0,
+      bearing: 0,
+    });
     return;
   }
-  instance.fitBounds(
-    {
-      north: Math.max(...points.map((point) => point.latitude)),
-      south: Math.min(...points.map((point) => point.latitude)),
-      east: Math.max(...points.map((point) => point.longitude)),
-      west: Math.min(...points.map((point) => point.longitude)),
-    },
-    38,
+  map.fitBounds(
+    [
+      [
+        Math.min(...points.map((point) => point.longitude)),
+        Math.min(...points.map((point) => point.latitude)),
+      ],
+      [
+        Math.max(...points.map((point) => point.longitude)),
+        Math.max(...points.map((point) => point.latitude)),
+      ],
+    ],
+    { padding: { top: 40, left: 36, right: 36, bottom: 72 }, maxZoom: 19, duration: 0 },
   );
-  instance.setTilt(0);
-  instance.setHeading(0);
 }
 
-function selectedLabel(
-  library: google.maps.MapsLibrary,
-  instance: google.maps.Map,
-  structure: RoofStructure,
-) {
-  class RoofLabel extends library.OverlayView {
-    private element: HTMLSpanElement | null = null;
-
-    onAdd() {
-      this.element = document.createElement('span');
-      this.element.className = styles.roofLabel;
-      this.element.textContent = structure.name;
-      this.getPanes()?.floatPane.append(this.element);
-    }
-
-    draw() {
-      const pixel = this.getProjection().fromLatLngToDivPixel(labelPosition(structure.footprint));
-      if (!pixel || !this.element) return;
-      this.element.style.left = `${pixel.x}px`;
-      this.element.style.top = `${pixel.y}px`;
-    }
-
-    onRemove() {
-      this.element?.remove();
-      this.element = null;
-    }
-  }
-  const label = new RoofLabel();
-  label.setMap(instance);
-  return label;
-}
-
-/** Identification only: every selectable vertex comes from the independent saved dataset. */
-export default function GoogleRoofMap({
+/** ArcGIS identifies buildings; all selectable boundaries come from independent datasets. */
+export default function ArcGISRoofMap({
   property,
   structures,
   address,
@@ -154,17 +143,16 @@ export default function GoogleRoofMap({
   disabled = false,
   readOnly = false,
   active = true,
-}: GoogleRoofMapProps) {
+}: ArcGISRoofMapProps) {
   const container = useRef<HTMLDivElement>(null);
-  const instance = useRef<google.maps.Map | null>(null);
-  const library = useRef<google.maps.MapsLibrary | null>(null);
-  const overlays = useRef<(google.maps.Polygon | google.maps.OverlayView)[]>([]);
-  const overlayListeners = useRef<google.maps.MapsEventListener[]>([]);
-  const listeners = useRef<google.maps.MapsEventListener[]>([]);
+  const instance = useRef<MapLibreMap | null>(null);
+  const markerClass = useRef<typeof import('maplibre-gl').Marker | null>(null);
+  const labels = useRef<Marker[]>([]);
   const mounted = useRef(false);
   const initializing = useRef(false);
   const generation = useRef({ value: 0 });
   const failed = useRef(false);
+  const basemapApplied = useRef(false);
   const loadingTimeout = useRef<number | undefined>(undefined);
   const original = useRef(structures);
   const adding = useRef(false);
@@ -219,7 +207,7 @@ export default function GoogleRoofMap({
     active,
   ]);
 
-  function fail(reason: GoogleMapsFailure) {
+  function fail(reason: ArcGISMapFailure) {
     if (failed.current || !mounted.current) return;
     failed.current = true;
     window.clearTimeout(loadingTimeout.current);
@@ -231,19 +219,13 @@ export default function GoogleRoofMap({
     data.current.onFailure?.(reason);
   }
 
-  function clearOverlays() {
-    overlayListeners.current.forEach((listener) => listener.remove());
-    overlayListeners.current = [];
-    overlays.current.forEach((overlay) => overlay.setMap(null));
-    overlays.current = [];
-  }
-
   function chooseCandidate(candidate: RoofBuildingCandidate) {
     const current = data.current;
     if (current.disabled || current.readOnly || !current.active || failed.current) return;
     const existing = current.structures.find((item) => item.candidateId === candidate.id);
     if (existing) {
-      fitProperty(instance.current!, current.property, current.candidates, [existing]);
+      if (instance.current)
+        fitProperty(instance.current, current.property, current.candidates, [existing]);
       return;
     }
     const structure: RoofStructure = {
@@ -271,18 +253,15 @@ export default function GoogleRoofMap({
   useEffect(() => {
     mounted.current = true;
     const generationState = generation.current;
-    const unsubscribe = subscribeGoogleMapsAuthorizationFailure(() => fail('authorization'));
     return () => {
       mounted.current = false;
       generationState.value++;
       initializing.current = false;
-      unsubscribe();
       window.clearTimeout(loadingTimeout.current);
-      clearOverlays();
-      listeners.current.forEach((listener) => listener.remove());
-      listeners.current = [];
+      labels.current.forEach((label) => label.remove());
+      labels.current = [];
+      instance.current?.remove();
       instance.current = null;
-      library.current = null;
     };
   }, []);
 
@@ -296,115 +275,188 @@ export default function GoogleRoofMap({
       failed.current
     )
       return;
+    if (!apiKey.trim()) {
+      fail('authorization');
+      return;
+    }
     initializing.current = true;
     const currentGeneration = ++generation.current.value;
-    void loadGoogleMaps(apiKey)
-      .then((maps) => {
+    loadingTimeout.current = window.setTimeout(() => fail('timeout'), 20_000);
+    void (async () => {
+      const [maplibre, arcgis] = await Promise.all([
+        import('maplibre-gl'),
+        import('@esri/maplibre-arcgis'),
+      ]);
+      if (!mounted.current || generation.current.value !== currentGeneration) return;
+      if (!data.current.active) {
+        initializing.current = false;
+        window.clearTimeout(loadingTimeout.current);
+        return;
+      }
+      // Use the documented instance API to catch errors and avoid applying a late style to a removed map.
+      const basemap = new arcgis.BasemapStyle({
+        style: ARCGIS_BASEMAP_STYLE,
+        token: apiKey,
+        attributionControl: { compact: false, collapsed: false },
+      });
+      basemap.on('BasemapStyleError', (error) => {
+        if (generation.current.value === currentGeneration) fail(arcgisMapFailure(error));
+      });
+      const style = await basemap.loadStyle();
+      if (!mounted.current || generation.current.value !== currentGeneration || failed.current)
+        return;
+      if (!data.current.active || !container.current) {
+        initializing.current = false;
+        window.clearTimeout(loadingTimeout.current);
+        return;
+      }
+      const location = data.current.property.coordinates;
+      if (!style || !location) {
+        fail('load');
+        return;
+      }
+      maplibre.setWorkerUrl(`/vendor/maplibre/${maplibre.getVersion()}/maplibre-gl-worker.mjs`);
+      const map = new maplibre.Map({
+        container: container.current,
+        style: { version: 8, sources: {}, layers: [] },
+        center: [location.longitude, location.latitude],
+        zoom: ARCGIS_PROPERTY_ZOOM,
+        minZoom: 15,
+        maxZoom: arcgisImageryMaxZoom(style),
+        maxPitch: 0,
+        pitch: 0,
+        bearing: 0,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        scrollZoom: false,
+        cooperativeGestures: true,
+        attributionControl: false,
+      });
+      instance.current = map;
+      markerClass.current = maplibre.Marker;
+      map.touchZoomRotate.disableRotation();
+      map.keyboard.disableRotation();
+      map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right');
+      map.addControl(new maplibre.ScaleControl({ unit: 'imperial' }), 'top-left');
+      map.on('error', (event) => fail(arcgisMapFailure(event.error)));
+      map.on('idle', () => {
         if (
           !mounted.current ||
-          generation.current.value !== currentGeneration ||
-          !container.current
+          failed.current ||
+          !basemapApplied.current ||
+          !map.isStyleLoaded() ||
+          !map.areTilesLoaded()
         )
           return;
-        if (!data.current.active || failed.current) {
-          initializing.current = false;
-          return;
-        }
-        const location = data.current.property.coordinates;
-        if (!location) return;
-        library.current = maps;
-        const map = new maps.Map(container.current, {
-          center: { lat: location.latitude, lng: location.longitude },
-          zoom: 18,
-          minZoom: 15,
-          maxZoom: 21,
-          mapTypeId: 'satellite',
-          renderingType: maps.RenderingType.RASTER,
-          tilt: 0,
-          heading: 0,
-          tiltInteractionEnabled: false,
-          headingInteractionEnabled: false,
-          gestureHandling: 'cooperative',
-          scrollwheel: false,
-          keyboardShortcuts: true,
-          mapTypeControl: false,
-          streetViewControl: false,
-          rotateControl: false,
-          fullscreenControl: false,
-          scaleControl: true,
-          zoomControl: true,
-          clickableIcons: false,
-        });
-        instance.current = map;
-        data.current.onMapCreated?.();
-        listeners.current.push(
-          map.addListener('tilesloaded', () => {
-            if (!mounted.current || failed.current) return;
-            window.clearTimeout(loadingTimeout.current);
-            setReady(true);
-          }),
+        const raster = Object.values(map.getStyle().sources).some(
+          (source) => source.type === 'raster',
         );
-        loadingTimeout.current = window.setTimeout(() => fail('timeout'), 20_000);
-        fitProperty(map, data.current.property, data.current.candidates, data.current.structures);
-      })
-      .catch((error: unknown) => {
-        if (!mounted.current || generation.current.value !== currentGeneration) return;
-        fail(error instanceof GoogleMapsLoadError ? error.reason : 'load');
+        if (!raster) return;
+        window.clearTimeout(loadingTimeout.current);
+        setReady(true);
       });
+      map.on('click', (event) => {
+        if (!map.getLayer(CANDIDATE_FILL)) return;
+        const feature = map.queryRenderedFeatures(event.point, { layers: [CANDIDATE_FILL] })[0];
+        const candidate = data.current.candidates.find(
+          (item) => item.id === feature?.properties?.candidateId,
+        );
+        if (candidate) chooseCandidate(candidate);
+      });
+      map.on('mousemove', (event) => {
+        const current = data.current;
+        map.getCanvas().style.cursor =
+          !current.disabled &&
+          !current.readOnly &&
+          current.active &&
+          map.getLayer(CANDIDATE_FILL) &&
+          map.queryRenderedFeatures(event.point, { layers: [CANDIDATE_FILL] }).length
+            ? 'pointer'
+            : '';
+      });
+      basemapApplied.current = true;
+      basemap.applyTo(map, { diff: false });
+      data.current.onMapCreated?.();
+      fitProperty(map, data.current.property, data.current.candidates, data.current.structures);
+    })().catch((error: unknown) => {
+      if (mounted.current && generation.current.value === currentGeneration)
+        fail(arcgisMapFailure(error));
+    });
   }, [active, apiKey, property.coordinates]);
 
   useEffect(() => {
     if (active) onReadyChange?.(ready && !failed.current);
+    else instance.current?.stop();
   }, [ready, active, onReadyChange]);
 
   useEffect(() => {
     const map = instance.current;
-    const maps = library.current;
-    if (!ready || !map || !maps) return;
-    clearOverlays();
+    const MarkerConstructor = markerClass.current;
+    if (!ready || !map || !MarkerConstructor) return;
     const selectedIds = new Set(structures.map((structure) => structure.candidateId));
-    for (const candidate of candidates) {
-      if (selectedIds.has(candidate.id)) continue;
-      const polygon = new maps.Polygon({
-        map,
-        paths: path(candidate.footprint),
-        strokeColor: '#d8ebde',
-        strokeOpacity: 0.9,
-        strokeWeight: 2,
-        fillColor: '#41b36c',
-        fillOpacity: 0.1,
-        editable: false,
-        draggable: false,
-        clickable: !disabled && !readOnly && active,
-        zIndex: 1,
+    const candidateData = {
+      type: 'FeatureCollection' as const,
+      features: candidates
+        .filter((candidate) => !selectedIds.has(candidate.id))
+        .map((candidate) => polygon(candidate.id, candidate.footprint)),
+    };
+    const selectedData = {
+      type: 'FeatureCollection' as const,
+      features: structures
+        .filter((structure) => validRing(structure.footprint))
+        .map((structure) => polygon(structure.id, structure.footprint)),
+    };
+    if (!map.getSource(CANDIDATES)) {
+      map.addSource(CANDIDATES, { type: 'geojson', data: candidateData });
+      map.addLayer({
+        id: CANDIDATE_FILL,
+        type: 'fill',
+        source: CANDIDATES,
+        paint: { 'fill-color': '#41b36c', 'fill-opacity': 0.1 },
       });
-      overlays.current.push(polygon);
-      overlayListeners.current.push(polygon.addListener('click', () => chooseCandidate(candidate)));
-    }
-    for (const structure of structures.filter((item) => validRing(item.footprint))) {
-      const polygon = new maps.Polygon({
-        map,
-        paths: path(structure.footprint),
-        strokeColor: '#9cf2b7',
-        strokeOpacity: 1,
-        strokeWeight: 3,
-        fillColor: '#41b36c',
-        fillOpacity: 0.3,
-        editable: false,
-        draggable: false,
-        clickable: false,
-        zIndex: 2,
+      map.addLayer({
+        id: 'roof-candidates-line',
+        type: 'line',
+        source: CANDIDATES,
+        paint: { 'line-color': '#d8ebde', 'line-width': 2 },
       });
-      overlays.current.push(polygon, selectedLabel(maps, map, structure));
+      map.addSource(SELECTED, { type: 'geojson', data: selectedData });
+      map.addLayer({
+        id: 'roof-selected-fill',
+        type: 'fill',
+        source: SELECTED,
+        paint: { 'fill-color': '#41b36c', 'fill-opacity': 0.3 },
+      });
+      map.addLayer({
+        id: 'roof-selected-line',
+        type: 'line',
+        source: SELECTED,
+        paint: { 'line-color': '#9cf2b7', 'line-width': 3 },
+      });
+    } else {
+      (map.getSource(CANDIDATES) as GeoJSONSource).setData(candidateData);
+      (map.getSource(SELECTED) as GeoJSONSource).setData(selectedData);
     }
-  }, [ready, candidates, structures, disabled, readOnly, active]);
+    labels.current.forEach((label) => label.remove());
+    labels.current = structures
+      .filter((structure) => validRing(structure.footprint))
+      .map((structure) => {
+        const element = document.createElement('span');
+        element.className = styles.roofLabel;
+        element.textContent = structure.name;
+        element.setAttribute('aria-hidden', 'true');
+        return new MarkerConstructor({ element })
+          .setLngLat(labelPosition(structure.footprint))
+          .addTo(map);
+      });
+  }, [ready, candidates, structures]);
 
   useEffect(() => {
     const map = instance.current;
     if (!map || !container.current) return;
     const observer = new ResizeObserver((entries) => {
-      if (entries[0]?.contentRect.width && data.current.active)
-        fitProperty(map, data.current.property, data.current.candidates, data.current.structures);
+      if (entries[0]?.contentRect.width && data.current.active) map.resize();
     });
     observer.observe(container.current);
     return () => observer.disconnect();
@@ -412,6 +464,7 @@ export default function GoogleRoofMap({
 
   useEffect(() => {
     if (active && ready && instance.current) {
+      instance.current.resize();
       const current = data.current;
       fitProperty(instance.current, current.property, current.candidates, current.structures);
     }
@@ -430,7 +483,7 @@ export default function GoogleRoofMap({
         ref={container}
         className={styles.map}
         role="region"
-        aria-label="Google satellite property map"
+        aria-label="ArcGIS satellite property map"
       />
       {!ready && !issue && (
         <p className={styles.notice} role="status">
@@ -525,7 +578,7 @@ export default function GoogleRoofMap({
             </div>
           )}
           <p className={styles.sourceNote}>
-            Google imagery is for identifying the property. Measurements use the independently
+            ArcGIS imagery is for identifying the property. Measurements use the independently
             sourced outline and your slope selection. If an outline does not match, request an
             inspection{onEditRequested ? ' or use the separate measurement view' : ''}.
           </p>

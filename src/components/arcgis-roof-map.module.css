@@ -24,16 +24,23 @@
 }
 .map {
   width: 100%;
-  height: 365px;
+  height: 400px;
   border: 1px solid #9da997;
   border-radius: 4px;
   background: #e3e5de;
 }
+.map :global(.maplibregl-ctrl-attrib) {
+  max-width: calc(100% - 12px);
+  margin: 0 6px 6px;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.map :global(.maplibregl-ctrl-bottom-right) {
+  max-width: 100%;
+}
 .roofLabel {
-  position: absolute;
   max-width: 125px;
   padding: 5px 9px;
-  transform: translate(-50%, -50%);
   border: 1px solid #d2e2d5;
   border-radius: 2px;
   background: #224934ed;
@@ -122,6 +129,6 @@
 }
 @media (max-width: 600px) {
   .map {
-    height: 340px;
+    height: 380px;
   }
 }
