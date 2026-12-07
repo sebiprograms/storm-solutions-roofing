@@ -178,9 +178,6 @@ textarea:focus-visible {
   color: var(--violet);
 }
 .site-header {
-  --header-float-inset: clamp(10px, 1.5vw, 24px);
-  --header-float-offset: 10px;
-  --header-active-offset: 0px;
   width: 100%;
   margin-inline: 0;
   padding: env(safe-area-inset-top, 0px) var(--gutter) 0;
@@ -190,35 +187,21 @@ textarea:focus-visible {
   position: sticky;
   top: 0;
   z-index: 40;
-  border: 1px solid transparent;
-  border-bottom-color: var(--line);
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
-  transform: translateY(var(--header-active-offset));
   transition:
-    width 240ms ease,
-    margin-inline 240ms ease,
-    padding-inline 240ms ease,
-    transform 240ms ease,
-    border-radius 240ms ease,
     background-color 240ms ease,
-    border-color 240ms ease,
-    box-shadow 240ms ease;
+    border-color 240ms ease;
 }
 .site-header[data-scrolled='true'] {
-  --header-active-offset: var(--header-float-offset);
-  width: calc(100% - 2 * var(--header-float-inset));
-  margin-inline: var(--header-float-inset);
-  padding-inline: max(12px, calc(var(--gutter) - var(--header-float-inset)));
-  background-color: #dedfdbee;
-  border-color: #bfc2bb9c;
-  border-radius: 12px;
-  box-shadow: 0 8px 26px #24262314;
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  backdrop-filter: blur(18px) saturate(130%);
+  background-color: #ffffffee;
+  border-bottom-color: #0000000d;
+  -webkit-backdrop-filter: blur(10px) saturate(110%);
+  backdrop-filter: blur(10px) saturate(110%);
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .site-header[data-scrolled='true'] {
-    background-color: #d8dad4e6;
+    background-color: #ffffffa8;
   }
 }
 .brand {
@@ -528,10 +511,7 @@ textarea:focus-visible {
     flex-direction: column;
     border-bottom: 1px solid var(--line);
     box-shadow: 0 20px 25px #0002;
-    max-height: calc(
-      100dvh - var(--header-height) - var(--header-active-offset) - var(--mobile-contact-height) -
-        8px
-    );
+    max-height: calc(100dvh - var(--header-height) - var(--mobile-contact-height));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -1691,10 +1671,7 @@ button[aria-pressed='true'] .layer-swatch {
     flex-direction: column;
     border-bottom: 1px solid var(--line);
     box-shadow: 0 20px 25px #0002;
-    max-height: calc(
-      100dvh - var(--header-height) - var(--header-active-offset) - var(--mobile-contact-height) -
-        8px
-    );
+    max-height: calc(100dvh - var(--header-height) - var(--mobile-contact-height));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -2197,7 +2174,6 @@ h2 {
     padding-block: 56px;
   }
   .site-header {
-    --header-float-offset: 8px;
     gap: 12px;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: 0;

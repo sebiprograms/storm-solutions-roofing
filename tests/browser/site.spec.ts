@@ -155,7 +155,7 @@ test('mobile contact controls stay available without covering the inquiry or foo
   await page.evaluate(() => window.scrollTo({ top: window.innerHeight, behavior: 'instant' }));
   await expect
     .poll(() => header.evaluate((el) => el.getBoundingClientRect().top))
-    .toBeCloseTo(8, 1);
+    .toBeCloseTo(0, 1);
   await expect(headerPhone).toBeHidden();
   await expect(contactBar).toBeInViewport({ ratio: 1 });
 
@@ -236,7 +236,7 @@ test('desktop header keeps its phone link visible while scrolling', async ({ pag
   await page.evaluate(() => window.scrollTo({ top: window.innerHeight, behavior: 'instant' }));
   await expect
     .poll(() => header.evaluate((el) => el.getBoundingClientRect().top))
-    .toBeCloseTo(10, 1);
+    .toBeCloseTo(0, 1);
   await expect(phone).toBeInViewport({ ratio: 1 });
 });
 

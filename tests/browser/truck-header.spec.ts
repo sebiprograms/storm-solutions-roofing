@@ -60,7 +60,7 @@ for (const width of [390, 1440]) {
     await expect.poll(() => wheelRotation(wheels.first())).toBe(firstWheel);
   });
 
-  test(`the header floats and frosts on scroll and resets at the top at ${width}px`, async ({
+  test(`the full-width sticky header lightly frosts on scroll and resets at the top at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
@@ -77,27 +77,34 @@ for (const width of [390, 1440]) {
     await expect
       .poll(() => header.evaluate((element) => getComputedStyle(element).backgroundColor))
       .not.toBe(startingBackground);
-    await expect(header).toHaveCSS('backdrop-filter', /blur\(/);
+    await expect(header).toHaveCSS('backdrop-filter', /blur\(10px\)/);
     await expect
       .poll(() => header.evaluate((element) => element.getBoundingClientRect().top))
-      .toBeCloseTo(width === 390 ? 8 : 10, 1);
-    await expect(header).toHaveCSS('border-radius', '12px');
-    const floatingBounds = (await header.boundingBox())!;
-    expect(floatingBounds.x).toBeGreaterThanOrEqual(10);
-    expect(floatingBounds.x).toBeLessThanOrEqual(24);
-    expect(width - floatingBounds.x - floatingBounds.width).toBeCloseTo(floatingBounds.x, 1);
-    expect(floatingBounds.height).toBe(startingBounds.height);
+      .toBeCloseTo(0, 1);
+    await expect(header).toHaveCSS('border-radius', '0px');
+    await expect(header).toHaveCSS('transform', 'none');
+    const scrolledBounds = (await header.boundingBox())!;
+    expect(scrolledBounds.x).toBeCloseTo(0, 1);
+    expect(scrolledBounds.width).toBeCloseTo(width, 1);
+    expect(scrolledBounds.height).toBe(startingBounds.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
-    const backgroundOpacity = () =>
-      header.evaluate((element) => {
-        const color = getComputedStyle(element).backgroundColor;
-        const channels = color.match(/[\d.]+/g)?.map(Number) ?? [];
-        return channels.length === 4 ? channels[3] : 1;
-      });
-    await expect.poll(backgroundOpacity).toBeGreaterThanOrEqual(0.85);
-    await expect.poll(backgroundOpacity).toBeLessThan(1);
+    await expect
+      .poll(() =>
+        header.evaluate((element) => {
+          const channels = getComputedStyle(element)
+            .backgroundColor.match(/[\d.]+/g)
+            ?.map(Number);
+          return (
+            channels?.length === 4 &&
+            channels.slice(0, 3).every((channel) => channel === 255) &&
+            channels[3] >= 0.64 &&
+            channels[3] <= 0.68
+          );
+        }),
+      )
+      .toBe(true);
 
     if (width === 390) {
       const menu = page.locator('.mobile-menu');
