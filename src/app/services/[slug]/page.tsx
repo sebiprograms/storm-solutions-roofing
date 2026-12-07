@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { navigationGroups } from '@/lib/navigation';
 import { getService, servicePages } from '@/lib/services';
 import { site } from '@/lib/site';
+import styles from '@/components/roofing-copy.module.css';
 
 type ServicePageProps = { params: Promise<{ slug: string }> };
 
@@ -41,13 +42,15 @@ export default async function ServicePage({ params }: ServicePageProps) {
 
   return (
     <main id="main">
-      <section className="page-heading section service-heading">
+      <section
+        className={`page-heading section service-heading ${service.paragraphs ? styles.heading : ''}`}
+      >
         <Link className="eyebrow text-link" href={parent?.href ?? '/services'}>
           {parent?.label ?? 'All services'}
         </Link>
         <h1 className="display">{service.name}</h1>
         <div className="service-heading-bottom">
-          <p className="page-lead">{service.description}</p>
+          <p className="page-lead">{service.paragraphs?.[0] ?? service.description}</p>
           <Link className="button button-violet" href={inquiryUrl}>
             {service.inquiryService ? 'Get a Free Quote' : 'Discuss your roof'}{' '}
             <span aria-hidden="true">+</span>
@@ -64,25 +67,35 @@ export default async function ServicePage({ params }: ServicePageProps) {
           sizes="100vw"
         />
       </figure>
-      <section className="article-section split-section section">
-        <h2>{service.sectionHeading ?? 'What to consider'}</h2>
-        <div>
-          {service.intro && <p className="page-lead">{service.intro}</p>}
-          <div className="detail-list">
-            {service.details.map((detail) => (
-              <article key={detail.title}>
-                <h3>{detail.title}</h3>
-                <p>{detail.text}</p>
-              </article>
+      {service.paragraphs ? (
+        <section className="article-section section">
+          <div className={styles.copy}>
+            {service.paragraphs.slice(1).map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
             ))}
+            {service.resource && (
+              <a className="text-link" href={service.resource.href}>
+                {service.resource.label}
+              </a>
+            )}
           </div>
-          {service.resource && (
-            <a className="text-link" href={service.resource.href}>
-              {service.resource.label}
-            </a>
-          )}
-        </div>
-      </section>
+        </section>
+      ) : (
+        <section className="article-section split-section section">
+          <h2>What to consider</h2>
+          <div>
+            {service.intro && <p className="page-lead">{service.intro}</p>}
+            <div className="detail-list">
+              {service.details?.map((detail) => (
+                <article key={detail.title}>
+                  <h3>{detail.title}</h3>
+                  <p>{detail.text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
       {service.faq && (
         <section className="article-section split-section section">
           <h2>Common questions</h2>

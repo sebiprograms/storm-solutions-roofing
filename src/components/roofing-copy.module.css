@@ -1,0 +1,21 @@
+.copy {
+  max-width: 68ch;
+  margin-inline: auto;
+  color: #555c51;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.copy > p + p {
+  margin-top: 1.5rem;
+}
+
+.copy > a {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 400px) {
+  .heading h1 {
+    font-size: clamp(2rem, 13vw, 3.7rem);
+  }
+}
