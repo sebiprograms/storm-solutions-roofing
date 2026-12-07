@@ -16,6 +16,18 @@
   line-height: 1.1;
 }
 
+.mark {
+  display: block;
+  width: 64px;
+  height: auto;
+  margin-bottom: 20px;
+  color: #000;
+}
+
+.mark path {
+  fill: currentColor;
+}
+
 .google {
   display: inline-flex;
   flex-shrink: 0;
@@ -77,6 +89,11 @@
 
   .heading h2 {
     font-size: 3rem;
+  }
+
+  .mark {
+    width: 56px;
+    margin-bottom: 16px;
   }
 
   .google {

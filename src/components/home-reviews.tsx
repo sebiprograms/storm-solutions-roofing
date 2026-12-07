@@ -1,6 +1,7 @@
 import { site } from '@/lib/site';
 import { ClientReviews } from './client-reviews';
 import { GoogleMark } from './google-mark';
+import { SsrMark } from './ssr-mark';
 import { TextArrow } from './text-arrow';
 import styles from './home-reviews.module.css';
 
@@ -11,6 +12,7 @@ export function HomeReviews() {
       id="approach"
       aria-labelledby="clients-heading"
     >
+      <SsrMark className={styles.mark} />
       <div className={styles.heading}>
         <h2 id="clients-heading">
           Hear from
