@@ -171,6 +171,7 @@ textarea:focus-visible {
 .button-violet:focus-visible {
   background: #fff;
   color: var(--quote-purple);
+  border-color: #fff;
 }
 .mobile-menu nav > a.button-violet {
   padding-inline: 18px;

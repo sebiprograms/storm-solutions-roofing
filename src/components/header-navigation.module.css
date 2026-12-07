@@ -161,4 +161,5 @@ details[open] > summary .chevron {
 .mobileDropdown a.quoteLink:focus-visible {
   background: #fff;
   color: var(--quote-purple);
+  border-color: #fff;
 }
