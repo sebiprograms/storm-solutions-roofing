@@ -21,7 +21,7 @@ function updateLinks(
   });
 }
 
-export function ReviewRail({ children }: { children: ReactNode }) {
+export function ReviewRail({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const viewport = useRef<HTMLDivElement>(null);
   const position = useRef(0);
   const rowHeight = useRef(0);
@@ -218,6 +218,7 @@ export function ReviewRail({ children }: { children: ReactNode }) {
           </div>
         ))}
       </div>
+      {footer}
     </div>
   );
 }

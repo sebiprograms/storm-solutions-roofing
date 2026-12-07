@@ -1,4 +1,5 @@
 import { customerReviews, type CustomerReview } from '@/lib/reviews';
+import { site } from '@/lib/site';
 import { GoogleMark } from './google-mark';
 import { ReviewRail } from './review-rail';
 import styles from './client-reviews.module.css';
@@ -9,7 +10,31 @@ export function ClientReviews() {
   return (
     <div className={styles.grid} role="group" aria-label="Customer reviews">
       <ReviewCard review={customerReviews[0]} featured />
-      <ReviewRail>
+      <ReviewRail
+        footer={
+          <a
+            className={styles.moreLink}
+            href={site.googleReviews.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            See more reviews
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </a>
+        }
+      >
         {customerReviews.slice(1).map((review) => (
           <ReviewCard review={review} key={review.name} />
         ))}
