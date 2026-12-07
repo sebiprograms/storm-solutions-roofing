@@ -388,23 +388,59 @@ export function createLeadService({
     const result = await db.query<Row>('SELECT * FROM storm_leads.leads WHERE id=$1', [
       session.leadId,
     ]);
-    return { session, lead: leadFromRow(result.rows[0]) };
+    const row = result.rows[0];
+    return {
+      session,
+      lead: leadFromRow(row),
+      lookupInProgress: Boolean(
+        row.lookup_lease_token &&
+          row.lookup_lease_until &&
+          new Date(iso(row.lookup_lease_until)).getTime() > now(),
+      ),
+    };
   }
 
   async function locateSavedProperty(token: string, retry = false): Promise<EstimatorSnapshot> {
     const { session, lead } = await requireSession(token);
-    const canRetry = retry && lead.property?.status === 'manual_assessment' && !lead.estimate;
+    const legacyPublicLookup = Boolean(
+      lead.property &&
+        !lead.property.propertyMatch &&
+        lead.property.measurementMethod !== 'licensed-roof-measurement' &&
+        (lead.property.measurementMethod === 'confirmed-footprint-and-slope' ||
+          lead.property.status === 'selection_required'),
+    );
+    const refreshesQuote = retry && legacyPublicLookup;
+    const canRetry =
+      retry &&
+      ((lead.property?.status === 'manual_assessment' && !lead.estimate) || legacyPublicLookup);
     if (lead.property && !canRetry) return session;
     if (!lead.addressParts) return requestManualAssessment(token);
     const lease = randomUUID();
     const claimed = await db.query<Row>(
       `UPDATE storm_leads.leads SET lookup_lease_token=$1,lookup_lease_until=$2,
        property_result=CASE WHEN $5 THEN NULL ELSE property_result END,
-       estimator_status=CASE WHEN $5 THEN 'in_progress' ELSE estimator_status END
-       WHERE id=$3 AND (property_result IS NULL OR ($5 AND estimate_result IS NULL))
+       estimator_status=CASE WHEN $5 THEN 'in_progress' ELSE estimator_status END,
+       estimate_result=CASE WHEN $6 THEN NULL ELSE estimate_result END,
+       estimated_price_low=CASE WHEN $6 THEN NULL ELSE estimated_price_low END,
+       estimated_price_high=CASE WHEN $6 THEN NULL ELSE estimated_price_high END,
+       estimated_roof_footprint_sqft=CASE WHEN $6 THEN NULL ELSE estimated_roof_footprint_sqft END,
+       estimated_roof_surface_sqft=CASE WHEN $6 THEN NULL ELSE estimated_roof_surface_sqft END,
+       property_coordinates=CASE WHEN $6 THEN NULL ELSE property_coordinates END,
+       roof_pitch=CASE WHEN $6 THEN NULL ELSE roof_pitch END,
+       confirmed_building_footprint=CASE WHEN $6 THEN NULL ELSE confirmed_building_footprint END,
+       measurement_confidence=CASE WHEN $6 THEN NULL ELSE measurement_confidence END,
+       completed_at=CASE WHEN $6 THEN NULL ELSE completed_at END
+       WHERE id=$3 AND (property_result IS NULL OR ($5 AND (estimate_result IS NULL OR $6)))
        AND (lookup_lease_until IS NULL OR lookup_lease_until < $4)
        RETURNING id`,
-      [lease, new Date(now() + 60_000).toISOString(), lead.id, timestamp(), canRetry],
+      [
+        lease,
+        new Date(now() + 60_000).toISOString(),
+        lead.id,
+        timestamp(),
+        canRetry,
+        refreshesQuote,
+      ],
     );
     if (!claimed.rows.length) {
       const current = await getSession(token);
@@ -429,7 +465,7 @@ export function createLeadService({
          measurement_confidence=$6,lookup_lease_token=NULL,lookup_lease_until=NULL,updated_at=$7,
          estimator_status=CASE WHEN estimator_status='manual_assessment' OR $8='manual_assessment'
            THEN 'manual_assessment' ELSE 'in_progress' END,
-         lead_status=CASE WHEN lead_status IN ('new_lead','estimator_started','property_located') AND $8 IN ('located','selection_required')
+         lead_status=CASE WHEN lead_status IN ('new_lead','estimator_started','property_located','estimate_completed') AND $8 IN ('located','selection_required')
            THEN 'property_located' ELSE lead_status END,crm_sync_status='pending'
          WHERE id=$9 AND lookup_lease_token=$10 RETURNING *`,
         [
@@ -507,7 +543,12 @@ export function createLeadService({
         'Please check the roof selections.',
         fieldErrors(parsed.error),
       );
-    const { lead } = await requireSession(token);
+    const { lead, lookupInProgress } = await requireSession(token);
+    if (lookupInProgress)
+      throw new LeadServiceError(
+        409,
+        'The property lookup is still in progress. Confirm the updated outline before calculating.',
+      );
     let property = lead.property;
     let estimate: RoofEstimate;
     if (
@@ -545,6 +586,15 @@ export function createLeadService({
           (estimate.status === 'completed' ? 'completed' : 'manual_assessment')
       )
         return;
+      if (
+        locked.rows[0].lookup_lease_token ||
+        !current.property ||
+        !isDeepStrictEqual(current.property, lead.property)
+      )
+        throw new LeadServiceError(
+          409,
+          'The property information has changed. Review the current outline before calculating again.',
+        );
       const completed = estimate.status === 'completed';
       const changed = await transaction.query<Row>(
         `UPDATE storm_leads.leads SET estimate_result=$1::jsonb,estimator_status=$2,updated_at=$3,

@@ -463,6 +463,208 @@ test('the real session API keeps one lead through public outline confirmation, s
   );
 });
 
+test('an automatically suggested building remains unconfirmed and preserves separate match evidence through the real saved quote API', async () => {
+  let lookups = 0;
+  const matched: RoofProperty = {
+    ...property(),
+    footprint: outline,
+    footprintSqFt: footprintAreaSqFt(outline),
+    structures: selection().structures,
+    propertyMatch: {
+      status: 'matched',
+      confidence: 'high',
+      selectedCandidateId: 'fixture:main',
+      addressPointId: 'synthetic-address-point',
+      parcelId: 'synthetic-parcel',
+      addressSource: {
+        label: 'Synthetic exact address point',
+        url: 'https://example.invalid/address',
+      },
+      parcelSource: { label: 'Synthetic exact parcel', url: 'https://example.invalid/parcel' },
+      parcelOverlapRatio: 1,
+      addressPointInside: true,
+      addressPointDistanceMeters: 0,
+      reasons: ['The exact synthetic address and parcel contain one primary structure.'],
+    },
+  };
+  const service = createLeadService({
+    db: database,
+    env,
+    locateProperty: async () => {
+      lookups++;
+      return matched;
+    },
+  });
+  const { handlers, cookie, leadId } = await start(service);
+  const response = await handlers.property(request('property', {}, cookie));
+  assert.equal(response.status, 200);
+  const snapshot = (await response.json()).estimation;
+  assert.equal(snapshot.stage, 'property_located');
+  assert.equal(snapshot.property.requiresConfirmation, true);
+  assert.equal(snapshot.property.propertyMatch.confidence, 'high');
+  assert.equal(snapshot.property.confidence, 'medium');
+  assert.equal(snapshot.property.pitchRise, null);
+  assert.equal(snapshot.property.roofAreaSqFt, null);
+  assert.equal(snapshot.estimate, null);
+  assert.deepEqual(snapshot.property.structures[0].footprint, outline);
+  const unconfirmed = await handlers.estimate(
+    request('estimate', { ...selection(), footprintConfirmed: false }, cookie),
+  );
+  assert.equal(unconfirmed.status, 400);
+  assert.equal((await service.findLead(leadId))!.estimate, null);
+  await handlers.property(request('property', {}, cookie));
+  assert.equal(lookups, 1);
+
+  const quoted = await handlers.estimate(request('estimate', selection('steep'), cookie));
+  assert.equal(quoted.status, 200);
+  const saved = (await service.findLead(leadId))!;
+  assert.equal(saved.property!.propertyMatch!.status, 'matched');
+  assert.equal(saved.property!.propertyMatch!.parcelId, 'synthetic-parcel');
+  assert.equal(saved.property!.propertyMatch!.confidence, 'high');
+  assert.equal(saved.estimate!.confidence, 'medium');
+  assert.equal(saved.estimate!.pitchRise, 10);
+  assert.deepEqual(saved.property!.structures![0].footprint, outline);
+  const resumed = await handlers.session(
+    new Request(`${env.SITE_URL}/api/estimator/session`, { headers: { cookie } }),
+  );
+  assert.equal(resumed.status, 200);
+  assert.deepEqual(
+    (await resumed.json()).estimation.property.propertyMatch,
+    saved.property!.propertyMatch,
+  );
+  const queued = await database.query<{ payload: { lead: { property: RoofProperty } } }>(
+    `SELECT payload FROM storm_leads.outbox WHERE lead_id=$1 AND event_name='roofing.estimate.completed' AND channel='crm'`,
+    [leadId],
+  );
+  assert.equal(queued.rows[0].payload.lead.property.propertyMatch!.parcelId, 'synthetic-parcel');
+  assert.equal(
+    (await database.query('SELECT count(*) AS count FROM storm_leads.leads')).rows[0].count,
+    1,
+  );
+
+  const changed = selection();
+  changed.structures![0].footprint = rectangle(50, 40, 2);
+  assert.equal((await handlers.estimate(request('estimate', changed, cookie))).status, 200);
+  const adjusted = (await service.findLead(leadId))!;
+  assert.equal(adjusted.property!.propertyMatch!.status, 'ambiguous');
+  assert.equal(adjusted.property!.propertyMatch!.confidence, 'low');
+  assert.equal(adjusted.property!.propertyMatch!.selectedCandidateId, undefined);
+  assert.equal(adjusted.property!.propertyMatch!.parcelOverlapRatio, undefined);
+  assert.match(adjusted.property!.propertyMatch!.reasons.join(' '), /changed the suggested roof/);
+  assert.equal(adjusted.property!.propertyMatch!.parcelId, 'synthetic-parcel');
+});
+
+test('an explicit legacy recheck replaces a saved suggestion on the same lead and blocks stale pricing during lookup', async () => {
+  const correctedRing = rectangle(45, 30);
+  const corrected: RoofProperty = {
+    ...property(),
+    footprint: correctedRing,
+    footprintSqFt: footprintAreaSqFt(correctedRing),
+    candidates: [
+      {
+        ...property().candidates![0],
+        id: 'fixture:correct',
+        footprint: correctedRing,
+        footprintSqFt: footprintAreaSqFt(correctedRing)!,
+      },
+    ],
+    structures: [
+      {
+        id: 'correct',
+        name: 'Main Roof',
+        candidateId: 'fixture:correct',
+        footprint: correctedRing,
+        slope: 'medium',
+      },
+    ],
+    propertyMatch: {
+      status: 'matched',
+      confidence: 'high',
+      selectedCandidateId: 'fixture:correct',
+      parcelId: 'synthetic-correct-parcel',
+      reasons: ['Exact synthetic parcel and primary building.'],
+    },
+  };
+  let lookups = 0;
+  let entered!: () => void;
+  let release!: () => void;
+  const begun = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const service = createLeadService({
+    db: database,
+    env,
+    locateProperty: async () => {
+      lookups++;
+      if (lookups === 1)
+        return { ...property(), measurementMethod: 'confirmed-footprint-and-slope' };
+      entered();
+      await gate;
+      return corrected;
+    },
+  });
+  const { handlers, cookie, leadId } = await start(service);
+  await handlers.property(request('property', {}, cookie));
+  assert.equal((await handlers.estimate(request('estimate', selection(), cookie))).status, 200);
+  const old = (await service.findLead(leadId))!;
+  assert.equal(old.estimatorStatus, 'completed');
+  assert.equal((await handlers.property(request('property', {}, cookie))).status, 200);
+  assert.equal(lookups, 1);
+  await database.query('UPDATE storm_leads.leads SET lead_status=$1 WHERE id=$2', [
+    'contacted',
+    leadId,
+  ]);
+
+  const recheck = handlers.property(request('property', { retry: true }, cookie));
+  try {
+    await begun;
+    const pending = (await service.findLead(leadId))!;
+    assert.equal(pending.estimate, null);
+    assert.equal(pending.property, null);
+    assert.equal(pending.email, 'map-test@example.invalid');
+    const stale = await handlers.estimate(request('estimate', selection(), cookie));
+    assert.equal(stale.status, 409);
+    assert.match((await stale.json()).message, /lookup is still in progress/);
+    assert.equal(
+      (await handlers.property(request('property', { retry: true }, cookie))).status,
+      409,
+    );
+  } finally {
+    release();
+  }
+  const refreshed = await recheck;
+  assert.equal(refreshed.status, 200);
+  const found = (await refreshed.json()).estimation;
+  assert.equal(found.leadId, leadId);
+  assert.equal(found.stage, 'property_located');
+  assert.equal(found.estimate, null);
+  assert.equal(found.property.requiresConfirmation, true);
+  assert.equal(found.property.propertyMatch.selectedCandidateId, 'fixture:correct');
+  assert.equal((await service.findLead(leadId))!.status, 'contacted');
+  const nextSelection = { ...selection(), structures: corrected.structures };
+  assert.equal((await handlers.estimate(request('estimate', nextSelection, cookie))).status, 200);
+  const saved = (await service.findLead(leadId))!;
+  assert.ok(saved.estimate!.roofAreaSqFt! < old.estimate!.roofAreaSqFt!);
+  assert.equal(saved.property!.propertyMatch!.selectedCandidateId, 'fixture:correct');
+  await handlers.property(request('property', { retry: true }, cookie));
+  assert.equal(lookups, 2);
+  assert.deepEqual((await service.findLead(leadId))!.estimate, saved.estimate);
+  const historical = await database.query<{
+    payload: { lead: { estimate: { roofAreaSqFt: number } } };
+  }>(
+    `SELECT payload FROM storm_leads.outbox WHERE lead_id=$1 AND event_name='roofing.estimate.completed' AND channel='crm' ORDER BY event_sequence`,
+    [leadId],
+  );
+  assert.equal(historical.rows[0].payload.lead.estimate.roofAreaSqFt, old.estimate!.roofAreaSqFt);
+  assert.equal(
+    (await database.query('SELECT count(*) AS count FROM storm_leads.leads')).rows[0].count,
+    1,
+  );
+});
+
 test('the session API persists flat prices and later manual review on the same durable lead', async () => {
   const service = createLeadService({
     db: database,

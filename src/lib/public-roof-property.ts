@@ -1,6 +1,10 @@
 import type { PropertyAddress, RoofProperty } from './estimator-contract';
 import { geocodePropertyAddress } from './roof-estimate';
 import { discoverPublicRoofCandidates, publicRoofImagery } from './public-roof-data';
+import {
+  rankAuthoritativeBuildings,
+  resolveAuthoritativePropertyAddress,
+} from './authoritative-property-match';
 
 export async function locatePublicRoofProperty(
   address: PropertyAddress,
@@ -27,12 +31,36 @@ export async function locatePublicRoofProperty(
   };
   if (env.ROOF_PUBLIC_DATA_ENABLED === 'false') return unavailable;
   try {
-    const coordinates = await geocodePropertyAddress(address, fetchImpl);
+    const evidence = await resolveAuthoritativePropertyAddress(address, { fetchImpl });
+    const usesAuthoritativeCoordinates = !!evidence.coordinates;
+    const coordinates = evidence.coordinates ?? (await geocodePropertyAddress(address, fetchImpl));
     if (!coordinates) return unavailable;
     const [discovered, imagery] = await Promise.all([
-      discoverPublicRoofCandidates(coordinates, { fetchImpl }),
+      discoverPublicRoofCandidates(coordinates, {
+        fetchImpl,
+        radiusMeters: usesAuthoritativeCoordinates ? evidence.searchRadiusMeters : 150,
+      }),
       publicRoofImagery(coordinates, { fetchImpl }),
     ]);
+    const match = rankAuthoritativeBuildings(evidence, discovered.candidates);
+    const selected =
+      match.status === 'matched' && match.confidence === 'high'
+        ? discovered.candidates.find((candidate) => candidate.id === match.selectedCandidateId)
+        : undefined;
+    const ranking = selected
+      ? match.rankings.find((candidate) => candidate.candidateId === selected.id)
+      : undefined;
+    const addressSource = evidence.addressPoint
+      ? {
+          label: 'Texas StratMap address points',
+          url: evidence.addressPoint.sourceUrl,
+        }
+      : evidence.parcel
+        ? {
+            label: 'Harris County Appraisal District parcel address',
+            url: evidence.parcel.sourceUrl,
+          }
+        : undefined;
     return {
       ...unavailable,
       status: 'selection_required',
@@ -41,23 +69,87 @@ export async function locatePublicRoofProperty(
       imagery,
       confidence: 'medium',
       measurementMethod: 'confirmed-footprint-and-slope',
-      source: 'Public building outlines and customer-confirmed roof edges',
-      sourceUrl: discovered.candidates[0]?.sourceUrl ?? imagery.sourceUrl,
+      ...(selected
+        ? {
+            footprintSqFt: selected.footprintSqFt,
+            footprint: selected.footprint,
+            structures: [
+              {
+                id: 'main-roof',
+                name: 'Main Roof',
+                candidateId: selected.id,
+                footprint: selected.footprint,
+                slope: 'medium' as const,
+              },
+            ],
+          }
+        : {}),
+      source: selected
+        ? 'Public building outline matched to address and parcel records'
+        : 'Public building outlines and customer-confirmed roof edges',
+      sourceUrl: selected?.sourceUrl ?? discovered.candidates[0]?.sourceUrl ?? imagery.sourceUrl,
       attribution: [
-        {
-          label: 'U.S. Census Bureau address-range geocoding',
-          url: 'https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html',
-        },
+        ...evidence.attribution,
+        ...(!usesAuthoritativeCoordinates
+          ? [
+              {
+                label: 'U.S. Census Bureau address-range geocoding',
+                url: 'https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html',
+              },
+            ]
+          : []),
         ...discovered.attribution,
         { label: imagery.attribution, url: imagery.sourceUrl },
       ],
       assumptions: [
-        ...discovered.assumptions,
+        ...evidence.assumptions,
+        ...discovered.assumptions.filter(
+          (assumption) =>
+            !usesAuthoritativeCoordinates ||
+            !assumption.startsWith('The address point may be interpolated'),
+        ),
+        ...(selected
+          ? [
+              'Address and parcel records identify the suggested building, not its measured roof surface. Confirm the highlighted building before continuing.',
+              'Parcel area, lot size and living area are not used as roof area. Roof slope remains a customer-selected assumption.',
+            ]
+          : []),
         imagery.acquisitionDate
           ? `The USDA catalog lists imagery acquired on ${imagery.acquisitionDate} at the approximate address point. Surrounding tiles and fallback imagery may have different dates; later roof changes may not be visible. This date does not describe ArcGIS visual imagery.`
           : 'The public measurement image acquisition date is unavailable; check that the outline matches the current roof.',
       ],
-      message: discovered.message,
+      propertyMatch: {
+        status: selected ? 'matched' : match.status === 'matched' ? 'ambiguous' : match.status,
+        confidence: selected ? 'high' : match.confidence === 'high' ? 'low' : match.confidence,
+        ...(selected ? { selectedCandidateId: selected.id } : {}),
+        ...(addressSource ? { addressSource } : {}),
+        ...(evidence.addressPoint ? { addressPointId: evidence.addressPoint.id } : {}),
+        ...(evidence.addressPoint?.acquisitionDate
+          ? { addressAcquisitionDate: evidence.addressPoint.acquisitionDate }
+          : {}),
+        ...(evidence.parcel
+          ? {
+              parcelId: evidence.parcel.id,
+              parcelSource: {
+                label: 'Harris County Appraisal District parcels',
+                url: evidence.parcel.sourceUrl,
+              },
+            }
+          : {}),
+        ...(ranking
+          ? {
+              parcelOverlapRatio: ranking.parcelOverlapRatio,
+              addressPointInside: ranking.addressPointInside,
+              ...(ranking.addressPointDistanceMeters === null
+                ? {}
+                : { addressPointDistanceMeters: ranking.addressPointDistanceMeters }),
+            }
+          : {}),
+        reasons: match.reasons,
+      },
+      message: selected
+        ? 'We found your property. Confirm the highlighted roof.'
+        : discovered.message,
       requiresConfirmation: true,
     };
   } catch {

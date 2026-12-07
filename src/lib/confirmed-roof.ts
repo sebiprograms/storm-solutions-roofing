@@ -132,8 +132,40 @@ export function estimateConfirmedRoof(
     'Surface area is calculated separately for each selected structure. Complex roof planes are not reconstructed.',
     'This is an assumption-based estimate; measurement error has not been calibrated against verified roof reports.',
   ];
+  const suggestedCandidate = saved.propertyMatch?.selectedCandidateId
+    ? saved.candidates?.find(
+        (candidate) => candidate.id === saved.propertyMatch!.selectedCandidateId,
+      )
+    : undefined;
+  const keepsSuggestedBuilding =
+    structures.length === 1 &&
+    suggestedCandidate &&
+    structures[0].candidateId === suggestedCandidate.id &&
+    structures[0].footprint.length === suggestedCandidate.footprint.length &&
+    structures[0].footprint.every(
+      (point, index) =>
+        point.latitude === suggestedCandidate.footprint[index].latitude &&
+        point.longitude === suggestedCandidate.footprint[index].longitude,
+    );
   const property: RoofProperty = {
     ...saved,
+    ...(saved.propertyMatch?.status === 'matched' && !keepsSuggestedBuilding
+      ? {
+          propertyMatch: {
+            ...saved.propertyMatch,
+            status: 'ambiguous' as const,
+            confidence: 'low' as const,
+            selectedCandidateId: undefined,
+            parcelOverlapRatio: undefined,
+            addressPointInside: undefined,
+            addressPointDistanceMeters: undefined,
+            reasons: [
+              ...saved.propertyMatch.reasons,
+              'The customer changed the suggested roof selection. The original automatic match does not verify the revised outlines.',
+            ],
+          },
+        }
+      : {}),
     status: 'located',
     footprint: structures[0].footprint,
     footprintSqFt,

@@ -83,6 +83,20 @@ export type RoofMaterial = 'asphalt-shingles' | 'standing-seam-metal' | 'flat-ro
 export type MeasurementConfidence = 'high' | 'medium' | 'low' | 'unavailable';
 export type PropertyCoordinates = { latitude: number; longitude: number };
 export type DataAttribution = { label: string; url: string };
+export type RoofPropertyMatch = {
+  status: 'matched' | 'ambiguous' | 'unavailable';
+  confidence: MeasurementConfidence;
+  selectedCandidateId?: string;
+  addressSource?: DataAttribution;
+  addressPointId?: string;
+  addressAcquisitionDate?: string;
+  parcelId?: string;
+  parcelSource?: DataAttribution;
+  reasons: string[];
+  parcelOverlapRatio?: number;
+  addressPointInside?: boolean;
+  addressPointDistanceMeters?: number;
+};
 export type RoofBuildingCandidate = {
   id: string;
   coordinates: PropertyCoordinates;
@@ -148,6 +162,7 @@ export type RoofProperty = {
   structures?: RoofStructure[];
   measurementMethod?: 'confirmed-footprint-and-slope' | 'licensed-roof-measurement';
   confirmedOutline?: boolean;
+  propertyMatch?: RoofPropertyMatch;
 };
 
 export type RoofEstimate = {
