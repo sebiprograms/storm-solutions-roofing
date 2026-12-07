@@ -104,6 +104,29 @@ function safeSourceUrl(value: string) {
   }
 }
 
+function isMatchedRoof(property: RoofProperty | null | undefined, structures: RoofStructure[]) {
+  const match = property?.propertyMatch;
+  if (
+    match?.status !== 'matched' ||
+    match.confidence !== 'high' ||
+    !match.selectedCandidateId ||
+    structures.length !== 1 ||
+    structures[0].candidateId !== match.selectedCandidateId
+  )
+    return false;
+  const candidate = property?.candidates?.find((item) => item.id === match.selectedCandidateId);
+  const selected = structures[0].footprint;
+  return Boolean(
+    candidate &&
+      candidate.footprint.length === selected.length &&
+      candidate.footprint.every(
+        (point, index) =>
+          point.latitude === selected[index].latitude &&
+          point.longitude === selected[index].longitude,
+      ),
+  );
+}
+
 function BuildingOutline({ property }: { property: RoofProperty }) {
   const coordinates = property.footprint
     ?.slice(0, 2000)
@@ -267,6 +290,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
   const [mapReady, setMapReady] = useState(false);
   const [editingEstimate, setEditingEstimate] = useState(false);
   const [footprintConfirmed, setFootprintConfirmed] = useState(false);
+  const [propertyChoice, setPropertyChoice] = useState<'review' | 'confirmed' | 'manual'>('manual');
 
   useEffect(() => {
     attribution.current ??= collectLeadAttribution(
@@ -296,6 +320,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
             ]
           : []);
       setStructures(selected);
+      setPropertyChoice(isMatchedRoof(value.property, selected) ? 'review' : 'manual');
       setSlope(selected[0]?.slope || 'medium');
       setSlopeStructureId(selected[0]?.id || null);
       setFootprintConfirmed(false);
@@ -423,6 +448,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
 
   function updateStructures(next: RoofStructure[]) {
     setStructures(next);
+    setPropertyChoice('manual');
     setFootprintConfirmed(false);
     const flat = next.length ? next.some((item) => item.slope === 'flat') : slope === 'flat';
     setMaterial((current) =>
@@ -438,6 +464,12 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
       'aria-invalid': errors[name] ? (true as const) : undefined,
       'aria-describedby': errors[name] ? `quote-${name.replaceAll('.', '-')}-error` : undefined,
     };
+  }
+
+  function changePropertySelection() {
+    updateStructures([]);
+    setErrors({});
+    setMessage(null);
   }
 
   function focusFirstInvalid() {
@@ -565,6 +597,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
     setSlopeStructureId(selected[0]?.id || null);
     setSlope(selected[0]?.slope || 'medium');
     setFootprintConfirmed(false);
+    setPropertyChoice('manual');
     setMessage(null);
     setErrors({});
     setEditingEstimate(true);
@@ -579,6 +612,17 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
     typeof estimate.priceLow === 'number' &&
     typeof estimate.priceHigh === 'number';
   const manual = snapshot?.stage === 'manual_assessment' && !editingEstimate;
+  const canRecheckProperty = Boolean(
+    property &&
+      !property.propertyMatch &&
+      property.measurementMethod !== 'licensed-roof-measurement' &&
+      (property.measurementMethod === 'confirmed-footprint-and-slope' ||
+        property.status === 'selection_required'),
+  );
+  const identifiedProperty = Boolean(
+    !completed && !manual && isMatchedRoof(property, structures) && propertyChoice !== 'manual',
+  );
+  const reviewProperty = identifiedProperty && propertyChoice === 'review';
   const busy = pending !== null || phase === 'checking';
   const flatRoof = structures.length
     ? structures.some((item) => item.slope === 'flat')
@@ -869,7 +913,8 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                   onChange={updateStructures}
                   onReadyChange={setMapReady}
                   disabled={busy}
-                  readOnly={completed || manual}
+                  readOnly={completed || manual || identifiedProperty}
+                  confirmationView={identifiedProperty}
                 />
               ) : (
                 <p className={styles.address}>{snapshot.address}</p>
@@ -964,6 +1009,18 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                         Adjust outline or slope
                       </button>
                     )}
+                  {canRecheckProperty && (
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      disabled={busy}
+                      onClick={() => void lookupProperty(true)}
+                    >
+                      {pending === 'property'
+                        ? 'Checking property match…'
+                        : 'Recheck property match'}
+                    </button>
+                  )}
                 </section>
               ) : manual ? (
                 <section aria-label="Manual roof assessment">
@@ -999,6 +1056,37 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     No inspection is booked yet. We’ll confirm any appointment with you directly.
                   </p>
                 </section>
+              ) : reviewProperty ? (
+                <section className={styles.propertyConfirmation} aria-label="Confirm your property">
+                  <p>
+                    Confirm the highlighted building before choosing your roofing material and
+                    slope. The roof measurements will remain preliminary.
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    disabled={busy || Boolean(property?.imagery && !mapReady)}
+                    onClick={() => {
+                      setPropertyChoice('confirmed');
+                      setFootprintConfirmed(true);
+                      setErrors({});
+                      window.requestAnimationFrame(() =>
+                        form.current?.querySelector<HTMLSelectElement>('#quote-material')?.focus(),
+                      );
+                    }}
+                  >
+                    Confirm and continue
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    disabled={busy}
+                    onClick={changePropertySelection}
+                  >
+                    Change property selection
+                  </button>
+                  {property && <SourceAttribution property={property} />}
+                </section>
               ) : property?.status === 'located' || property?.status === 'selection_required' ? (
                 <form
                   ref={form}
@@ -1009,6 +1097,19 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                   {!property.imagery || !property.coordinates ? (
                     <BuildingOutline property={property} />
                   ) : null}
+                  {identifiedProperty && propertyChoice === 'confirmed' && (
+                    <div className={styles.confirmedProperty}>
+                      <p>Property confirmed</p>
+                      <button
+                        type="button"
+                        className={styles.secondary}
+                        disabled={busy}
+                        onClick={changePropertySelection}
+                      >
+                        Change property selection
+                      </button>
+                    </div>
+                  )}
                   <SourceAttribution property={property} />
                   {property.footprintSqFt ? (
                     <dl className={styles.measurements}>
@@ -1073,7 +1174,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                         item.id === target ? { ...item, slope: value } : item,
                       );
                       setStructures(next);
-                      setFootprintConfirmed(false);
+                      if (propertyChoice !== 'confirmed') setFootprintConfirmed(false);
                       const flat = next.length
                         ? next.some((item) => item.slope === 'flat')
                         : value === 'flat';
@@ -1089,25 +1190,27 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                   />
                   <ErrorText name="slope" errors={errors} />
                   <ErrorText name="structures" errors={errors} />
-                  <div>
-                    <label className={styles.checkbox}>
-                      <input
-                        type="checkbox"
-                        checked={footprintConfirmed}
-                        onChange={(event) => setFootprintConfirmed(event.target.checked)}
-                        required
-                        disabled={
-                          busy || Boolean(property.imagery && (!mapReady || !structures.length))
-                        }
-                        {...fieldAccessibility('footprintConfirmed')}
-                      />
-                      <span>
-                        This outline matches the building I want estimated. I understand the
-                        measurements and selected slope are preliminary.
-                      </span>
-                    </label>
-                    <ErrorText name="footprintConfirmed" errors={errors} />
-                  </div>
+                  {!identifiedProperty && (
+                    <div>
+                      <label className={styles.checkbox}>
+                        <input
+                          type="checkbox"
+                          checked={footprintConfirmed}
+                          onChange={(event) => setFootprintConfirmed(event.target.checked)}
+                          required
+                          disabled={
+                            busy || Boolean(property.imagery && (!mapReady || !structures.length))
+                          }
+                          {...fieldAccessibility('footprintConfirmed')}
+                        />
+                        <span>
+                          This outline matches the building I want estimated. I understand the
+                          measurements and selected slope are preliminary.
+                        </span>
+                      </label>
+                      <ErrorText name="footprintConfirmed" errors={errors} />
+                    </div>
+                  )}
                   <button type="submit" className={styles.primary} disabled={busy}>
                     {pending === 'estimate'
                       ? 'Calculating your estimate…'

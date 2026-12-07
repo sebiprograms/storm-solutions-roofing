@@ -27,6 +27,7 @@ type PickerProps = {
   onReadyChange?: (ready: boolean) => void;
   disabled?: boolean;
   readOnly?: boolean;
+  confirmationView?: boolean;
 };
 
 function validRing(points: PropertyCoordinates[]) {
@@ -103,6 +104,7 @@ export default function MeasurementRoofMap({
   onReadyChange,
   disabled = false,
   readOnly = false,
+  confirmationView = false,
 }: PickerProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<Map | null>(null);
@@ -110,6 +112,7 @@ export default function MeasurementRoofMap({
   const labels = useRef<Marker[]>([]);
   const data = useRef({ structures, onChange, onReadyChange, disabled, readOnly });
   const original = useRef(structures);
+  const originalCandidates = useRef(property.candidates);
   const synced = useRef('');
   const writing = useRef(false);
   const editingRef = useRef(false);
@@ -134,8 +137,12 @@ export default function MeasurementRoofMap({
   const active = structures.find((item) => item.id === activeId) || structures[0];
 
   useEffect(() => {
+    if (originalCandidates.current !== property.candidates) {
+      original.current = structures;
+      originalCandidates.current = property.candidates;
+    }
     data.current = { structures, onChange, onReadyChange, disabled, readOnly };
-  }, [structures, onChange, onReadyChange, disabled, readOnly]);
+  }, [property.candidates, structures, onChange, onReadyChange, disabled, readOnly]);
 
   function change(next: RoofStructure[]) {
     data.current.structures = next;
@@ -286,13 +293,13 @@ export default function MeasurementRoofMap({
         id: 'roof-candidate-fill',
         type: 'fill',
         source: 'roof-candidates',
-        paint: { 'fill-color': '#b5e7c1', 'fill-opacity': 0.13 },
+        paint: { 'fill-color': '#b5e7c1', 'fill-opacity': 0.04 },
       });
       instance.addLayer({
         id: 'roof-candidate-outline',
         type: 'line',
         source: 'roof-candidates',
-        paint: { 'line-color': '#d5efdc', 'line-width': 2 },
+        paint: { 'line-color': '#d5efdc', 'line-width': 1.5, 'line-opacity': 0.4 },
       });
       instance.on('click', 'roof-candidate-fill', (event) => {
         const candidateId = event.features?.[0]?.properties?.candidateId;
@@ -373,6 +380,7 @@ export default function MeasurementRoofMap({
       );
       synced.current = JSON.stringify(data.current.structures);
       writing.current = false;
+      fitRoofs(instance, data.current.structures);
 
       drawer.on('select', (id) => setActiveId(String(id)));
       drawer.on('change', (_ids, type) => {
@@ -493,6 +501,21 @@ export default function MeasurementRoofMap({
             },
           })),
       });
+      instance.setPaintProperty(
+        'roof-candidate-fill',
+        'fill-opacity',
+        structures.length ? 0.04 : 0.13,
+      );
+      instance.setPaintProperty(
+        'roof-candidate-outline',
+        'line-opacity',
+        structures.length ? 0.4 : 1,
+      );
+      instance.setPaintProperty(
+        'roof-candidate-outline',
+        'line-width',
+        structures.length ? 1.5 : 2,
+      );
     }
   }, [structures, ready, editing, tracing, active, candidates]);
 
@@ -551,7 +574,14 @@ export default function MeasurementRoofMap({
   return (
     <div className={styles.picker}>
       <div className={styles.heading}>
-        <h3>{readOnly ? 'Your selected roof' : 'Is this your roof?'}</h3>
+        <h3>
+          {confirmationView
+            ? 'We found your property'
+            : readOnly
+              ? 'Your selected roof'
+              : 'Is this your roof?'}
+        </h3>
+        {confirmationView && <p>Check that the highlighted roof is your property.</p>}
         {!readOnly && (
           <p>
             Select your building on the aerial image. The dotted marker is the approximate address
@@ -591,13 +621,15 @@ export default function MeasurementRoofMap({
           <button
             type="button"
             aria-label="Center on property"
-            onClick={() =>
-              property.coordinates &&
-              map.current?.jumpTo({
-                center: [property.coordinates.longitude, property.coordinates.latitude],
-                zoom: publicRasterView(imagery).initialZoom,
-              })
-            }
+            onClick={() => {
+              if (!map.current) return;
+              if (structures.length) fitRoofs(map.current, structures);
+              else if (property.coordinates)
+                map.current.jumpTo({
+                  center: [property.coordinates.longitude, property.coordinates.latitude],
+                  zoom: publicRasterView(imagery).initialZoom,
+                });
+            }}
             disabled={!ready}
           >
             <svg

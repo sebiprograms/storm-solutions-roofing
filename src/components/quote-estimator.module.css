@@ -315,6 +315,36 @@
   font-weight: 700;
 }
 
+.propertyConfirmation {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.propertyConfirmation > p {
+  color: #596052;
+  font-size: 0.875rem;
+}
+
+.experience .propertyConfirmation > .primary {
+  margin-top: 0;
+}
+
+.confirmedProperty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: #315b49;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.confirmedProperty .secondary {
+  margin: 0;
+}
+
 .experience .address {
   margin-top: 7px;
   padding-bottom: 24px;

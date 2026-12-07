@@ -31,6 +31,7 @@ export type ArcGISRoofMapProps = {
   onEditRequested?: () => void;
   disabled?: boolean;
   readOnly?: boolean;
+  confirmationView?: boolean;
   active?: boolean;
 };
 
@@ -147,6 +148,7 @@ export default function ArcGISRoofMap({
   onEditRequested,
   disabled = false,
   readOnly = false,
+  confirmationView = false,
   active = true,
 }: ArcGISRoofMapProps) {
   const container = useRef<HTMLDivElement>(null);
@@ -160,6 +162,7 @@ export default function ArcGISRoofMap({
   const basemapApplied = useRef(false);
   const loadingTimeout = useRef<number | undefined>(undefined);
   const original = useRef(structures);
+  const originalCandidates = useRef(property.candidates);
   const adding = useRef(false);
   const [addingRoof, setAddingRoof] = useState(false);
   const [ready, setReady] = useState(false);
@@ -187,6 +190,10 @@ export default function ArcGISRoofMap({
   });
 
   useEffect(() => {
+    if (originalCandidates.current !== property.candidates) {
+      original.current = structures;
+      originalCandidates.current = property.candidates;
+    }
     data.current = {
       property,
       candidates,
@@ -420,13 +427,13 @@ export default function ArcGISRoofMap({
         id: CANDIDATE_FILL,
         type: 'fill',
         source: CANDIDATES,
-        paint: { 'fill-color': '#41b36c', 'fill-opacity': 0.1 },
+        paint: { 'fill-color': '#41b36c', 'fill-opacity': 0.04 },
       });
       map.addLayer({
         id: 'roof-candidates-line',
         type: 'line',
         source: CANDIDATES,
-        paint: { 'line-color': '#d8ebde', 'line-width': 2 },
+        paint: { 'line-color': '#d8ebde', 'line-width': 1.5, 'line-opacity': 0.4 },
       });
       map.addSource(SELECTED, { type: 'geojson', data: selectedData });
       map.addLayer({
@@ -445,6 +452,9 @@ export default function ArcGISRoofMap({
       (map.getSource(CANDIDATES) as GeoJSONSource).setData(candidateData);
       (map.getSource(SELECTED) as GeoJSONSource).setData(selectedData);
     }
+    map.setPaintProperty(CANDIDATE_FILL, 'fill-opacity', structures.length ? 0.04 : 0.1);
+    map.setPaintProperty('roof-candidates-line', 'line-opacity', structures.length ? 0.4 : 1);
+    map.setPaintProperty('roof-candidates-line', 'line-width', structures.length ? 1.5 : 2);
     labels.current.forEach((label) => label.remove());
     labels.current = structures
       .filter((structure) => validRing(structure.footprint))
@@ -480,8 +490,15 @@ export default function ArcGISRoofMap({
   return (
     <section className={styles.picker} aria-label="Satellite roof identification">
       <div className={styles.heading}>
-        <h3>{readOnly ? 'Your selected roof' : 'Is this your roof?'}</h3>
+        <h3>
+          {confirmationView
+            ? 'We found your property'
+            : readOnly
+              ? 'Your selected roof'
+              : 'Is this your roof?'}
+        </h3>
         <p className={styles.address}>{address}</p>
+        {confirmationView && <p>Check that the highlighted roof is your property.</p>}
         {!readOnly && (
           <p>Select your building outline. The outlines come from independent public data.</p>
         )}

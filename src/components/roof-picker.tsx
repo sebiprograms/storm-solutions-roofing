@@ -22,6 +22,7 @@ type PickerProps = {
   onReadyChange?: (ready: boolean) => void;
   disabled?: boolean;
   readOnly?: boolean;
+  confirmationView?: boolean;
 };
 
 /** Visual provider choice never supplies or changes measurement geometry. */
@@ -34,6 +35,7 @@ export default function RoofPicker({
   onReadyChange,
   disabled = false,
   readOnly = false,
+  confirmationView = false,
 }: PickerProps) {
   const [configuration, setConfiguration] = useState<RoofMapConfiguration | null>(null);
   const [editing, setEditing] = useState(false);
@@ -120,6 +122,7 @@ export default function RoofPicker({
             onReadyChange={setArcGISReady}
             disabled={disabled}
             readOnly={readOnly}
+            confirmationView={confirmationView}
             onFailure={() => {
               setArcGISFailed(true);
               setArcGISReady(false);
@@ -156,6 +159,7 @@ export default function RoofPicker({
             onReadyChange={setMeasurementReady}
             disabled={disabled}
             readOnly={readOnly}
+            confirmationView={confirmationView}
           />
         </div>
       )}
