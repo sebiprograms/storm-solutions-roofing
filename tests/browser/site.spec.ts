@@ -8,7 +8,12 @@ const paths = [
   '/services/asphalt-shingle-roofing',
   '/services/roof-inspections-storm-damage',
   '/services/roof-maintenance-repairs',
+  '/services/roof-replacement',
+  '/services/roof-repair',
+  '/services/commercial-roofing',
+  '/services/multi-family-roofing',
   '/about',
+  '/about/our-process',
   '/gallery',
   '/contact',
   '/privacy',
@@ -151,7 +156,7 @@ test('mobile contact controls stay available without covering the inquiry or foo
   await expect(contactBar).toBeInViewport({ ratio: 1 });
 
   const menu = page.locator('.mobile-menu');
-  await menu.locator('summary').click();
+  await menu.locator(':scope > summary').click();
   await expect(menu).toHaveAttribute('open');
   await inspection.click();
   await expect(page).toHaveURL('/contact#inspection');
@@ -207,6 +212,7 @@ test('desktop header keeps its phone link visible while scrolling', async ({ pag
 });
 
 test('every page is accessible, crawlable and free of horizontal overflow', async ({ page }) => {
+  test.slow();
   for (const path of paths) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
@@ -240,7 +246,7 @@ async function sampleMenuMotion(menu: Locator, finish = false) {
         animation.currentTime = 100;
       }
     }
-    const icon = element.querySelector('summary > span')!;
+    const icon = element.querySelector(':scope > summary > span')!;
     const navigation = element.querySelector('nav')!;
     const iconMatrix = new DOMMatrix(getComputedStyle(icon).transform);
     return {
@@ -256,7 +262,7 @@ for (const menuWidth of [390, 768]) {
     await page.setViewportSize({ width: menuWidth, height: 844 });
     await page.goto('/');
     const menu = page.locator('.mobile-menu');
-    const summary = menu.locator('summary');
+    const summary = menu.locator(':scope > summary');
     const navigation = menu.locator('nav');
     const opacity = () =>
       menu.evaluate((el) => Number(getComputedStyle(el, '::details-content').opacity));
@@ -313,7 +319,7 @@ test('navigation opens and closes immediately with reduced motion', async ({ pag
     await page.goto('/');
     const menu = page.locator('.mobile-menu');
     await expect(menu).toHaveAttribute('data-animated', 'true');
-    await menu.locator('summary').click();
+    await menu.locator(':scope > summary').click();
     const opened = await sampleMenuMotion(menu);
     expect(opened.animations).toBe(0);
     expect(opened.angle).toBeCloseTo(45, 2);
@@ -321,8 +327,71 @@ test('navigation opens and closes immediately with reduced motion', async ({ pag
     await page.keyboard.press('Escape');
     await expect(menu).not.toHaveAttribute('open');
     expect((await sampleMenuMotion(menu)).animations).toBe(0);
-    await expect(menu.locator('summary')).toBeFocused();
+    await expect(menu.locator(':scope > summary')).toBeFocused();
   }
+});
+
+test('desktop roofing and About dropdowns open on hover and lead to child pages', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  for (const [menu, path] of [
+    ['Roof Replacement', '/services/asphalt-shingle-roofing'],
+    ['Roof Repair', '/services/hail-damage'],
+    ['Commercial Roofing', '/services/commercial-roof-maintenance'],
+    ['Multi-Family Roofing', '/services/multi-family-roof-replacement'],
+    ['Roof Insurance Claims', '/contact?service=roof-insurance-claims'],
+    ['About', '/about/our-process'],
+  ]) {
+    const trigger = nav.getByRole('link', { name: menu, exact: true });
+    const child = trigger.locator('..').locator(`a[href="${path}"]`);
+    await expect(child).toBeHidden();
+    await trigger.hover();
+    await expect(child).toBeVisible();
+  }
+  await nav.locator('a[href="/about/our-process"]').click();
+  await expect(page).toHaveURL('/about/our-process');
+});
+
+test('desktop roofing dropdowns work with the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const toggle = nav.locator('summary[aria-label="Roof Replacement submenu"]');
+  const asphalt = nav.getByRole('link', { name: 'Asphalt Shingle Roofing', exact: true });
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(asphalt).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(asphalt).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(asphalt).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/services/asphalt-shingle-roofing');
+});
+
+test.describe('touch navigation', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('mobile roofing dropdowns reveal child pages on tap', async ({ page }) => {
+    await page.goto('/');
+    const menu = page.locator('.mobile-menu');
+    await menu.locator(':scope > summary').tap();
+    const asphalt = page.locator('a[href="/services/asphalt-shingle-roofing"]');
+    const replacement = menu.locator('nav details').filter({ has: asphalt });
+    const child = replacement.getByRole('link', { name: 'Asphalt Shingle Roofing', exact: true });
+    await expect(child).toBeHidden();
+    await replacement.locator(':scope > summary').tap();
+    await expect(child).toBeVisible();
+    await child.tap();
+    await expect(page).toHaveURL('/services/asphalt-shingle-roofing');
+    await expect(menu).not.toHaveAttribute('open');
+  });
 });
 
 test('services page shows property types and opens the matching inquiries and material details', async ({
@@ -363,6 +432,19 @@ test('services page shows property types and opens the matching inquiries and ma
   await expect(page).toHaveURL('/services/standing-seam-metal-roofing');
 });
 
+test('services overview links to the main roofing pages', async ({ page }) => {
+  await page.goto('/services');
+  const main = page.locator('main');
+  for (const slug of [
+    'roof-replacement',
+    'roof-repair',
+    'commercial-roofing',
+    'multi-family-roofing',
+  ]) {
+    await expect(main.locator(`a[href="/services/${slug}"]`).first()).toBeVisible();
+  }
+});
+
 test('About photos and work navigation lead to the complete project gallery', async ({ page }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
@@ -377,7 +459,7 @@ test('About photos and work navigation lead to the complete project gallery', as
         .toBeGreaterThan(0);
     }
     if (width === 390) {
-      await page.locator('.mobile-menu summary').click();
+      await page.locator('.mobile-menu > summary').click();
       await page
         .getByRole('navigation', { name: 'Mobile navigation' })
         .getByRole('link', { name: 'Our work', exact: true })
@@ -743,6 +825,86 @@ test('metadata, legacy redirects and custom 404 respond correctly', async ({ pag
   expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');
 });
 
+test('new service and About pages have unique metadata, images, and inspection links', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  test.slow();
+  const servicePages = {
+    'roof-replacement': 'roof-replacement',
+    'roof-repair': 'roof-maintenance-repairs',
+    'hail-damage': 'roof-inspections-storm-damage',
+    'commercial-roofing': 'commercial-roofing',
+    'commercial-roof-replacement': 'commercial-roofing',
+    'commercial-roof-repair': 'commercial-roofing',
+    'commercial-roof-maintenance': 'commercial-roofing',
+    'multi-family-roofing': 'multi-family-roofing',
+    'multi-family-roof-replacement': 'multi-family-roofing',
+    'multi-family-roof-repair': 'multi-family-roofing',
+    'multi-family-roof-maintenance': 'multi-family-roofing',
+    'roof-insurance-claims': 'roof-insurance-claims',
+  };
+  const pages = [
+    ...Object.entries(servicePages).map(([slug, service]) => ({
+      path: `/services/${slug}`,
+      inquiry: `/contact?service=${service}`,
+    })),
+    { path: '/about/our-process', inquiry: '/contact' },
+  ];
+  const titles = new Set<string>();
+  const descriptions = new Set<string>();
+  const sitemap = await request.get('/sitemap.xml');
+  expect(sitemap.status()).toBe(200);
+  const xml = await sitemap.text();
+
+  for (const { path, inquiry } of pages) {
+    const canonical = new URL(path, baseURL).href;
+    expect(xml).toContain(`<loc>${canonical}</loc>`);
+    expect((await page.goto(path))?.status()).toBe(200);
+    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', canonical);
+    const description = page.locator('meta[name=description]');
+    await expect(description).toHaveAttribute('content', /\S/);
+    descriptions.add((await description.getAttribute('content'))!);
+    const title = await page.title();
+    expect(title).toMatch(/\| Storm Solutions$/);
+    titles.add(title);
+
+    const main = page.locator('main');
+    const photo = main.getByRole('img').first();
+    await expect(photo).toHaveAttribute('alt', /\S/);
+    await photo.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth), { message: path })
+      .toBeGreaterThan(0);
+    await expect(
+      main.getByRole('link', { name: 'Request an inspection', exact: true }).first(),
+    ).toHaveAttribute('href', inquiry);
+  }
+  expect(titles.size).toBe(pages.length);
+  expect(descriptions.size).toBe(pages.length);
+});
+
+test('new service inspection links preselect the matching lead category', async ({ page }) => {
+  for (const [slug, service] of [
+    ['roof-replacement', 'roof-replacement'],
+    ['roof-repair', 'roof-maintenance-repairs'],
+    ['commercial-roof-maintenance', 'commercial-roofing'],
+    ['multi-family-roof-replacement', 'multi-family-roofing'],
+    ['roof-insurance-claims', 'roof-insurance-claims'],
+  ]) {
+    await page.goto(`/services/${slug}`);
+    await page
+      .locator('main')
+      .getByRole('link', { name: 'Request an inspection', exact: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(`/contact?service=${service}`);
+    await expect(page.getByLabel('How can we help?', { exact: true })).toHaveValue(service);
+  }
+});
+
 test('core content and contact alternatives remain available without JavaScript', async ({
   browser,
 }) => {
@@ -757,11 +919,17 @@ test('core content and contact alternatives remain available without JavaScript'
   );
   const menu = page.locator('.mobile-menu');
   await expect(menu).not.toHaveAttribute('data-animated');
-  await menu.locator('summary').click();
+  await menu.locator(':scope > summary').click();
   await expect(menu).toHaveAttribute('open');
   await expect(menu.locator('nav')).not.toHaveAttribute('inert');
   await menu.getByRole('link', { name: 'Our services', exact: true }).click();
   await expect(page).toHaveURL('http://127.0.0.1:3100/services');
+  await menu.locator(':scope > summary').click();
+  const asphalt = page.locator('a[href="/services/asphalt-shingle-roofing"]');
+  const replacement = menu.locator('nav details').filter({ has: asphalt });
+  await replacement.locator(':scope > summary').click();
+  await replacement.getByRole('link', { name: 'Asphalt Shingle Roofing', exact: true }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3100/services/asphalt-shingle-roofing');
   await page.goto('http://127.0.0.1:3100/contact');
   await expect(page.locator('.contact-phone')).toBeVisible();
   await expect(page.locator('.contact-email')).toBeVisible();

@@ -1,7 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
+import { navigationGroups, workLink } from '@/lib/navigation';
 import { site } from '@/lib/site';
+import styles from './header-navigation.module.css';
+
 export function MobileMenu() {
   const menu = useRef<HTMLDetailsElement>(null);
   const navigation = useRef<HTMLElement>(null);
@@ -36,13 +39,24 @@ export function MobileMenu() {
       className="mobile-menu"
       ref={menu}
       onToggle={(event) => {
-        if (navigation.current) navigation.current.inert = !event.currentTarget.open;
+        if (event.target === event.currentTarget && navigation.current) {
+          navigation.current.inert = !event.currentTarget.open;
+        }
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          closeMenu();
-          menu.current?.querySelector('summary')?.focus();
+        if (event.key !== 'Escape') return;
+
+        const group = (event.target as HTMLElement).closest<HTMLDetailsElement>(
+          'nav details[open]',
+        );
+        if (group) {
+          group.open = false;
+          group.querySelector('summary')?.focus();
+          return;
         }
+
+        closeMenu();
+        menu.current?.querySelector('summary')?.focus();
       }}
     >
       <summary
@@ -56,12 +70,30 @@ export function MobileMenu() {
         ref={navigation}
         aria-label="Mobile navigation"
         onClick={(event) => {
-          if ((event.target as HTMLElement).closest('a')) closeMenu();
+          if (event.target instanceof Element && event.target.closest('a')) closeMenu();
         }}
       >
+        <div className={styles.mobileGroups}>
+          {navigationGroups.map(({ href, label, overview, links }) => (
+            <details key={href} name="mobile-navigation" className={styles.mobileGroup}>
+              <summary>
+                {label} <span aria-hidden="true" className={styles.chevron} />
+              </summary>
+              <ul className={styles.mobileDropdown}>
+                <li>
+                  <Link href={href}>{overview}</Link>
+                </li>
+                {links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href}>{link.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </div>
         <Link href="/services">Our services</Link>
-        <Link href="/gallery">Our work</Link>
-        <Link href="/about">About</Link>
+        <Link href={workLink.href}>{workLink.label}</Link>
         <Link href="/contact">Request an inspection</Link>
         <a href={site.phoneHref}>{site.phone}</a>
       </nav>

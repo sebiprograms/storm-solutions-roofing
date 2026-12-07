@@ -213,15 +213,8 @@ textarea:focus-visible {
 }
 .desktop-nav {
   display: flex;
-  margin-left: auto;
   font-size: 0.75rem;
   font-weight: 700;
-}
-.desktop-nav a {
-  padding: 12px 0;
-}
-.desktop-nav a:hover {
-  color: var(--violet);
 }
 .header-phone {
   display: inline-flex;
@@ -246,7 +239,7 @@ textarea:focus-visible {
 .mobile-contact-bar {
   display: none;
 }
-.mobile-menu summary > span {
+.mobile-menu > summary > span {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -255,7 +248,7 @@ textarea:focus-visible {
   transform: rotate(0deg);
   transition: transform 300ms var(--ease);
 }
-@media (max-width: 1000px) {
+@media (max-width: 1024px) {
   .mobile-menu[open] nav {
     animation: menu-enter 300ms var(--ease) both;
   }
@@ -430,9 +423,6 @@ textarea:focus-visible {
   .site-header {
     gap: 24px;
   }
-  .desktop-nav {
-    gap: 20px;
-  }
   .hero h1 {
     font-size: 16vw;
   }
@@ -474,7 +464,7 @@ textarea:focus-visible {
     display: block;
     margin-left: auto;
   }
-  .mobile-menu summary {
+  .mobile-menu > summary {
     list-style: none;
     font-size: 0.8125rem;
     cursor: pointer;
@@ -483,14 +473,14 @@ textarea:focus-visible {
     gap: 12px;
     align-items: center;
   }
-  .mobile-menu summary::-webkit-details-marker {
+  .mobile-menu > summary::-webkit-details-marker {
     display: none;
   }
-  .mobile-menu summary > span {
+  .mobile-menu > summary > span {
     font-size: 1.5rem;
     line-height: 1;
   }
-  .mobile-menu[open] summary > span {
+  .mobile-menu[open] > summary > span {
     transform: rotate(45deg);
   }
   .mobile-menu nav {
@@ -508,7 +498,7 @@ textarea:focus-visible {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .mobile-menu nav a {
+  .mobile-menu nav > a {
     padding: 11px 0;
     font-size: 1.125rem;
   }
@@ -1516,9 +1506,6 @@ button[aria-pressed='true'] .layer-swatch {
 .site-header {
   gap: 25px;
 }
-.desktop-nav {
-  gap: 22px;
-}
 .service-detail-image > figcaption {
   font-size: 0.6875rem;
   line-height: 1.7;
@@ -1626,7 +1613,7 @@ button[aria-pressed='true'] .layer-swatch {
 }
 
 /* Tablet navigation. */
-@media (min-width: 761px) and (max-width: 1000px) {
+@media (min-width: 761px) and (max-width: 1024px) {
   .desktop-nav {
     display: none;
   }
@@ -1637,7 +1624,7 @@ button[aria-pressed='true'] .layer-swatch {
   .mobile-menu {
     display: block;
   }
-  .mobile-menu summary {
+  .mobile-menu > summary {
     list-style: none;
     font-size: 0.875rem;
     cursor: pointer;
@@ -1646,14 +1633,14 @@ button[aria-pressed='true'] .layer-swatch {
     gap: 12px;
     align-items: center;
   }
-  .mobile-menu summary::-webkit-details-marker {
+  .mobile-menu > summary::-webkit-details-marker {
     display: none;
   }
-  .mobile-menu summary > span {
+  .mobile-menu > summary > span {
     font-size: 1.5rem;
     line-height: 1;
   }
-  .mobile-menu[open] summary > span {
+  .mobile-menu[open] > summary > span {
     transform: rotate(45deg);
   }
   .mobile-menu nav {
@@ -1671,9 +1658,29 @@ button[aria-pressed='true'] .layer-swatch {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .mobile-menu nav a {
+  .mobile-menu nav > a {
     padding: 11px 0;
     font-size: 1.125rem;
+  }
+}
+
+@media (min-width: 1025px) {
+  :root {
+    --header-height: calc(112px + env(safe-area-inset-top, 0px));
+  }
+  .site-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: minmax(0, 1fr) 43px;
+    gap: 0 25px;
+  }
+  .site-header > .brand {
+    justify-self: start;
+  }
+  .desktop-nav {
+    grid-column: 1 / -1;
+    align-self: stretch;
+    border-top: 1px solid var(--line);
   }
 }
 
@@ -2157,7 +2164,7 @@ h2 {
   .mobile-menu {
     margin-left: auto;
   }
-  .mobile-menu summary {
+  .mobile-menu > summary {
     min-height: 44px;
     padding: 0;
   }
