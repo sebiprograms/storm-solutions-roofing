@@ -112,19 +112,42 @@ for (const width of [390, 1440]) {
   });
 }
 
-test('phone reviews scroll sideways while the page stays within the viewport', async ({ page }) => {
+test('phone reviews show one vertical review without a manually scrollable carousel', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date('2026-12-07T12:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-07T12:01:00Z'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
   const reviews = page.getByRole('group', { name: 'Customer reviews' });
-  const cards = reviews.locator('figure');
-  await reviews.scrollIntoViewIfNeeded();
-  await expect(cards).toHaveCount(7);
-  await expect(cards.first()).toBeInViewport({ ratio: 1 });
-  await expect(cards.last()).not.toBeInViewport();
-  await reviews.hover();
-  await page.mouse.wheel(await reviews.evaluate((element) => element.scrollWidth), 0);
-  await expect(cards.last()).toBeInViewport({ ratio: 0.95 });
-  await expect(cards.first()).not.toBeInViewport();
+  const rail = reviews.getByRole('region', { name: 'More customer reviews', exact: true });
+  const cards = rail.locator('figure');
+  await rail.scrollIntoViewIfNeeded();
+  await expect(reviews.locator('figure')).toHaveCount(7);
+  await expect(cards).toHaveCount(6);
+  await expect(cards.first()).toBeInViewport({ ratio: 0.98 });
+  await expect(cards.nth(1)).not.toBeInViewport({ ratio: 0.02 });
+  const before = await cards
+    .first()
+    .evaluate(
+      (element) =>
+        element.getBoundingClientRect().left - element.parentElement!.getBoundingClientRect().left,
+    );
+  await rail.hover();
+  await page.mouse.wheel(1400, 0);
+  expect(await rail.evaluate((element) => element.scrollLeft)).toBe(0);
+  expect(await rail.evaluate((element) => element.scrollTop)).toBe(0);
+  expect(
+    await cards
+      .first()
+      .evaluate(
+        (element) =>
+          element.getBoundingClientRect().left -
+          element.parentElement!.getBoundingClientRect().left,
+      ),
+  ).toBeCloseTo(before, 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => window.scrollX)).toBe(0);
   await cards.first().getByRole('link').focus();

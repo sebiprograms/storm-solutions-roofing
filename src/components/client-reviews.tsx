@@ -7,7 +7,7 @@ export function ClientReviews() {
   if (customerReviews.length === 0) return null;
 
   return (
-    <div className={styles.grid} role="group" aria-label="Customer reviews" tabIndex={0}>
+    <div className={styles.grid} role="group" aria-label="Customer reviews">
       <ReviewCard review={customerReviews[0]} featured />
       <ReviewRail>
         {customerReviews.slice(1).map((review) => (
