@@ -46,6 +46,12 @@ export const estimatorLeadSchema = z
     email: leadInputSchema.shape.email,
     phone: leadInputSchema.shape.phone,
     address: propertyAddressSchema,
+    addressSelectionId: z
+      .string()
+      .min(1)
+      .max(128)
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .optional(),
     consent: leadInputSchema.shape.consent,
     requestId: z.uuid(),
     attribution: leadAttributionSchema.optional().default({}),

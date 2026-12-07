@@ -23,7 +23,9 @@ import {
   type RoofStructure,
 } from '@/lib/estimator-contract';
 import { collectLeadAttribution } from '@/lib/lead-attribution';
+import type { AddressSuggestion } from '@/lib/address-search-contract';
 import { site } from '@/lib/site';
+import { AddressAutocomplete } from './address-autocomplete';
 import styles from './quote-estimator.module.css';
 
 const RoofPicker = dynamic(() => import('./roof-picker'), {
@@ -280,6 +282,14 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<'checking' | 'capture' | 'active'>('checking');
   const [snapshot, setSnapshot] = useState<EstimatorSnapshot | null>(null);
   const [fields, setFields] = useState(initialFields);
+  const [addressConfiguration, setAddressConfiguration] = useState<{
+    enabled: boolean;
+    available: boolean;
+  } | null>(null);
+  const [addressConfigurationFailed, setAddressConfigurationFailed] = useState(false);
+  const [addressConfigurationRetry, setAddressConfigurationRetry] = useState(0);
+  const [addressSelection, setAddressSelection] = useState<AddressSuggestion | null>(null);
+  const [addressSearching, setAddressSearching] = useState(false);
   const [pending, setPending] = useState<'lead' | 'property' | 'estimate' | 'manual' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -298,6 +308,46 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
       document.referrer,
     );
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const controller = new AbortController();
+    let active = true;
+    const timeout = window.setTimeout(() => controller.abort(), 8_000);
+    void (async () => {
+      try {
+        const response = await fetch('/api/estimator/addresses', {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        const data: unknown = await response.json();
+        if (
+          !response.ok ||
+          !data ||
+          typeof data !== 'object' ||
+          !('ok' in data) ||
+          data.ok !== true ||
+          !('enabled' in data) ||
+          typeof data.enabled !== 'boolean' ||
+          !('available' in data) ||
+          typeof data.available !== 'boolean'
+        )
+          throw new Error('Address configuration unavailable.');
+        if (active) setAddressConfiguration({ enabled: data.enabled, available: data.available });
+      } catch {
+        if (active) setAddressConfigurationFailed(true);
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    })();
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [addressConfigurationRetry, isOpen]);
 
   const applySnapshot = useCallback((value: EstimatorSnapshot) => {
     setSnapshot(value);
@@ -432,6 +482,8 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
     lookupAttemptedFor.current = null;
     setMessage(null);
     setErrors({});
+    setAddressConfiguration(null);
+    setAddressConfigurationFailed(false);
     dialog.current.showModal();
     setIsOpen(true);
     if (pending) return;
@@ -442,8 +494,38 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
     void checkSession(controller.signal);
   }
 
+  function retryAddressConfiguration() {
+    setAddressConfiguration(null);
+    setAddressConfigurationFailed(false);
+    setAddressConfigurationRetry((current) => current + 1);
+  }
+
   function updateField<K extends keyof FormFields>(key: K, value: FormFields[K]) {
+    if (['line1', 'city', 'state', 'postalCode'].includes(key)) setAddressSelection(null);
     setFields((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateAddressQuery(value: string) {
+    setAddressSelection(null);
+    setFields((current) => ({ ...current, line1: value, city: '', state: 'TX', postalCode: '' }));
+  }
+
+  function selectAddress(suggestion: AddressSuggestion) {
+    setAddressSelection(suggestion);
+    setFields((current) => ({
+      ...current,
+      line1: suggestion.line1,
+      city: suggestion.city,
+      state: suggestion.state,
+      postalCode: suggestion.postalCode,
+    }));
+    setErrors((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(
+          ([key]) => key !== 'addressSelectionId' && !key.startsWith('address.'),
+        ),
+      ),
+    );
   }
 
   function updateStructures(next: RoofStructure[]) {
@@ -481,6 +563,10 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
   async function submitLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    if (!addressConfiguration || addressConfigurationFailed) {
+      setMessage('Address search is not ready yet. Please try again or call our team.');
+      return;
+    }
     const address = propertyAddressSchema.safeParse({
       line1: fields.line1,
       city: fields.city,
@@ -488,6 +574,11 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
       postalCode: fields.postalCode,
     });
     const invalid: Record<string, string> = {};
+    if (
+      addressConfiguration.enabled &&
+      (!addressConfiguration.available || !addressSelection || addressSearching)
+    )
+      invalid.addressSelectionId = 'Choose a complete property address from the suggestions.';
     if (fields.name.trim().length < 2) invalid.name = 'Enter your full name.';
     const digits = fields.phone.replace(/\D/g, '');
     if (!/^[+\d\s().-]+$/.test(fields.phone) || digits.length < 10 || digits.length > 15) {
@@ -515,6 +606,9 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
         email: fields.email.trim(),
         phone: fields.phone.trim(),
         address: address.data,
+        ...(addressConfiguration.enabled && addressSelection
+          ? { addressSelectionId: addressSelection.id }
+          : {}),
         consent: true,
         website: fields.website,
         startedAt: startedAt.current,
@@ -523,6 +617,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
       });
       if (response.ok && data.ok && data.active && data.estimation) applySnapshot(data.estimation);
       else {
+        if (data.errors?.addressSelectionId) setAddressSelection(null);
         handleFailure(
           response.status,
           data,
@@ -624,6 +719,11 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
   );
   const reviewProperty = identifiedProperty && propertyChoice === 'review';
   const busy = pending !== null || phase === 'checking';
+  const addressCaptureBlocked =
+    !addressConfiguration ||
+    addressConfigurationFailed ||
+    (addressConfiguration.enabled &&
+      (!addressConfiguration.available || !addressSelection || addressSearching));
   const flatRoof = structures.length
     ? structures.some((item) => item.slope === 'flat')
     : slope === 'flat';
@@ -658,6 +758,11 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
         onClose={onClosed}
         onKeyDownCapture={(event) => {
           if (event.key !== 'Escape') return;
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[role="combobox"][aria-expanded="true"]')
+          )
+            return;
           event.preventDefault();
           event.stopPropagation();
           closeQuote();
@@ -795,74 +900,125 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                   <ErrorText name="phone" errors={errors} />
                 </div>
               </div>
-              <div className={styles.field}>
-                <label htmlFor="quote-address-line1">Property street address</label>
-                <input
-                  id="quote-address-line1"
-                  name="address-line1"
-                  autoComplete="address-line1"
-                  value={fields.line1}
-                  onChange={(event) => updateField('line1', event.target.value)}
-                  required
-                  minLength={5}
-                  maxLength={200}
-                  disabled={busy}
-                  {...fieldAccessibility('address.line1')}
-                />
-                <ErrorText name="address.line1" errors={errors} />
-              </div>
-              <div className={styles.addressColumns}>
-                <div className={styles.field}>
-                  <label htmlFor="quote-address-city">City</label>
-                  <input
-                    id="quote-address-city"
-                    name="address-city"
-                    autoComplete="address-level2"
-                    value={fields.city}
-                    onChange={(event) => updateField('city', event.target.value)}
-                    required
-                    minLength={2}
-                    maxLength={100}
-                    disabled={busy}
-                    {...fieldAccessibility('address.city')}
+              {!addressConfiguration ? (
+                addressConfigurationFailed ? (
+                  <div className={styles.addressNotice} role="alert">
+                    <p>
+                      Address search is unavailable. Try again or call our team to arrange an
+                      inspection.
+                    </p>
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      onClick={retryAddressConfiguration}
+                    >
+                      Try address search again
+                    </button>
+                    <a href={site.phoneHref}>{site.phone}</a>
+                  </div>
+                ) : (
+                  <p className={styles.loading} role="status">
+                    Opening address search…
+                  </p>
+                )
+              ) : addressConfiguration.enabled ? (
+                addressConfiguration.available ? (
+                  <AddressAutocomplete
+                    value={fields.line1}
+                    selection={addressSelection}
+                    disabled={busy || !isOpen}
+                    error={errors.addressSelectionId || errors['address.line1'] || errors.address}
+                    onChange={updateAddressQuery}
+                    onSelect={selectAddress}
+                    onBusyChange={setAddressSearching}
                   />
-                  <ErrorText name="address.city" errors={errors} />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="quote-address-state">State</label>
-                  <input
-                    id="quote-address-state"
-                    name="address-state"
-                    autoComplete="address-level1"
-                    autoCapitalize="characters"
-                    value={fields.state}
-                    onChange={(event) => updateField('state', event.target.value.toUpperCase())}
-                    required
-                    minLength={2}
-                    maxLength={2}
-                    disabled={busy}
-                    {...fieldAccessibility('address.state')}
-                  />
-                  <ErrorText name="address.state" errors={errors} />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="quote-address-postalCode">ZIP code</label>
-                  <input
-                    id="quote-address-postalCode"
-                    name="address-postalCode"
-                    autoComplete="postal-code"
-                    inputMode="numeric"
-                    value={fields.postalCode}
-                    onChange={(event) => updateField('postalCode', event.target.value)}
-                    required
-                    pattern="[0-9]{5}(-[0-9]{4})?"
-                    maxLength={10}
-                    disabled={busy}
-                    {...fieldAccessibility('address.postalCode')}
-                  />
-                  <ErrorText name="address.postalCode" errors={errors} />
-                </div>
-              </div>
+                ) : (
+                  <div className={styles.addressNotice} role="alert">
+                    <p>Address search is unavailable right now. Your details are still here.</p>
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      onClick={retryAddressConfiguration}
+                    >
+                      Try address search again
+                    </button>
+                    <p>
+                      Call <a href={site.phoneHref}>{site.phone}</a> to arrange a free inspection.
+                    </p>
+                  </div>
+                )
+              ) : (
+                <>
+                  <div className={styles.field}>
+                    <label htmlFor="quote-address-line1">Property street address</label>
+                    <input
+                      id="quote-address-line1"
+                      name="address-line1"
+                      autoComplete="address-line1"
+                      value={fields.line1}
+                      onChange={(event) => updateField('line1', event.target.value)}
+                      required
+                      minLength={5}
+                      maxLength={200}
+                      disabled={busy}
+                      {...fieldAccessibility('address.line1')}
+                    />
+                    <ErrorText name="address.line1" errors={errors} />
+                  </div>
+                  <div className={styles.addressColumns}>
+                    <div className={styles.field}>
+                      <label htmlFor="quote-address-city">City</label>
+                      <input
+                        id="quote-address-city"
+                        name="address-city"
+                        autoComplete="address-level2"
+                        value={fields.city}
+                        onChange={(event) => updateField('city', event.target.value)}
+                        required
+                        minLength={2}
+                        maxLength={100}
+                        disabled={busy}
+                        {...fieldAccessibility('address.city')}
+                      />
+                      <ErrorText name="address.city" errors={errors} />
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor="quote-address-state">State</label>
+                      <input
+                        id="quote-address-state"
+                        name="address-state"
+                        autoComplete="address-level1"
+                        autoCapitalize="characters"
+                        value={fields.state}
+                        onChange={(event) => updateField('state', event.target.value.toUpperCase())}
+                        required
+                        minLength={2}
+                        maxLength={2}
+                        disabled={busy}
+                        {...fieldAccessibility('address.state')}
+                      />
+                      <ErrorText name="address.state" errors={errors} />
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor="quote-address-postalCode">ZIP code</label>
+                      <input
+                        id="quote-address-postalCode"
+                        name="address-postalCode"
+                        autoComplete="postal-code"
+                        inputMode="numeric"
+                        value={fields.postalCode}
+                        onChange={(event) => updateField('postalCode', event.target.value)}
+                        required
+                        pattern="[0-9]{5}(-[0-9]{4})?"
+                        maxLength={10}
+                        disabled={busy}
+                        {...fieldAccessibility('address.postalCode')}
+                      />
+                      <ErrorText name="address.postalCode" errors={errors} />
+                    </div>
+                  </div>
+                </>
+              )}
               <div className={styles.honeypot} aria-hidden="true">
                 <label htmlFor="quote-website">Website</label>
                 <input
@@ -895,7 +1051,11 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                 </label>
                 <ErrorText name="consent" errors={errors} />
               </div>
-              <button type="submit" className={styles.primary} disabled={busy}>
+              <button
+                type="submit"
+                className={styles.primary}
+                disabled={busy || addressCaptureBlocked}
+              >
                 {pending === 'lead' ? 'Saving your details…' : 'Get my free estimate'}
                 <span aria-hidden="true">↗︎</span>
               </button>

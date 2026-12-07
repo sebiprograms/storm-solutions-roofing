@@ -1,0 +1,10 @@
+numpy==2.5.5
+laspy==2.7.0
+lazrs==0.9.0
+shapely==2.2.0
+pyproj==3.8.0
+requests==2.34.2
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.21
+urllib3==2.8.0

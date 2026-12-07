@@ -1,0 +1,138 @@
+.field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field > label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.control {
+  position: relative;
+  min-width: 0;
+}
+
+.control > input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid #9ca493;
+  border-radius: 3px;
+  background: #fbfbf9;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.control > input[aria-invalid='true'] {
+  border-color: #9d392c;
+}
+
+.options {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  inset-inline: 0;
+  max-height: min(280px, 38dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid #9ca493;
+  border-radius: 3px;
+  background: #fbfbf9;
+  box-shadow: 0 8px 20px #1117191a;
+  list-style: none;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.options[hidden] {
+  display: none;
+}
+
+.options[data-placement='above'] {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.options button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  min-height: 56px;
+  padding: 11px 10px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.options button:hover,
+.options button[aria-selected='true'] {
+  background: #e5e8e0;
+}
+
+.options small {
+  color: #596052;
+  font-size: 0.75rem;
+}
+
+.help,
+.error {
+  font-size: 0.8125rem;
+  line-height: 1.65;
+}
+
+.help {
+  color: #555c51;
+}
+
+.help a,
+.help button {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.help button {
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.selected {
+  display: grid;
+  gap: 3px;
+  padding: 11px 13px;
+  border-left: 2px solid #315b49;
+  background: #e5eae0;
+}
+
+.selected strong {
+  color: #315b49;
+  font-size: 0.75rem;
+}
+
+.error {
+  color: #8e3025;
+}
+
+.field :is(input, button, a):focus-visible {
+  outline: 2px solid #315b49;
+  outline-offset: 3px;
+}

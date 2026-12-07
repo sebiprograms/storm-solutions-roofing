@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { estimateSelectionSchema } from '../estimator-contract';
 import { createRateLimiter } from '../inquiries';
 import { getRoofMapConfiguration } from '../roof-map-provider';
+import { createAddressSearch } from '../address-search';
+import { getLeadDatabase } from './database';
 import {
   getLeadService,
   LeadServiceError,
@@ -127,6 +129,7 @@ type HandlerDependencies = {
   getService?: () => Promise<LeadService>;
   now?: () => number;
   schedule?: (work: () => Promise<void>) => void;
+  getAddressSearch?: () => Promise<ReturnType<typeof createAddressSearch>>;
 };
 
 export function createEstimatorHandlers({
@@ -134,6 +137,7 @@ export function createEstimatorHandlers({
   getService = () => getLeadService(env),
   now = Date.now,
   schedule,
+  getAddressSearch = async () => createAddressSearch(await getLeadDatabase(env)),
 }: HandlerDependencies) {
   function dispatch(service: LeadService) {
     try {
@@ -252,6 +256,51 @@ export function createEstimatorHandlers({
   }
 
   return {
+    async addresses(request: Request) {
+      const blocked = preflight(request, false);
+      if (blocked) return blocked;
+      const enabled = env.ADDRESS_AUTOCOMPLETE_ENABLED === 'true';
+      if (!enabled)
+        return leadReply(200, { ok: true, enabled: false, available: false, suggestions: [] });
+      const query = new URL(request.url).searchParams.get('q') ?? '';
+      if (query.length > 160)
+        return leadReply(400, {
+          ok: false,
+          enabled: true,
+          available: true,
+          suggestions: [],
+          message: 'Use a shorter address to search.',
+        });
+      try {
+        const service = await getService();
+        const limited = await sharedLimit(service, request, 'address-search', 90, 60_000);
+        if (limited) return limited;
+        const search = await getAddressSearch();
+        const available = await search.status();
+        if (!available)
+          return leadReply(query ? 503 : 200, {
+            ok: !query,
+            enabled: true,
+            available: false,
+            suggestions: [],
+            message: 'Address search is temporarily unavailable. Please try again or call us.',
+          });
+        return leadReply(200, {
+          ok: true,
+          enabled: true,
+          available: true,
+          suggestions: query ? await search.search(query) : [],
+        });
+      } catch {
+        return leadReply(503, {
+          ok: false,
+          enabled: true,
+          available: false,
+          suggestions: [],
+          message: 'Address search is temporarily unavailable. Please try again or call us.',
+        });
+      }
+    },
     async leads(request: Request) {
       const blocked = preflight(request);
       if (blocked) return blocked;

@@ -4,6 +4,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
   serverExternalPackages: ['postgres', '@electric-sql/pglite'],
+  // Local geospatial research/data must never enter a deployed server bundle.
+  outputFileTracingExcludes: { '/*': ['./.local/**/*', './scripts/lidar/**/*'] },
   images: { deviceSizes: [640, 750, 828, 1080, 1200, 1440, 1600, 1920, 2048, 3840] },
   async headers() {
     return [

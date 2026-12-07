@@ -38,8 +38,14 @@ export const leadJsonCodec = {
 };
 
 export async function createPGliteLeadDatabase(directory?: string): Promise<LeadDatabase> {
-  const { PGlite } = await import('@electric-sql/pglite');
-  const client = new PGlite(directory);
+  const [{ PGlite }, { pg_trgm }] = await Promise.all([
+    import('@electric-sql/pglite'),
+    import('@electric-sql/pglite/contrib/pg_trgm'),
+  ]);
+  const client = new PGlite({
+    ...(directory ? { dataDir: directory } : {}),
+    extensions: { pg_trgm },
+  });
   const wrap = (connection: Pick<typeof client, 'query' | 'exec'>): LeadDatabase => ({
     localOnly: true,
     async query<T extends Record<string, unknown>>(sql: string, parameters: unknown[] = []) {
@@ -131,7 +137,12 @@ export async function getLeadDatabase(env: LeadEnvironment = process.env): Promi
         await chmod(/* turbopackIgnore: true */ localRoot, 0o700);
         await mkdir(/* turbopackIgnore: true */ directory, { recursive: true, mode: 0o700 });
         await chmod(/* turbopackIgnore: true */ directory, 0o700);
-        return createPGliteLeadDatabase(directory);
+        const database = await createPGliteLeadDatabase(directory);
+        if (env.ADDRESS_AUTOCOMPLETE_ENABLED === 'true') {
+          const { migrateAddressDatabase } = await import('../address-schema');
+          await migrateAddressDatabase(database);
+        }
+        return database;
       }
       const database = await createPostgresLeadDatabase(env.DATABASE_URL!, env.DATABASE_SSL_CA);
       try {

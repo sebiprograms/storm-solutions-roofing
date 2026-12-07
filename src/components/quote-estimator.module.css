@@ -164,6 +164,21 @@
   line-height: 1.5;
 }
 
+.addressNotice {
+  padding: 15px;
+  border-left: 2px solid #9ca493;
+  background: #e5e8e0;
+  color: #555c51;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.addressNotice a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .field input,
 .field select {
   width: 100%;

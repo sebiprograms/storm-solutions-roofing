@@ -1,4 +1,5 @@
 import type { PropertyAddress, RoofProperty } from './estimator-contract';
+import type { ValidatedAddress } from './address-search-contract';
 import { geocodePropertyAddress } from './roof-estimate';
 import { discoverPublicRoofCandidates, publicRoofImagery } from './public-roof-data';
 import {
@@ -11,7 +12,12 @@ export async function locatePublicRoofProperty(
   {
     env = process.env,
     fetchImpl = fetch,
-  }: { env?: Record<string, string | undefined>; fetchImpl?: typeof fetch } = {},
+    validatedAddress,
+  }: {
+    env?: Record<string, string | undefined>;
+    fetchImpl?: typeof fetch;
+    validatedAddress?: ValidatedAddress;
+  } = {},
 ): Promise<RoofProperty> {
   const unavailable: RoofProperty = {
     status: 'manual_assessment',
@@ -31,7 +37,10 @@ export async function locatePublicRoofProperty(
   };
   if (env.ROOF_PUBLIC_DATA_ENABLED === 'false') return unavailable;
   try {
-    const evidence = await resolveAuthoritativePropertyAddress(address, { fetchImpl });
+    const evidence = await resolveAuthoritativePropertyAddress(address, {
+      fetchImpl,
+      validatedAddress,
+    });
     const usesAuthoritativeCoordinates = !!evidence.coordinates;
     const coordinates = evidence.coordinates ?? (await geocodePropertyAddress(address, fetchImpl));
     if (!coordinates) return unavailable;

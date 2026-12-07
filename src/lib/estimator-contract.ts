@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { LidarResearchResult } from './lidar-contract';
 
 const states = [
   'AL',
@@ -163,6 +164,8 @@ export type RoofProperty = {
   measurementMethod?: 'confirmed-footprint-and-slope' | 'licensed-roof-measurement';
   confirmedOutline?: boolean;
   propertyMatch?: RoofPropertyMatch;
+  /** Internal, server-produced research only; omitted from public estimator snapshots. */
+  lidarResearch?: LidarResearchResult;
 };
 
 export type RoofEstimate = {

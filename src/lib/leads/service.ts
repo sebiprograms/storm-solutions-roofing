@@ -17,7 +17,11 @@ import {
 } from '../roof-estimate';
 import { locatePublicRoofProperty } from '../public-roof-property';
 import { estimateConfirmedRoof, InvalidRoofOutline } from '../confirmed-roof';
+import { attachLidarResearch } from '../lidar-research';
 import { getLeadDatabase, type LeadDatabase } from './database';
+import { createAddressSearch } from '../address-search';
+import { normalizeAddressText } from '../address-normalization';
+import type { ValidatedAddress } from '../address-search-contract';
 import { dispatchLeadOutbox, enqueueLeadEvent } from './outbox';
 import { fieldErrors, leadInputSchema, sanitizeAttribution } from './validation';
 import type {
@@ -64,6 +68,9 @@ export function leadFromRow(row: Row): LeadRecord {
     phone: String(row.phone),
     address: String(row.address),
     addressParts: row.address_parts ? json<PropertyAddress>(row.address_parts) : null,
+    ...(row.validated_address
+      ? { validatedAddress: json<ValidatedAddress>(row.validated_address) }
+      : {}),
     service: String(row.requested_service),
     source: String(row.lead_source),
     notes: String(row.customer_notes),
@@ -107,13 +114,17 @@ function snapshot(lead: LeadRecord, expiresAt: string, env: LeadEnvironment): Es
         'Your roof information is saved. Our team will confirm the flat roofing system and price after a free inspection.',
     };
   }
-  const property =
+  let property =
     lead.estimatorStatus === 'manual_assessment' && lead.property?.status === 'located' && !estimate
       ? {
           ...lead.property,
           message: 'Your request is saved. Our team can discuss a manual roof assessment with you.',
         }
       : lead.property;
+  if (property?.lidarResearch) {
+    property = { ...property };
+    delete property.lidarResearch;
+  }
   return {
     leadId: lead.id,
     expiresAt,
@@ -155,7 +166,8 @@ export function createLeadService({
   env,
   now = Date.now,
   fetchImpl = fetch,
-  locateProperty: locate = (address) => locatePublicRoofProperty(address, { env, fetchImpl }),
+  locateProperty: locate = (address, validatedAddress) =>
+    locatePublicRoofProperty(address, { env, fetchImpl, validatedAddress }),
   calculateEstimate: calculate = (property, selection) =>
     calculateEstimate(property, selection, env),
 }: LeadServiceDependencies & { db: LeadDatabase }) {
@@ -165,6 +177,7 @@ export function createLeadService({
     transaction: LeadDatabase,
     input: LeadInput,
     estimator = false,
+    validatedAddress?: ValidatedAddress,
   ): Promise<{ record: LeadRecord; created: boolean }> {
     const parsed = leadInputSchema.safeParse(input);
     if (!parsed.success)
@@ -226,8 +239,8 @@ export function createLeadService({
       `INSERT INTO storm_leads.leads
        (id,name,email,phone,address,address_parts,requested_service,lead_source,customer_notes,
         lead_status,submitted_at,updated_at,contact_consent,consent_at,attribution,submission_key,
-        submission_hash,dedupe_fingerprint,estimator_status)
-       VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$11,true,$11,$12::jsonb,$13,$14,$14,$15)
+        submission_hash,dedupe_fingerprint,estimator_status${validatedAddress ? ',validated_address' : ''})
+       VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$11,true,$11,$12::jsonb,$13,$14,$14,$15${validatedAddress ? ',$16::jsonb' : ''})
        RETURNING *`,
       [
         randomUUID(),
@@ -245,6 +258,7 @@ export function createLeadService({
         submissionKey,
         fingerprint,
         estimator ? 'in_progress' : 'not_started',
+        ...(validatedAddress ? [JSON.stringify(validatedAddress)] : []),
       ],
     );
     const record = leadFromRow(created.rows[0]);
@@ -276,8 +290,46 @@ export function createLeadService({
         'Enter the complete property address.',
         fieldErrors(address.error),
       );
+    const { addressSelectionId, ...details } = input;
+    let validatedAddress: ValidatedAddress | undefined;
+    if (env.ADDRESS_AUTOCOMPLETE_ENABLED === 'true') {
+      if (!addressSelectionId)
+        throw new LeadServiceError(400, 'Choose your property address from the suggestions.', {
+          addressSelectionId: 'Choose a validated address from the list.',
+        });
+      let selected: ValidatedAddress | null;
+      try {
+        selected = await createAddressSearch(db).resolve(addressSelectionId);
+      } catch {
+        throw new LeadServiceError(
+          503,
+          'Address validation is temporarily unavailable. Please try again or call us.',
+        );
+      }
+      if (
+        !selected ||
+        !(['line1', 'city', 'state', 'postalCode'] as const).every(
+          (field) =>
+            normalizeAddressText(address.data[field]) === normalizeAddressText(selected[field]),
+        )
+      )
+        throw new LeadServiceError(
+          400,
+          'Choose your property address from the suggestions again.',
+          {
+            addressSelectionId: 'This selection has changed. Please choose the address again.',
+          },
+        );
+      validatedAddress = selected;
+      details.address = {
+        line1: selected.line1,
+        city: selected.city,
+        state: selected.state,
+        postalCode: selected.postalCode,
+      };
+    }
     return db.transaction(async (transaction) => {
-      const saved = await createLeadInTransaction(transaction, input, true);
+      const saved = await createLeadInTransaction(transaction, details, true, validatedAddress);
       let record = saved.record;
       if (record.estimatorStatus === 'abandoned') {
         const resumed = await transaction.query<Row>(
@@ -415,6 +467,7 @@ export function createLeadService({
       ((lead.property?.status === 'manual_assessment' && !lead.estimate) || legacyPublicLookup);
     if (lead.property && !canRetry) return session;
     if (!lead.addressParts) return requestManualAssessment(token);
+    const lookupStartedAt = Date.now();
     const lease = randomUUID();
     const claimed = await db.query<Row>(
       `UPDATE storm_leads.leads SET lookup_lease_token=$1,lookup_lease_until=$2,
@@ -452,7 +505,15 @@ export function createLeadService({
     }
     let property: RoofProperty;
     try {
-      property = await locate(lead.addressParts);
+      property = await locate(lead.addressParts, lead.validatedAddress);
+      property = await attachLidarResearch(
+        property,
+        lead.validatedAddress,
+        lead.id,
+        env,
+        undefined,
+        Math.max(0, 55_000 - (Date.now() - lookupStartedAt)),
+      );
     } catch {
       property = manualProperty(
         'We could not verify the roof outline reliably. Our team can arrange a manual assessment.',
