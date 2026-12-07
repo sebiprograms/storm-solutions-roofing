@@ -147,4 +147,4 @@ The body and wheels are layered in `TruckJourney`; scrolling determines their tr
 
 ## Services background pattern — 7 December 2026
 
-`public/images/ssr-pattern.svg` repeats the existing SSR vector mark in grey on a diagonal grid. It is decorative brand artwork spread across the upper-left of the homepage’s uniform charcoal services section. The standalone services page retains its light background. The original logo geometry is unchanged; only the pattern’s fill, size and placement differ.
+`public/images/ssr-pattern.svg` repeats the existing SSR vector mark in grey on a diagonal grid. It is decorative brand artwork spread across the upper-left of the homepage’s uniform charcoal services section. Its extended canvas adds more marks while CSS preserves their original displayed size. The standalone services page retains its light background. The original logo geometry is unchanged.
