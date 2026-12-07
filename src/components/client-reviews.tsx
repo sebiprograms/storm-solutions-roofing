@@ -52,7 +52,10 @@ export function ClientReviews() {
 function ReviewCard({ review, featured = false }: { review: CustomerReview; featured?: boolean }) {
   const rating = review.rating;
   return (
-    <figure className={`${styles.card}${featured ? ` ${styles.featured}` : ''}`}>
+    <figure
+      className={`${styles.card}${featured ? ` ${styles.featured}` : ''}`}
+      data-review-reveal={featured ? 'featured' : undefined}
+    >
       {rating !== undefined ? (
         <div className={styles.rating} role="img" aria-label={`${rating} out of 5 stars`}>
           {[1, 2, 3, 4, 5].map((star) => (

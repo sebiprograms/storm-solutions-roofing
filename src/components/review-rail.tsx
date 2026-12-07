@@ -164,6 +164,7 @@ export function ReviewRail({ children, footer }: { children: ReactNode; footer?:
   return (
     <div
       className={styles.feed}
+      data-review-reveal="feed"
       data-review-feed
       data-review-motion="paused"
       onPointerEnter={(event) => {

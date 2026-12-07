@@ -203,6 +203,13 @@ test('continuous reviews loop upward without duplicate nodes, jumps or a taller 
   const { feed, rail } = await openReviews(page);
   await expect(feed).toHaveAttribute('data-review-motion', 'playing');
   const section = page.locator('#approach');
+  await section.evaluate(async (element) => {
+    await Promise.all(
+      Array.from(element.querySelectorAll('[data-review-reveal]')).flatMap((target) =>
+        target.getAnimations().map((animation) => animation.finished.catch(() => {})),
+      ),
+    );
+  });
   const reviews = page.getByRole('group', { name: 'Customer reviews', exact: true });
   const featured = reviews.locator('figure').first();
   const lynn = rail.locator('figure').filter({ hasText: 'Lynn S.' });
