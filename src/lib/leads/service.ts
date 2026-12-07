@@ -17,6 +17,7 @@ import {
 } from '../roof-estimate';
 import { locatePublicRoofProperty } from '../public-roof-property';
 import { estimateConfirmedRoof, InvalidRoofOutline } from '../confirmed-roof';
+import { attachLidarResearch } from '../lidar-research';
 import { getLeadDatabase, type LeadDatabase } from './database';
 import { createAddressSearch } from '../address-search';
 import { normalizeAddressText } from '../address-normalization';
@@ -113,13 +114,17 @@ function snapshot(lead: LeadRecord, expiresAt: string, env: LeadEnvironment): Es
         'Your roof information is saved. Our team will confirm the flat roofing system and price after a free inspection.',
     };
   }
-  const property =
+  let property =
     lead.estimatorStatus === 'manual_assessment' && lead.property?.status === 'located' && !estimate
       ? {
           ...lead.property,
           message: 'Your request is saved. Our team can discuss a manual roof assessment with you.',
         }
       : lead.property;
+  if (property?.lidarResearch) {
+    property = { ...property };
+    delete property.lidarResearch;
+  }
   return {
     leadId: lead.id,
     expiresAt,
@@ -462,6 +467,7 @@ export function createLeadService({
       ((lead.property?.status === 'manual_assessment' && !lead.estimate) || legacyPublicLookup);
     if (lead.property && !canRetry) return session;
     if (!lead.addressParts) return requestManualAssessment(token);
+    const lookupStartedAt = Date.now();
     const lease = randomUUID();
     const claimed = await db.query<Row>(
       `UPDATE storm_leads.leads SET lookup_lease_token=$1,lookup_lease_until=$2,
@@ -500,6 +506,14 @@ export function createLeadService({
     let property: RoofProperty;
     try {
       property = await locate(lead.addressParts, lead.validatedAddress);
+      property = await attachLidarResearch(
+        property,
+        lead.validatedAddress,
+        lead.id,
+        env,
+        undefined,
+        Math.max(0, 55_000 - (Date.now() - lookupStartedAt)),
+      );
     } catch {
       property = manualProperty(
         'We could not verify the roof outline reliably. Our team can arrange a manual assessment.',

@@ -1,4 +1,5 @@
 import polygonClipping, { type Polygon } from 'polygon-clipping';
+import { retainBoundLidarResearch } from './lidar-research';
 import {
   estimateSelectionSchema,
   roofSlopes,
@@ -148,7 +149,7 @@ export function estimateConfirmedRoof(
         point.longitude === suggestedCandidate.footprint[index].longitude,
     );
   const property: RoofProperty = {
-    ...saved,
+    ...retainBoundLidarResearch(saved, structures),
     ...(saved.propertyMatch?.status === 'matched' && !keepsSuggestedBuilding
       ? {
           propertyMatch: {
