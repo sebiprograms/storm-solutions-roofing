@@ -35,10 +35,12 @@
   position: relative;
 }
 
-.desktopGroup:has(details[open]) > a,
+.desktopGroup:has(details:not([data-animated])[open]) > a,
+.desktopGroup:has(details[data-expanded='true']) > a,
 .desktopLinks a:hover,
 .desktopSummary:hover,
-.mobileGroup[open] > summary,
+.mobileGroup:not([data-animated])[open] > summary,
+.mobileGroup[data-expanded='true'] > summary,
 .mobileDropdown a:hover {
   color: var(--violet);
 }
@@ -69,19 +71,26 @@
   border: solid currentColor;
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
+  transition:
+    transform 300ms var(--ease),
+    margin-top 300ms var(--ease);
 }
 
-details[open] > summary .chevron {
+details:not([data-animated])[open] > summary .chevron,
+details[data-expanded='true'] > summary .chevron {
   margin-top: 4px;
   transform: rotate(225deg);
 }
 
-.desktopDropdown {
+.desktopPanel {
   position: absolute;
   inset: 100% auto auto 0;
   width: max-content;
   min-width: 15rem;
   max-width: 20rem;
+}
+
+.desktopDropdown {
   max-height: calc(100dvh - var(--header-height));
   overflow: auto;
   overscroll-behavior: contain;
@@ -91,7 +100,7 @@ details[open] > summary .chevron {
   box-shadow: 0 12px 24px #0002;
 }
 
-.desktopGroup:nth-last-child(-n + 3) .desktopDropdown {
+.desktopGroup:nth-last-child(-n + 3) .desktopPanel {
   inset-inline: auto 0;
 }
 
@@ -115,6 +124,18 @@ details[open] > summary .chevron {
 .mobileGroups {
   margin-bottom: 10px;
   border-top: 1px solid var(--line);
+}
+
+.mobileContents {
+  display: flex;
+  flex-direction: column;
+  padding: 20px var(--gutter) 35px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mobileContents > a {
+  padding: 11px 0;
+  font-size: 1.125rem;
 }
 
 .mobileGroup {

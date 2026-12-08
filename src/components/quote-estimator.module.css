@@ -187,7 +187,7 @@
   padding: 12px;
   border: 1px solid #9ca493;
   border-radius: 3px;
-  background: #fbfbf9;
+  background: var(--paper);
   color: var(--ink);
   font: inherit;
   font-size: 1rem;
@@ -492,7 +492,7 @@
   padding: 10px 5px;
   border: 1px solid #b2baa8;
   border-radius: 4px;
-  background: #f7f8f1;
+  background: var(--paper);
   color: #596052;
   cursor: pointer;
 }

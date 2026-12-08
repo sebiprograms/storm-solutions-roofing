@@ -129,7 +129,7 @@
 .formCard :global(.form-field select),
 .formCard :global(.form-field textarea) {
   border-radius: 4px;
-  background-color: #fbfbf9;
+  background-color: var(--paper);
 }
 
 @media (max-width: 900px) {

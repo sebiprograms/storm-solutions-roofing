@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { PropertyServices } from './property-services';
 import { WorkShowcase } from './work-showcase';
+import { SectionEntrance } from './section-entrance';
 import styles from './home-story.module.css';
 
 export function HomeStory({ children }: { children: ReactNode }) {
@@ -12,8 +13,12 @@ export function HomeStory({ children }: { children: ReactNode }) {
         {children}
         <WorkShowcase />
         <PropertyServices appearance="dark" />
-        <section className="process-section section" id="process" aria-labelledby="process-heading">
-          <div className="process-heading">
+        <SectionEntrance
+          className="process-section section"
+          id="process"
+          labelledBy="process-heading"
+        >
+          <div className="process-heading" data-section-reveal="0">
             <h2 id="process-heading">What to expect</h2>
             <p>Clear information at each step.</p>
           </div>
@@ -31,14 +36,14 @@ export function HomeStory({ children }: { children: ReactNode }) {
                 title: 'Review the details',
                 text: 'Confirm the completed work and ask about ongoing roof care.',
               },
-            ].map((step) => (
-              <li key={step.title}>
+            ].map((step, index) => (
+              <li key={step.title} data-section-reveal={(index + 1) * 60}>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
               </li>
             ))}
           </ol>
-        </section>
+        </SectionEntrance>
       </div>
       <section className="storm-section" aria-labelledby="storm-heading">
         <div className="storm-image">
