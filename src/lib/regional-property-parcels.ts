@@ -249,12 +249,20 @@ export async function lookupRegionalPropertyParcel({
           source.id === 'fbcad' ? undefined : a.ZIP_CODE,
           normalizeAddress,
         );
-        if (
-          !normalized ||
-          !sameStreet(normalized, address) ||
-          normalized.postalCode !== address.postalCode
-        )
-          continue;
+        if (!normalized || !sameStreet(normalized, address)) continue;
+        const exactPostalCode = normalized.postalCode === address.postalCode;
+        // ZIP metadata can differ between addressing authorities. The prefix
+        // only bounds this Montgomery policy; identity still needs the unique
+        // exact-point parcel, full street/city, A1 classification and the
+        // caller's independent interior/roof checks. Never change the lead ZIP.
+        const montgomeryPostalDiscrepancy =
+          source.id === 'houston-tricounty' &&
+          county === 'MONTGOMERY' &&
+          normalized.city === address.city &&
+          /^773\d{2}$/.test(normalized.postalCode) &&
+          /^773\d{2}$/.test(address.postalCode);
+        if (!exactPostalCode && !montgomeryPostalDiscrepancy) continue;
+        if (!exactPostalCode && rows.length !== 1) return ambiguous();
         if (source.id === 'houston-tricounty' && countyName(a.COUNTY) !== county)
           return ambiguous();
         if (source.id === 'fbcad' && (!parts || !sameStreet(parts, normalized))) return ambiguous();
@@ -276,6 +284,8 @@ export async function lookupRegionalPropertyParcel({
           : classes.length
             ? classes.every((value) => value.toUpperCase() === 'A1')
             : null;
+        if (!exactPostalCode && (residential !== true || geometry.data.rings.length !== 1))
+          return ambiguous();
         matches.push({
           id,
           rings: geometry.data.rings,

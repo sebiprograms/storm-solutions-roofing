@@ -94,6 +94,7 @@ export type RoofPropertyMatch = {
   addressAcquisitionDate?: string;
   parcelId?: string;
   parcelSource?: DataAttribution;
+  postalCodeDiscrepancy?: { submitted: string; recorded: string };
   reasons: string[];
   parcelOverlapRatio?: number;
   addressPointInside?: boolean;

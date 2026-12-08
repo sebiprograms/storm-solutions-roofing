@@ -183,6 +183,61 @@ test('absent classifications remain unknown only when all available unit and sta
   }
 });
 
+test('a Montgomery postal discrepancy preserves both records only for one corroborated A1 parcel', async () => {
+  const submitted = normalizePropertyAddressForMatching({
+    ...matchingAddress,
+    city: 'Conroe',
+    postalCode: '77302',
+  })!;
+  const options = {
+    ...base,
+    address: submitted,
+    addressPoint: { ...base.addressPoint, county: 'Montgomery' },
+  };
+  const record = city({
+    COUNTY: 'Montgomery',
+    ADDRESS: '100 Test Oak Dr, Conroe, TX 77301',
+    CITY: 'Conroe',
+    ZIP_CODE: '77301',
+  });
+  const found = await lookupRegionalPropertyParcel({
+    ...options,
+    fetchImpl: async () => matchingResponse([record]),
+  });
+  assert.equal(found.status, 'matched');
+  assert.equal(found.parcel?.residential, true);
+  assert.equal(found.parcel?.address.postalCode, '77301');
+  assert.equal(submitted.postalCode, '77302');
+
+  for (const extra of [
+    { ADDRESS: '101 Test Oak Dr, Conroe, TX 77301' },
+    { ADDRESS: '100 N Test Oak Dr, Conroe, TX 77301' },
+    { ADDRESS: '100 Test Oak Dr, Willis, TX 77301', CITY: 'Willis' },
+    { ADDRESS: '100 Test Oak Dr, Conroe, TX 77401', ZIP_CODE: '77401' },
+    { ZIP_CODE: '77302' },
+    { COUNTY: 'Harris' },
+    { STATECLASS: 'F1' },
+    { STATECLASS: null },
+    { STACKEDNUM: 2 },
+    { STACKEDNUM: null },
+    { UNITS: '2' },
+    { DUPLICATE: 'Yes' },
+  ]) {
+    const rejected = await lookupRegionalPropertyParcel({
+      ...options,
+      fetchImpl: async () =>
+        matchingResponse([{ ...record, attributes: { ...record.attributes, ...extra } }]),
+    });
+    assert.notEqual(rejected.status, 'matched');
+    assert.equal(rejected.parcel, undefined);
+  }
+  const multiple = await lookupRegionalPropertyParcel({
+    ...options,
+    fetchImpl: async () => matchingResponse([record, city({ PARCEL_ID: 'second' })]),
+  });
+  assert.equal(multiple.status, 'ambiguous');
+});
+
 test('Brazoria makes no outgoing regional query until a permitted source is available', async () => {
   let calls = 0;
   const result = await lookupRegionalPropertyParcel({

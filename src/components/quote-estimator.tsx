@@ -1252,6 +1252,14 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                     Confirm the highlighted building before choosing your roofing material and
                     slope. The roof measurements will remain preliminary.
                   </p>
+                  {property?.propertyMatch?.postalCodeDiscrepancy && (
+                    <p>
+                      Your selected address uses ZIP{' '}
+                      {property.propertyMatch.postalCodeDiscrepancy.submitted}; public parcel
+                      records list {property.propertyMatch.postalCodeDiscrepancy.recorded}. Confirm
+                      the highlighted property; our team can verify the mailing ZIP.
+                    </p>
+                  )}
                   <button
                     type="button"
                     className={styles.primary}

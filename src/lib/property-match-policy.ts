@@ -1,6 +1,6 @@
 import type { EstimatorSnapshot, RoofProperty } from './estimator-contract';
 
-export const PROPERTY_MATCH_VERSION = '2026-12-08-address-parcel-v2';
+export const PROPERTY_MATCH_VERSION = '2026-12-08-montgomery-v3';
 
 /** Old public quotes can be rechecked only after an explicit customer action. */
 export function isLegacyPublicProperty(property: RoofProperty | null | undefined) {

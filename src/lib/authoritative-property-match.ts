@@ -32,6 +32,7 @@ export type AuthoritativeParcel = {
   sourceUrl: string;
   sourceLabel?: string;
   county?: string;
+  postalCode?: string;
   residential: boolean | null;
 };
 export type AuthoritativePropertyAddress = {
@@ -798,12 +799,17 @@ async function resolveUncached(
           sourceUrl: record.sourceUrl,
           sourceLabel: record.sourceLabel,
           county: record.county,
+          postalCode: record.address.postalCode,
           residential: record.residential,
         };
     }
   }
   result.addressPoint = pointResult.point;
   result.parcel = parcelResult.parcel;
+  if (result.parcel?.postalCode && result.parcel.postalCode !== address.postalCode)
+    result.assumptions.push(
+      `The selected address uses ZIP ${address.postalCode}; public parcel records list ${result.parcel.postalCode} at this property. Confirm the highlighted property and verify the mailing ZIP with the inspection team.`,
+    );
   if (pointResult.point)
     result.attribution.push({
       label:
