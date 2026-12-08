@@ -6,6 +6,7 @@ import {
   rankAuthoritativeBuildings,
   resolveAuthoritativePropertyAddress,
 } from './authoritative-property-match';
+import { PROPERTY_MATCH_VERSION } from './property-match-policy';
 
 export async function locatePublicRoofProperty(
   address: PropertyAddress,
@@ -32,6 +33,12 @@ export async function locatePublicRoofProperty(
     attribution: [],
     assumptions: [],
     requiresConfirmation: false,
+    propertyMatch: {
+      version: PROPERTY_MATCH_VERSION,
+      status: 'unavailable',
+      confidence: 'unavailable',
+      reasons: ['Public records did not establish a reliable property and building match.'],
+    },
     message:
       "We've received your information. A member of our roofing team can provide a more accurate estimate for your property through a free professional inspection.",
   };
@@ -48,6 +55,12 @@ export async function locatePublicRoofProperty(
       discoverPublicRoofCandidates(coordinates, {
         fetchImpl,
         radiusMeters: usesAuthoritativeCoordinates ? evidence.searchRadiusMeters : 150,
+        ...(evidence.status === 'matched' && evidence.parcel
+          ? {
+              acceptCandidates: (candidates: Parameters<typeof rankAuthoritativeBuildings>[1]) =>
+                rankAuthoritativeBuildings(evidence, candidates).status === 'matched',
+            }
+          : {}),
       }),
       publicRoofImagery(coordinates, { fetchImpl }),
     ]);
@@ -66,7 +79,7 @@ export async function locatePublicRoofProperty(
         }
       : evidence.parcel
         ? {
-            label: 'Harris County Appraisal District parcel address',
+            label: evidence.parcel.sourceLabel ?? 'Public appraisal district parcel address',
             url: evidence.parcel.sourceUrl,
           }
         : undefined;
@@ -128,6 +141,7 @@ export async function locatePublicRoofProperty(
           : 'The public measurement image acquisition date is unavailable; check that the outline matches the current roof.',
       ],
       propertyMatch: {
+        version: PROPERTY_MATCH_VERSION,
         status: selected ? 'matched' : match.status === 'matched' ? 'ambiguous' : match.status,
         confidence: selected ? 'high' : match.confidence === 'high' ? 'low' : match.confidence,
         ...(selected ? { selectedCandidateId: selected.id } : {}),
@@ -140,7 +154,7 @@ export async function locatePublicRoofProperty(
           ? {
               parcelId: evidence.parcel.id,
               parcelSource: {
-                label: 'Harris County Appraisal District parcels',
+                label: evidence.parcel.sourceLabel ?? 'Public appraisal district parcels',
                 url: evidence.parcel.sourceUrl,
               },
             }

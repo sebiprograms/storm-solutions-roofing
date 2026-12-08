@@ -9,7 +9,7 @@ import { footprintAreaSqFt } from './roof-estimate';
 import { publicRasterNativeZoom } from './public-roof-imagery';
 
 export type PublicRoofCandidate = RoofBuildingCandidate & {
-  sourceId: 'txgio-2026' | 'hgac-2018';
+  sourceId: 'txgio-2026' | 'hgac-2018' | 'fema-usa-structures';
   sourceLabel: string;
   sourceUrl: string;
   sourceYear: number | null;
@@ -19,6 +19,7 @@ export type PublicRoofCandidate = RoofBuildingCandidate & {
 export type PublicRoofDataOptions = {
   fetchImpl?: typeof fetch;
   radiusMeters?: number;
+  acceptCandidates?: (candidates: PublicRoofCandidate[]) => boolean;
 };
 
 export type PublicRoofDataResult = {
@@ -115,6 +116,25 @@ const PUBLIC_SOURCES: readonly PublicSource[] = [
     ],
     assumption:
       'These public building outlines come from 2018 lidar and may not show later construction or roof changes.',
+  },
+  {
+    id: 'fema-usa-structures',
+    label: 'FEMA and ORNL USA Structures building footprints',
+    url: 'https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0',
+    fields: 'OBJECTID,OCC_CLS,PRIM_OCC,OUTBLDG',
+    sourceYear: null,
+    attribution: [
+      {
+        label: 'FEMA, Oak Ridge National Laboratory; Esri — USA Structures (CC BY 4.0)',
+        url: 'https://www.arcgis.com/home/item.html?id=0ec8512ad21e4bb987d7e848d14e7e24',
+      },
+      {
+        label: 'Creative Commons Attribution 4.0',
+        url: 'https://creativecommons.org/licenses/by/4.0/',
+      },
+    ],
+    assumption:
+      'USA Structures supplies independent approximate building footprints, spatially filtered and reprojected for this view. Coverage, acquisition date and current roof edges are not guaranteed; confirm the highlighted outline.',
   },
 ];
 
@@ -450,6 +470,22 @@ async function querySource(
     resultRecordCount: String(MAX_CANDIDATES),
     orderByFields: source.id === 'txgio-2026' ? 'objectid' : 'OBJECTID',
   });
+  if (source.id === 'fema-usa-structures') {
+    // This nationwide service's spatial index responds efficiently to a
+    // bounded point-distance query; envelope queries can time out even for
+    // a single street. Geometry remains independently sourced in either case.
+    form.set(
+      'geometry',
+      JSON.stringify({
+        x: origin.longitude,
+        y: origin.latitude,
+        spatialReference: { wkid: 4326 },
+      }),
+    );
+    form.set('geometryType', 'esriGeometryPoint');
+    form.set('distance', String(radius));
+    form.set('units', 'esriSRUnit_Meter');
+  }
   const response = await fetchImpl(`${source.url}/query`, {
     method: 'POST',
     headers: {
@@ -507,6 +543,22 @@ async function querySource(
         // Neither service promises that every ring is a surveyed wall edge or
         // a current roof edge. Do not automatically add an overhang allowance.
         outlineKind: 'unknown',
+        ...(source.id === 'fema-usa-structures'
+          ? {
+              residentialUse:
+                properties.OCC_CLS === 'Residential' &&
+                properties.PRIM_OCC === 'Single Family Dwelling' &&
+                ['', 'NO', 'N', '0'].includes(
+                  String(properties.OUTBLDG ?? '')
+                    .trim()
+                    .toUpperCase(),
+                )
+                  ? ('single-family' as const)
+                  : properties.OCC_CLS || properties.PRIM_OCC
+                    ? ('other' as const)
+                    : ('unavailable' as const),
+            }
+          : {}),
       });
     }
   }
@@ -518,7 +570,7 @@ async function querySource(
 /** Server caller must save the lead and authorize its session first. */
 export async function discoverPublicRoofCandidates(
   approximateCoordinates: PropertyCoordinates,
-  { fetchImpl = fetch, radiusMeters = 150 }: PublicRoofDataOptions = {},
+  { fetchImpl = fetch, radiusMeters = 150, acceptCandidates }: PublicRoofDataOptions = {},
 ): Promise<PublicRoofDataResult> {
   const parsed = coordinateSchema.safeParse(approximateCoordinates);
   const empty: PublicRoofDataResult = {
@@ -534,21 +586,27 @@ export async function discoverPublicRoofCandidates(
   };
   if (!parsed.success || !Number.isFinite(radiusMeters) || radiusMeters < 50 || radiusMeters > 200)
     return empty;
+  let firstAvailable: PublicRoofDataResult | undefined;
   for (const source of PUBLIC_SOURCES) {
     try {
       const candidates = await querySource(source, parsed.data, radiusMeters, fetchImpl);
       if (!candidates.length) continue;
-      return {
+      const available: PublicRoofDataResult = {
         status: 'available',
         candidates,
         attribution: source.attribution,
         assumptions: [...empty.assumptions, source.assumption],
         message: 'Select your roof on the aerial image and check its outline before continuing.',
       };
+      firstAvailable ??= available;
+      // Nearby coverage does not establish that this provider includes the
+      // requested house. Try each independent source against parcel evidence,
+      // retaining separate collections so duplicate outlines cannot be selected.
+      if (!acceptCandidates || acceptCandidates(candidates)) return available;
     } catch {
       // The next explicitly licensed public source may cover this location.
       // Never return provider errors, customer details or fabricated geometry.
     }
   }
-  return empty;
+  return firstAvailable ?? empty;
 }

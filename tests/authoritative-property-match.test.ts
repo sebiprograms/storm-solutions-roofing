@@ -24,6 +24,61 @@ import {
   matchingSourceFetch,
 } from './fixtures/authoritative-property';
 
+test('whole numbered street names share ordinal aliases without changing proper street names', () => {
+  assert.deepEqual(
+    normalizePropertyAddressForMatching({ ...matchingAddress, line1: '100 Second St' }),
+    normalizePropertyAddressForMatching({ ...matchingAddress, line1: '100 2nd Street' }),
+  );
+  assert.equal(
+    normalizePropertyAddressForMatching({ ...matchingAddress, line1: '100 First Colony Blvd' })
+      ?.streetName,
+    'FIRST COLONY',
+  );
+});
+
+test('approximate federal outlines need strict independent identity evidence for modest parcel-edge mismatch', async () => {
+  const evidence = await resolveAuthoritativePropertyAddress(matchingAddress, {
+    fetchImpl: matchingSourceFetch(),
+  });
+  const house = {
+    ...matchingCandidate('house', matchingRing(-0.00005, -0.00008, 0.00033, 0.00008)),
+    coordinates: matchingOrigin,
+    sourceId: 'fema-usa-structures',
+    residentialUse: 'single-family' as const,
+  };
+  const match = rankAuthoritativeBuildings(evidence, [house]);
+  assert.equal(match.selectedCandidateId, house.id);
+  assert.ok(
+    match.rankings[0].parcelOverlapRatio > 0.9 && match.rankings[0].parcelOverlapRatio < 0.98,
+  );
+  for (const candidate of [
+    { ...house, sourceId: 'hgac-2018' },
+    { ...house, residentialUse: 'other' as const },
+    { ...house, coordinates: { ...matchingOrigin, longitude: matchingOrigin.longitude - 0.0004 } },
+    { ...house, footprint: matchingRing(-0.00005, -0.00008, 0.00036, 0.00008) },
+  ])
+    assert.notEqual(rankAuthoritativeBuildings(evidence, [candidate]).status, 'matched');
+  assert.equal(
+    rankAuthoritativeBuildings({ ...evidence, addressPoint: null }, [house]).status,
+    'ambiguous',
+  );
+  assert.equal(
+    rankAuthoritativeBuildings(evidence, [house, { ...house, id: 'overlapping-house' }]).status,
+    'ambiguous',
+  );
+
+  const unknown = {
+    ...evidence,
+    parcel: { ...evidence.parcel!, residential: null },
+    addressPoint: {
+      ...evidence.addressPoint!,
+      coordinates: { ...matchingOrigin, longitude: matchingOrigin.longitude - 0.000071 },
+    },
+  };
+  const containedHouse = { ...house, footprint: matchingMainRing };
+  assert.notEqual(rankAuthoritativeBuildings(unknown, [containedHouse]).status, 'matched');
+});
+
 test('a saved local source point skips the mutable address API but still requires independent parcel and building evidence', async () => {
   const validatedAddress: ValidatedAddress = {
     ...matchingAddress,
@@ -172,6 +227,48 @@ test('exact point and parcel select the contained main house, not a neighboring 
   assert.equal(selected.footprintSqFt, main.footprintSqFt);
   assert.ok(calculateRoofSurfaceArea(selected.footprintSqFt, 7)! > selected.footprintSqFt);
   assert.match(matched.reasons.join(' '), /does not establish surveyed roof area/);
+});
+
+test('a postal-city alias requires exact street and ZIP corroborated by a point inside the parcel', async () => {
+  const alias = matchingParcelFeature({ site_city: 'OTHER MUNICIPALITY' });
+  const found = await resolveAuthoritativePropertyAddress(matchingAddress, {
+    fetchImpl: matchingSourceFetch({ parcels: [alias] }),
+  });
+  assert.equal(found.status, 'matched');
+  assert.equal(rankAuthoritativeBuildings(found, [matchingCandidate('house')]).status, 'matched');
+
+  for (const options of [
+    { points: [], parcels: [alias] },
+    { parcels: [matchingParcelFeature({ site_city: 'OTHER MUNICIPALITY', site_zip: '77450' })] },
+    { parcels: [matchingParcelFeature({ site_city: 'OTHER MUNICIPALITY', site_str_num: 101 })] },
+    {
+      parcels: [
+        alias,
+        matchingParcelFeature({ site_city: 'ANOTHER CITY', HCAD_NUM: '1234567890002' }),
+      ],
+    },
+    { parcels: [matchingParcelFeature({ site_city: 'OTHER MUNICIPALITY' }, matchingOtherRing)] },
+  ]) {
+    const evidence = await resolveAuthoritativePropertyAddress(matchingAddress, {
+      fetchImpl: matchingSourceFetch(options),
+    });
+    assert.notEqual(
+      rankAuthoritativeBuildings(evidence, [matchingCandidate('house')]).status,
+      'matched',
+    );
+  }
+});
+
+test('millimetre parcel vertices are normalized without changing the property boundary', async () => {
+  const parcel = matchingParcelFeature();
+  const ring = parcel.geometry.rings[0];
+  ring.splice(1, 0, [ring[0][0] + 0.00000003, ring[0][1]]);
+  const found = await resolveAuthoritativePropertyAddress(matchingAddress, {
+    fetchImpl: matchingSourceFetch({ parcels: [parcel] }),
+  });
+  assert.equal(found.status, 'matched');
+  assert.deepEqual(found.parcel?.coordinates[0], matchingParcelRing);
+  assert.equal(rankAuthoritativeBuildings(found, [matchingCandidate('house')]).status, 'matched');
 });
 
 test('duplicate address points, parcel accounts, units and disagreeing coordinates remain manual', async () => {
@@ -380,6 +477,101 @@ test('cross-parcel, intersecting and address-point-in-garage evidence cannot pre
       { ...matchingCandidate('unknown'), sourceId: 'unsupported' },
     ]).status,
     'unavailable',
+  );
+});
+
+test('a tiny exterior neighbor sliver does not block the contained house with or without an address point', async () => {
+  const house = matchingCandidate('house');
+  const neighbor = matchingCandidate(
+    'neighbor-sliver',
+    matchingRing(0.0002975, -0.00004, 0.0004375, 0.00004),
+  );
+  for (const points of [[matchingPointFeature()], []]) {
+    const evidence = await resolveAuthoritativePropertyAddress(matchingAddress, {
+      fetchImpl: matchingSourceFetch({ points }),
+    });
+    const matched = rankAuthoritativeBuildings(evidence, [neighbor, house]);
+    assert.equal(matched.selectedCandidateId, house.id);
+    assert.equal(matched.confidence, 'high');
+    const sliver = matched.rankings.find((rank) => rank.candidateId === neighbor.id)!;
+    assert.ok(sliver.parcelOverlapRatio > 0 && sliver.parcelOverlapRatio <= 0.02);
+    assert.ok(sliver.parcelOverlapRatio * sliver.footprintSqFt < 40);
+  }
+});
+
+test('neighbor tolerance cannot hide meaningful crossings, large overlaps or a point identifying the neighbor', async () => {
+  const house = matchingCandidate('house');
+  const evidence = await resolveAuthoritativePropertyAddress(matchingAddress, {
+    fetchImpl: matchingSourceFetch(),
+  });
+  for (const footprint of [
+    matchingRing(0.000286, -0.00004, 0.000426, 0.00004),
+    matchingRing(0.000294, -0.0001, 0.000894, 0.0001),
+  ]) {
+    const crossing = matchingCandidate('crossing', footprint);
+    const matched = rankAuthoritativeBuildings(evidence, [house, crossing]);
+    assert.equal(matched.selectedCandidateId, null);
+    assert.match(matched.reasons[0], /crosses the matched parcel/);
+  }
+
+  const pointInSliver = {
+    latitude: matchingOrigin.latitude,
+    longitude: matchingOrigin.longitude + 0.000294,
+  };
+  const conflicting = await resolveAuthoritativePropertyAddress(matchingAddress, {
+    fetchImpl: matchingSourceFetch({ points: [matchingPointFeature({}, pointInSliver)] }),
+  });
+  assert.equal(conflicting.status, 'matched');
+  const neighbor = matchingCandidate(
+    'pointed-neighbor-sliver',
+    matchingRing(0.0002925, -0.00001, 0.0006925, 0.00001),
+  );
+  const matched = rankAuthoritativeBuildings(conflicting, [house, neighbor]);
+  assert.equal(matched.selectedCandidateId, null);
+  const sliver = matched.rankings.find((rank) => rank.candidateId === neighbor.id)!;
+  assert.equal(sliver.addressPointInside, true);
+  assert.ok(sliver.parcelOverlapRatio < 0.02);
+  assert.ok(sliver.parcelOverlapRatio * sliver.footprintSqFt < 40);
+});
+
+test('a clearly interior address point corroborates the house despite a small exterior neighbor overlap', async () => {
+  const house = matchingCandidate('house');
+  const neighbor = matchingCandidate(
+    'neighbor',
+    matchingRing(0.000294, -0.00004, 0.000434, 0.00004),
+  );
+  const evidence = await resolveAuthoritativePropertyAddress(matchingAddress, {
+    fetchImpl: matchingSourceFetch(),
+  });
+  assert.equal(
+    rankAuthoritativeBuildings(evidence, [house, neighbor]).selectedCandidateId,
+    house.id,
+  );
+  assert.equal(
+    rankAuthoritativeBuildings({ ...evidence, addressPoint: null }, [house, neighbor]).status,
+    'ambiguous',
+  );
+
+  const federalHouse = {
+    ...house,
+    sourceId: 'fema-usa-structures',
+    residentialUse: 'single-family' as const,
+  };
+  const unknown = { ...evidence, parcel: { ...evidence.parcel!, residential: null } };
+  assert.equal(
+    rankAuthoritativeBuildings(unknown, [federalHouse, neighbor]).selectedCandidateId,
+    house.id,
+  );
+  assert.equal(
+    rankAuthoritativeBuildings(unknown, [{ ...federalHouse, residentialUse: 'other' }, neighbor])
+      .status,
+    'ambiguous',
+  );
+  assert.equal(
+    rankAuthoritativeBuildings({ ...unknown, parcel: { ...unknown.parcel!, residential: false } }, [
+      federalHouse,
+    ]).status,
+    'ambiguous',
   );
 });
 

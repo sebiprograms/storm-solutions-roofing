@@ -25,6 +25,12 @@ import {
 import { collectLeadAttribution } from '@/lib/lead-attribution';
 import type { AddressSuggestion } from '@/lib/address-search-contract';
 import { site } from '@/lib/site';
+import {
+  PROPERTY_MATCH_VERSION,
+  canRetryFailedPropertyMatch,
+  isLegacyPublicProperty,
+  shouldRefreshPropertyMatch,
+} from '@/lib/property-match-policy';
 import { AddressAutocomplete } from './address-autocomplete';
 import styles from './quote-estimator.module.css';
 
@@ -277,6 +283,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
   const requestId = useRef<string | null>(null);
   const startedAt = useRef(0);
   const lookupAttemptedFor = useRef<string | null>(null);
+  const matchRefreshAttemptedFor = useRef<string | null>(null);
   const attribution = useRef<ReturnType<typeof collectLeadAttribution> | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [phase, setPhase] = useState<'checking' | 'capture' | 'active'>('checking');
@@ -426,6 +433,33 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
       void lookupProperty();
     }
   }, [isOpen, phase, pending, snapshot?.leadId, snapshot?.stage, lookupProperty]);
+
+  useEffect(() => {
+    if (
+      !isOpen ||
+      phase !== 'active' ||
+      pending !== null ||
+      !snapshot ||
+      propertyChoice === 'confirmed' ||
+      footprintConfirmed ||
+      structures.length > 0 ||
+      !shouldRefreshPropertyMatch(snapshot)
+    )
+      return;
+    const revision = `${snapshot.leadId}:${PROPERTY_MATCH_VERSION}`;
+    if (matchRefreshAttemptedFor.current === revision) return;
+    matchRefreshAttemptedFor.current = revision;
+    void lookupProperty(true);
+  }, [
+    isOpen,
+    phase,
+    pending,
+    snapshot,
+    propertyChoice,
+    footprintConfirmed,
+    structures.length,
+    lookupProperty,
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -707,13 +741,9 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
     typeof estimate.priceLow === 'number' &&
     typeof estimate.priceHigh === 'number';
   const manual = snapshot?.stage === 'manual_assessment' && !editingEstimate;
-  const canRecheckProperty = Boolean(
-    property &&
-      !property.propertyMatch &&
-      property.measurementMethod !== 'licensed-roof-measurement' &&
-      (property.measurementMethod === 'confirmed-footprint-and-slope' ||
-        property.status === 'selection_required'),
-  );
+  const canRecheckProperty =
+    isLegacyPublicProperty(property) ||
+    canRetryFailedPropertyMatch(property, Boolean(estimate), snapshot?.stage === 'completed');
   const identifiedProperty = Boolean(
     !completed && !manual && isMatchedRoof(property, structures) && propertyChoice !== 'manual',
   );
@@ -1197,7 +1227,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                   <a href={site.phoneHref} className={styles.primary}>
                     Discuss your roof <span>{site.phone}</span>
                   </a>
-                  {!estimate ? (
+                  {!estimate && canRecheckProperty ? (
                     <button
                       type="button"
                       className={styles.secondary}
@@ -1377,6 +1407,18 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
                       : 'Calculate my estimate'}{' '}
                     <span aria-hidden="true">↗︎</span>
                   </button>
+                  {canRecheckProperty && !editingEstimate && !identifiedProperty && (
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      disabled={busy}
+                      onClick={() => void lookupProperty(true)}
+                    >
+                      {pending === 'property'
+                        ? 'Checking property match…'
+                        : 'Recheck property match'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={styles.secondary}

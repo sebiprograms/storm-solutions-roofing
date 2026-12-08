@@ -7,6 +7,7 @@ import type {
   RoofStructure,
 } from '../../src/lib/estimator-contract';
 import { calculateRoofSurfaceArea, footprintAreaSqFt } from '../../src/lib/roof-estimate';
+import { PROPERTY_MATCH_VERSION } from '../../src/lib/property-match-policy';
 
 const STYLE_URL =
   'https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery';
@@ -50,6 +51,7 @@ function propertyFixture(matched = true): RoofProperty {
       : 'Choose your building.',
     requiresConfirmation: true,
     propertyMatch: {
+      version: PROPERTY_MATCH_VERSION,
       status: matched ? 'matched' : 'ambiguous',
       confidence: matched ? 'high' : 'low',
       ...(matched ? { selectedCandidateId: candidates[0].id } : {}),
@@ -86,6 +88,7 @@ async function fixtureSession(
   provider: 'arcgis' | 'maplibre',
   matched = true,
   legacy?: 'public' | 'licensed',
+  refreshedProperty: RoofProperty = propertyFixture(),
 ) {
   const property = propertyFixture(matched);
   if (legacy) {
@@ -189,7 +192,7 @@ async function fixtureSession(
     snapshot = {
       ...snapshot,
       stage: 'property_located',
-      property: propertyFixture(),
+      property: refreshedProperty,
       estimate: null,
     };
     return route.fulfill({ json: { ok: true, estimation: snapshot } });
@@ -288,6 +291,52 @@ test('a licensed measurement is never offered the public property recheck', asyn
   ).toHaveCount(0);
   expect(fixture.rechecks).toHaveLength(0);
   expect(fixture.leadPosts()).toBe(0);
+});
+
+test('an older failed match refreshes once on resume and highlights the saved matched roof', async ({
+  page,
+}) => {
+  const fixture = await fixtureSession(page, 'arcgis', false);
+  delete fixture.property.propertyMatch!.version;
+  const leadId = fixture.snapshot().leadId;
+  const dialog = await openSavedQuote(page);
+  await expect(
+    dialog.getByRole('heading', { name: 'We found your property', exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'Confirm and continue', exact: true }),
+  ).toBeEnabled();
+  await expect(dialog.getByText('Main Roof', { exact: true })).toBeVisible();
+  expect(fixture.rechecks).toEqual([{ retry: true }]);
+  expect(fixture.leadPosts()).toBe(0);
+  expect(fixture.snapshot().leadId).toBe(leadId);
+  await dialog.getByRole('button', { name: 'Close roofing estimator' }).click();
+  await page.getByRole('button', { name: 'Instant free quote', exact: true }).click();
+  await expect(
+    dialog.getByRole('button', { name: 'Confirm and continue', exact: true }),
+  ).toBeVisible();
+  expect(fixture.rechecks).toHaveLength(1);
+});
+
+test('a current unsuccessful match stays manual and can explicitly recheck without an automatic loop', async ({
+  page,
+}) => {
+  const fixture = await fixtureSession(page, 'arcgis', false, undefined, propertyFixture(false));
+  delete fixture.property.propertyMatch!.version;
+  const dialog = await openSavedQuote(page);
+  const recheck = dialog.getByRole('button', { name: 'Recheck property match', exact: true });
+  await expect.poll(() => fixture.rechecks.length).toBe(1);
+  await expect(recheck).toBeEnabled();
+  expect(fixture.rechecks).toEqual([{ retry: true }]);
+  await dialog.getByRole('button', { name: 'Close roofing estimator' }).click();
+  await page.getByRole('button', { name: 'Instant free quote', exact: true }).click();
+  await expect(recheck).toBeEnabled();
+  expect(fixture.rechecks).toHaveLength(1);
+  await recheck.click();
+  await expect(recheck).toBeEnabled();
+  expect(fixture.rechecks).toEqual([{ retry: true }, { retry: true }]);
+  expect(fixture.leadPosts()).toBe(0);
+  expect(fixture.submissions).toHaveLength(0);
 });
 
 for (const provider of ['arcgis', 'maplibre'] as const) {

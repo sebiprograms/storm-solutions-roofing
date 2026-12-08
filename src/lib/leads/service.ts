@@ -21,6 +21,7 @@ import { attachLidarResearch } from '../lidar-research';
 import { getLeadDatabase, type LeadDatabase } from './database';
 import { createAddressSearch } from '../address-search';
 import { normalizeAddressText } from '../address-normalization';
+import { canRetryFailedPropertyMatch, isLegacyPublicProperty } from '../property-match-policy';
 import type { ValidatedAddress } from '../address-search-contract';
 import { dispatchLeadOutbox, enqueueLeadEvent } from './outbox';
 import { fieldErrors, leadInputSchema, sanitizeAttribution } from './validation';
@@ -454,17 +455,16 @@ export function createLeadService({
 
   async function locateSavedProperty(token: string, retry = false): Promise<EstimatorSnapshot> {
     const { session, lead } = await requireSession(token);
-    const legacyPublicLookup = Boolean(
-      lead.property &&
-        !lead.property.propertyMatch &&
-        lead.property.measurementMethod !== 'licensed-roof-measurement' &&
-        (lead.property.measurementMethod === 'confirmed-footprint-and-slope' ||
-          lead.property.status === 'selection_required'),
-    );
+    const legacyPublicLookup = isLegacyPublicProperty(lead.property);
     const refreshesQuote = retry && legacyPublicLookup;
     const canRetry =
       retry &&
-      ((lead.property?.status === 'manual_assessment' && !lead.estimate) || legacyPublicLookup);
+      (canRetryFailedPropertyMatch(
+        lead.property,
+        Boolean(lead.estimate),
+        lead.estimatorStatus === 'completed' || Boolean(lead.completedAt),
+      ) ||
+        legacyPublicLookup);
     if (lead.property && !canRetry) return session;
     if (!lead.addressParts) return requestManualAssessment(token);
     const lookupStartedAt = Date.now();
