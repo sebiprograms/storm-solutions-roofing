@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { locatePublicRoofProperty } from '../src/lib/public-roof-property';
 import { HCAD_PARCELS_URL, STRATMAP_ADDRESS_URL } from '../src/lib/authoritative-property-match';
+import { HOUSTON_TRICOUNTY_PARCELS_URL } from '../src/lib/regional-property-parcels';
+import type { ValidatedAddress } from '../src/lib/address-search-contract';
 import {
   matchingAddress,
   matchingCandidate,
@@ -9,6 +11,7 @@ import {
   matchingOrigin,
   matchingOtherRing,
   matchingRing,
+  matchingParcelFeature,
   matchingSourceFetch,
 } from './fixtures/authoritative-property';
 
@@ -130,4 +133,93 @@ test('a sparse provider cannot hide two known primary structures on the matched 
   assert.equal(property.propertyMatch?.selectedCandidateId, undefined);
   assert.equal(property.structures, undefined);
   assert.equal(fallbackCalls, 0);
+});
+
+test('a corroborated Montgomery ZIP difference is retained for confirmation without changing the lead address', async () => {
+  const address = { ...matchingAddress, city: 'CONROE', postalCode: '77302' };
+  const hint: ValidatedAddress = {
+    ...address,
+    state: 'TX',
+    id: 'postal-fixture',
+    label: 'postal-fixture',
+    county: 'Montgomery',
+    coordinates: matchingOrigin,
+    conflictingLocations: false,
+    source: {
+      collectionId: 'be6d5f05-2f5f-4bb6-9717-1165de96e6cb',
+      releaseYear: 2026,
+      countyFips: 48339,
+      archiveSha256: 'a'.repeat(64),
+      sourceOrdinal: 1,
+      dateAcquired: '20260714',
+      dateUpdatedRaw: '',
+      sourceName: 'Synthetic addressing fixture',
+      sourceUrl: 'https://example.invalid/public-address-points',
+    },
+  };
+  const fetchImpl: typeof fetch = async (url) => {
+    const value = String(url);
+    if (value === `${HCAD_PARCELS_URL}/query`) return Response.json({ features: [] });
+    if (value.startsWith(`${HOUSTON_TRICOUNTY_PARCELS_URL}/query?`))
+      return Response.json({
+        features: [
+          {
+            attributes: {
+              OBJECTID: 2,
+              PARCEL_ID: 'postal-fixture',
+              ADDRESS: '100 Test Oak Dr, Conroe, TX 77301',
+              CITY: 'CONROE',
+              ZIP_CODE: '77301',
+              COUNTY: 'Montgomery',
+              STATECLASS: 'A1',
+              STACKEDNUM: 1,
+              DUPLICATE: 'No',
+              UNITS: null,
+            },
+            geometry: matchingParcelFeature().geometry,
+          },
+        ],
+      });
+    if (value.includes('TxGIO_Building_Footprints'))
+      return Response.json({
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            properties: { objectid: 1, sourceyear: 2024 },
+            geometry: {
+              type: 'Polygon',
+              coordinates: [matchingMainRing.map((p) => [p.longitude, p.latitude])],
+            },
+          },
+        ],
+      });
+    return Response.json({ features: [] });
+  };
+  const found = await locatePublicRoofProperty(address, {
+    validatedAddress: hint,
+    fetchImpl,
+    env: {},
+  });
+  assert.equal(found.propertyMatch?.status, 'matched');
+  assert.deepEqual(found.propertyMatch?.postalCodeDiscrepancy, {
+    submitted: '77302',
+    recorded: '77301',
+  });
+  assert.match(found.assumptions.join(' '), /ZIP 77302.*77301/);
+  assert.equal(found.requiresConfirmation, true);
+  assert.equal(found.roofAreaSqFt, null);
+  assert.equal(address.postalCode, '77302');
+  assert.equal(hint.postalCode, '77302');
+
+  const outside = await locatePublicRoofProperty(address, {
+    validatedAddress: {
+      ...hint,
+      coordinates: { ...matchingOrigin, latitude: matchingOrigin.latitude + 0.001 },
+    },
+    fetchImpl,
+    env: {},
+  });
+  assert.notEqual(outside.propertyMatch?.status, 'matched');
+  assert.equal(outside.propertyMatch?.selectedCandidateId, undefined);
 });

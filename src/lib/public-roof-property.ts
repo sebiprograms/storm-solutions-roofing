@@ -156,6 +156,14 @@ export async function locatePublicRoofProperty(
         ...(evidence.parcel
           ? {
               parcelId: evidence.parcel.id,
+              ...(evidence.parcel.postalCode && evidence.parcel.postalCode !== address.postalCode
+                ? {
+                    postalCodeDiscrepancy: {
+                      submitted: address.postalCode,
+                      recorded: evidence.parcel.postalCode,
+                    },
+                  }
+                : {}),
               parcelSource: {
                 label: evidence.parcel.sourceLabel ?? 'Public appraisal district parcels',
                 url: evidence.parcel.sourceUrl,

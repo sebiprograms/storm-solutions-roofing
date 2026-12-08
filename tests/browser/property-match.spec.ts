@@ -293,6 +293,39 @@ test('a licensed measurement is never offered the public property recheck', asyn
   expect(fixture.leadPosts()).toBe(0);
 });
 
+test('postal ZIP differences are disclosed before confirmation without changing the selected address', async ({
+  page,
+}) => {
+  const fixture = await fixtureSession(page, 'arcgis');
+  fixture.property.propertyMatch!.postalCodeDiscrepancy = {
+    submitted: '77001',
+    recorded: '77002',
+  };
+  const leadId = fixture.snapshot().leadId;
+  const dialog = await openSavedQuote(page);
+  const notice = dialog.getByText(
+    'Your selected address uses ZIP 77001; public parcel records list 77002. Confirm the highlighted property; our team can verify the mailing ZIP.',
+    { exact: true },
+  );
+  await expect(notice).toBeVisible();
+  const confirm = dialog.getByRole('button', { name: 'Confirm and continue', exact: true });
+  await expect(confirm).toBeEnabled();
+  expect(
+    await notice.evaluate((element) => {
+      const button = element.parentElement!.querySelector('button')!;
+      return Boolean(element.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }),
+  ).toBe(true);
+  await expect(dialog.getByText(address, { exact: true })).toBeVisible();
+  await confirm.click();
+  await expect(dialog.getByLabel('Roofing material', { exact: true })).toBeVisible();
+  await expect(dialog.getByText(address, { exact: true })).toBeVisible();
+  expect(fixture.snapshot().address).toBe(address);
+  expect(fixture.snapshot().leadId).toBe(leadId);
+  expect(fixture.leadPosts()).toBe(0);
+  expect(fixture.submissions).toHaveLength(0);
+});
+
 test('an older failed match refreshes once on resume and highlights the saved matched roof', async ({
   page,
 }) => {
