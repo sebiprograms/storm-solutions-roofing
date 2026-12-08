@@ -221,6 +221,86 @@ test('the form enters once and focus keeps it visible after blur and scrolling',
   await expectSettled(page, 'form');
 });
 
+test('the CSS entrance and deferred form fade gradually with matching motion', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/_next/**', async (route) => {
+    // Hydration after the CSS entrance finishes exercises the real WAAPI fallback.
+    if (route.request().resourceType() === 'script')
+      await new Promise((resolve) => setTimeout(resolve, 1400));
+    await route.fallback();
+  });
+  await page.goto('/contact', { waitUntil: 'domcontentloaded' });
+  const form = page.locator('[data-quote-reveal="form"]');
+  await expect
+    .poll(() =>
+      form.evaluate((element) => {
+        const animation = element.getAnimations()[0];
+        return animation && !(animation instanceof CSSAnimation) && animation.playState;
+      }),
+    )
+    .toBe('paused');
+
+  const profiles = await page.evaluate(() => {
+    const section = document.querySelector<HTMLElement>('[data-quote-entry]')!;
+    const form = section.querySelector<HTMLElement>('[data-quote-reveal="form"]')!;
+    const deferred = form.getAnimations()[0];
+    const probe = document.createElement('div');
+    probe.dataset.quoteReveal = 'intro';
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;pointer-events:none';
+    section.append(probe);
+
+    const profile = (target: HTMLElement, animation: Animation) => {
+      animation.pause();
+      const timing = animation.effect!.getTiming();
+      const duration = Number(timing.duration);
+      return {
+        duration,
+        samples: [0.25, 0.5, 0.75].map((progress) => {
+          animation.currentTime = (timing.delay ?? 0) + duration * progress;
+          const style = getComputedStyle(target);
+          const matrix = new DOMMatrixReadOnly(style.transform);
+          return { opacity: Number(style.opacity), lift: matrix.m42 };
+        }),
+      };
+    };
+
+    try {
+      // This probe inherits the shipped CSS animation rather than recreating it.
+      const animationName = getComputedStyle(probe).animationName;
+      const css = probe.getAnimations()[0];
+      if (animationName === 'none' || !(css instanceof CSSAnimation))
+        throw new Error('The CSS entrance must be present.');
+      return { css: profile(probe, css), deferred: profile(form, deferred) };
+    } finally {
+      deferred.currentTime = 0;
+      probe.remove();
+    }
+  });
+
+  for (const profile of Object.values(profiles)) {
+    expect(profile.duration).toBe(900);
+    const [quarter, middle, late] = profile.samples;
+    expect(quarter.opacity).toBeGreaterThan(0.1);
+    expect(quarter.opacity).toBeLessThan(0.25);
+    expect(middle.opacity).toBeCloseTo(0.5, 1);
+    expect(late.opacity).toBeGreaterThan(0.75);
+    expect(late.opacity).toBeLessThan(0.9);
+    expect(quarter.lift).toBeGreaterThan(7);
+    expect(quarter.lift).toBeLessThan(9);
+    expect(middle.lift).toBeCloseTo(5, 1);
+    expect(late.lift).toBeGreaterThan(1);
+    expect(late.lift).toBeLessThan(3);
+  }
+  for (let index = 0; index < profiles.css.samples.length; index++) {
+    expect(profiles.css.samples[index].opacity).toBeCloseTo(
+      profiles.deferred.samples[index].opacity,
+      3,
+    );
+    expect(profiles.css.samples[index].lift).toBeCloseTo(profiles.deferred.samples[index].lift, 3);
+  }
+});
+
 test('reduced motion shows every section immediately and preserves service preselection', async ({
   page,
 }) => {

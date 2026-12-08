@@ -68,13 +68,13 @@ export function QuotePageEntrance({
         // Only unseen content gets a deferred entrance in that case.
         animation = target.animate(
           [
-            { opacity: 0, transform: 'translateY(18px)' },
+            { opacity: 0, transform: 'translateY(10px)' },
             { opacity: 1, transform: 'translateY(0)' },
           ],
           {
-            duration: 620,
+            duration: 900,
             delay: parseFloat(getComputedStyle(target).getPropertyValue('--quote-delay')) || 0,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            easing: 'cubic-bezier(0.33, 0, 0.67, 1)',
             fill: 'backwards',
           },
         );
