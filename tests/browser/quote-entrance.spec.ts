@@ -34,14 +34,11 @@ async function protectFromWrites(context: BrowserContext, baseURL?: string) {
     const request = route.request();
     const url = new URL(request.url());
     if (!['GET', 'HEAD'].includes(request.method())) {
-      // Vercel's preview toolbar can attempt its own login/OPTIONS calls. They
-      // are still blocked; they are not application form submissions.
-      const toolbar =
-        Boolean(protectedOrigin) &&
-        (url.hostname === 'vercel.live' ||
-          (request.method() === 'OPTIONS' &&
-            (await request.allHeaders()).origin === 'https://vercel.live'));
-      if (!toolbar) writes.push(`${request.method()} ${url.pathname}`);
+      // Read-only OPTIONS preflights and the preview toolbar's own login calls
+      // are not application writes. Every non-GET/HEAD request stays aborted.
+      const preflight = request.method() === 'OPTIONS';
+      const toolbar = Boolean(protectedOrigin) && url.hostname === 'vercel.live';
+      if (!preflight && !toolbar) writes.push(`${request.method()} ${url.pathname}`);
       await route.abort('blockedbyclient');
       return;
     }
