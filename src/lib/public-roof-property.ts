@@ -57,8 +57,11 @@ export async function locatePublicRoofProperty(
         radiusMeters: usesAuthoritativeCoordinates ? evidence.searchRadiusMeters : 150,
         ...(evidence.status === 'matched' && evidence.parcel
           ? {
-              acceptCandidates: (candidates: Parameters<typeof rankAuthoritativeBuildings>[1]) =>
-                rankAuthoritativeBuildings(evidence, candidates).status === 'matched',
+              acceptCandidates: (candidates: Parameters<typeof rankAuthoritativeBuildings>[1]) => {
+                const match = rankAuthoritativeBuildings(evidence, candidates);
+                if (match.status === 'matched') return true;
+                return match.allowsSourceFallback ? false : 'stop';
+              },
             }
           : {}),
       }),

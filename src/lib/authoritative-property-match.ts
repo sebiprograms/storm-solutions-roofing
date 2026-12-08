@@ -57,6 +57,7 @@ export type AuthoritativeBuildingMatch = {
   confidence: 'high' | 'low' | 'unavailable';
   rankings: AuthoritativeBuildingRanking[];
   reasons: string[];
+  allowsSourceFallback: boolean;
 };
 
 const MAX_ROWS = 16;
@@ -938,12 +939,14 @@ export function rankAuthoritativeBuildings(
     confidence: 'unavailable',
     rankings: [],
     reasons: [],
+    allowsSourceFallback: true,
   };
-  const fail = (reason: string): AuthoritativeBuildingMatch => ({
+  const fail = (reason: string, allowsSourceFallback = false): AuthoritativeBuildingMatch => ({
     ...result,
     status: 'ambiguous',
     confidence: 'low',
     reasons: [reason],
+    allowsSourceFallback,
   });
   if (evidence.status === 'ambiguous')
     return fail(
@@ -1050,24 +1053,13 @@ export function rankAuthoritativeBuildings(
       reasons: ['No independent building outline intersects the matched parcel.'],
     };
   if (!eligible.length)
-    return fail('No complete primary residential building is contained in the matched parcel.');
+    return fail(
+      'No complete primary residential building is contained in the matched parcel.',
+      true,
+    );
   const byArea = [...eligible].sort((a, b) => b.footprintSqFt - a.footprintSqFt);
   const primary = byArea[0];
   const secondary = byArea[1];
-  if (
-    evidence.parcel.residential === null &&
-    (!point ||
-      !pointCorroboratedBuildings.has(primary.candidateId) ||
-      !candidates.some(
-        (candidate) =>
-          candidate.id === primary.candidateId &&
-          candidate.sourceId === 'fema-usa-structures' &&
-          candidate.residentialUse === 'single-family',
-      ))
-  )
-    return fail(
-      'This parcel has no residential classification and independent building records do not corroborate a single-family house.',
-    );
   if (secondary && secondary.footprintSqFt >= primary.footprintSqFt * 0.65)
     return fail('Multiple similarly sized primary structures make this property ambiguous.');
   const pointed = eligible.filter((rank) => rank.addressPointInside);
@@ -1100,6 +1092,21 @@ export function rankAuthoritativeBuildings(
     )
   )
     return fail('A substantial building crosses the matched parcel boundary.');
+  if (
+    evidence.parcel.residential === null &&
+    (!point ||
+      !pointCorroboratedBuildings.has(primary.candidateId) ||
+      !candidates.some(
+        (candidate) =>
+          candidate.id === primary.candidateId &&
+          candidate.sourceId === 'fema-usa-structures' &&
+          candidate.residentialUse === 'single-family',
+      ))
+  )
+    return fail(
+      'This parcel has no residential classification and independent building records do not corroborate a single-family house.',
+      true,
+    );
   return {
     ...result,
     status: 'matched',

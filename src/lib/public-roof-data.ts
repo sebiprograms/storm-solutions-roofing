@@ -19,7 +19,7 @@ export type PublicRoofCandidate = RoofBuildingCandidate & {
 export type PublicRoofDataOptions = {
   fetchImpl?: typeof fetch;
   radiusMeters?: number;
-  acceptCandidates?: (candidates: PublicRoofCandidate[]) => boolean;
+  acceptCandidates?: (candidates: PublicRoofCandidate[]) => boolean | 'stop';
 };
 
 export type PublicRoofDataResult = {
@@ -170,6 +170,7 @@ const collectionSchema = z.object({
 
 const MAX_RESPONSE_BYTES = 2_000_000;
 const MAX_CANDIDATES = 200;
+class IncompleteBuildingCollection extends Error {}
 const METERS_PER_LATITUDE_DEGREE = (6_371_008.8 * Math.PI) / 180;
 
 function copyImagery(imagery: RoofImagery): RoofImagery {
@@ -410,12 +411,12 @@ function nearby(point: PropertyCoordinates, origin: PropertyCoordinates, radius:
 }
 
 async function readBoundedJson(response: Response): Promise<unknown> {
-  if (
-    !response.ok ||
-    !response.body ||
-    Number(response.headers.get('content-length')) > MAX_RESPONSE_BYTES
-  )
+  if (!response.ok || !response.body)
     throw new Error('Public building information is unavailable.');
+  if (Number(response.headers.get('content-length')) > MAX_RESPONSE_BYTES)
+    throw new IncompleteBuildingCollection(
+      'Public building collection exceeds the response limit.',
+    );
   const reader = response.body.getReader();
   const parts: Uint8Array[] = [];
   let length = 0;
@@ -426,7 +427,9 @@ async function readBoundedJson(response: Response): Promise<unknown> {
       length += part.value.byteLength;
       if (length > MAX_RESPONSE_BYTES) {
         await reader.cancel();
-        throw new Error('Public building information exceeds the response limit.');
+        throw new IncompleteBuildingCollection(
+          'Public building collection exceeds the response limit.',
+        );
       }
       parts.push(part.value);
     }
@@ -497,11 +500,23 @@ async function querySource(
     cache: 'no-store',
     signal: AbortSignal.timeout(8_000),
   });
-  const data = collectionSchema.parse(await readBoundedJson(response));
+  const raw = await readBoundedJson(response);
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    (('exceededTransferLimit' in raw && raw.exceededTransferLimit === true) ||
+      ('features' in raw && Array.isArray(raw.features) && raw.features.length >= MAX_CANDIDATES))
+  )
+    throw new IncompleteBuildingCollection(
+      'A smaller area is required for this building collection.',
+    );
+  const data = collectionSchema.parse(raw);
   // A partial collection can hide the customer's roof. Do not silently claim
   // that a truncated set is the complete set of nearby buildings.
   if (data.exceededTransferLimit || data.features.length === MAX_CANDIDATES)
-    throw new Error('A smaller area is required for this building collection.');
+    throw new IncompleteBuildingCollection(
+      'A smaller area is required for this building collection.',
+    );
   const candidates: PublicRoofCandidate[] = [];
   for (const featureInput of data.features) {
     const parsed = featureSchema.safeParse(featureInput);
@@ -563,7 +578,9 @@ async function querySource(
     }
   }
   if (candidates.length > MAX_CANDIDATES)
-    throw new Error('A smaller area is required for this building collection.');
+    throw new IncompleteBuildingCollection(
+      'A smaller area is required for this building collection.',
+    );
   return candidates;
 }
 
@@ -602,8 +619,11 @@ export async function discoverPublicRoofCandidates(
       // Nearby coverage does not establish that this provider includes the
       // requested house. Try each independent source against parcel evidence,
       // retaining separate collections so duplicate outlines cannot be selected.
-      if (!acceptCandidates || acceptCandidates(candidates)) return available;
-    } catch {
+      const decision = acceptCandidates?.(candidates);
+      if (!acceptCandidates || decision === true || decision === 'stop') return available;
+    } catch (error) {
+      // A sparse fallback must not conceal known missing records/structures.
+      if (error instanceof IncompleteBuildingCollection) return firstAvailable ?? empty;
       // The next explicitly licensed public source may cover this location.
       // Never return provider errors, customer details or fabricated geometry.
     }

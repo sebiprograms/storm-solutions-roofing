@@ -182,6 +182,29 @@ test('outages and missing outlines leave a manual tracing path without invented 
   assert.equal(JSON.stringify(result).includes('secret'), false);
 });
 
+test('known structural ambiguity and incomplete collections cannot be erased by sparse fallbacks', async () => {
+  let calls = 0;
+  const stopped = await discoverPublicRoofCandidates(origin, {
+    acceptCandidates: () => 'stop',
+    fetchImpl: async () => {
+      calls++;
+      return json([feature()]);
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(stopped.candidates[0].sourceId, 'txgio-2026');
+  calls = 0;
+  const truncated = await discoverPublicRoofCandidates(origin, {
+    acceptCandidates: () => false,
+    fetchImpl: async () => {
+      calls++;
+      return calls === 1 ? json([feature()], { exceededTransferLimit: true }) : json([feature()]);
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(truncated.candidates.length, 0);
+});
+
 test('invalid coordinates and excessive query radii never contact providers', async () => {
   const fetchImpl: typeof fetch = async () => {
     assert.fail('Invalid discovery input must not cause a network request.');
