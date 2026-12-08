@@ -173,7 +173,7 @@ textarea:focus-visible {
   color: var(--quote-purple);
   border-color: #fff;
 }
-.mobile-menu nav > a.button-violet {
+.mobile-menu nav a.button-violet {
   padding-inline: 18px;
 }
 .text-link {
@@ -273,52 +273,6 @@ textarea:focus-visible {
   height: 24px;
   transform: rotate(0deg);
   transition: transform 300ms var(--ease);
-}
-@media (max-width: 1024px) {
-  .mobile-menu[open] nav {
-    animation: menu-enter 300ms var(--ease) both;
-  }
-  @supports selector(details::details-content) and (transition-behavior: allow-discrete) {
-    .mobile-menu::details-content {
-      opacity: 0;
-    }
-    .mobile-menu[open]::details-content {
-      opacity: 1;
-    }
-    .mobile-menu[data-animated]::details-content {
-      transition:
-        opacity 240ms ease,
-        content-visibility 300ms allow-discrete;
-    }
-    .mobile-menu[data-animated] nav {
-      pointer-events: none;
-      transform: translateY(-12px);
-      transition: transform 300ms var(--ease);
-    }
-    .mobile-menu[data-animated][open] nav {
-      animation: none;
-      pointer-events: auto;
-      transform: translateY(0);
-    }
-    @starting-style {
-      .mobile-menu[data-animated][open]::details-content {
-        opacity: 0;
-      }
-      .mobile-menu[data-animated][open] nav {
-        transform: translateY(-12px);
-      }
-    }
-  }
-}
-@keyframes menu-enter {
-  from {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 .hero {
   position: relative;
@@ -506,7 +460,8 @@ textarea:focus-visible {
     font-size: 1.5rem;
     line-height: 1;
   }
-  .mobile-menu[open] > summary > span {
+  .mobile-menu:not([data-animated])[open] > summary > span,
+  .mobile-menu[data-expanded='true'] > summary > span {
     transform: rotate(45deg);
   }
   .mobile-menu nav {
@@ -515,18 +470,10 @@ textarea:focus-visible {
     left: 0;
     right: 0;
     background: var(--paper);
-    padding: 20px var(--gutter) 35px;
-    display: flex;
-    flex-direction: column;
-    border-bottom: 1px solid var(--line);
     box-shadow: 0 20px 25px #0002;
     max-height: calc(100dvh - var(--header-height) - var(--mobile-contact-height));
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-  .mobile-menu nav > a {
-    padding: 11px 0;
-    font-size: 1.125rem;
   }
   .hero {
     padding-top: 25px;
@@ -570,9 +517,6 @@ textarea:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mobile-menu::details-content {
-    transition: none !important;
-  }
   html {
     scroll-behavior: auto;
   }
@@ -1666,7 +1610,8 @@ button[aria-pressed='true'] .layer-swatch {
     font-size: 1.5rem;
     line-height: 1;
   }
-  .mobile-menu[open] > summary > span {
+  .mobile-menu:not([data-animated])[open] > summary > span,
+  .mobile-menu[data-expanded='true'] > summary > span {
     transform: rotate(45deg);
   }
   .mobile-menu nav {
@@ -1675,18 +1620,10 @@ button[aria-pressed='true'] .layer-swatch {
     left: 0;
     right: 0;
     background: var(--paper);
-    padding: 20px var(--gutter) 35px;
-    display: flex;
-    flex-direction: column;
-    border-bottom: 1px solid var(--line);
     box-shadow: 0 20px 25px #0002;
     max-height: calc(100dvh - var(--header-height) - var(--mobile-contact-height));
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-  .mobile-menu nav > a {
-    padding: 11px 0;
-    font-size: 1.125rem;
   }
 }
 

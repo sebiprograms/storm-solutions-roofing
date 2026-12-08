@@ -187,6 +187,11 @@ test('mobile contact controls stay available without covering the inquiry or foo
   await expect(menu).toHaveAttribute('open');
   const navigation = menu.getByRole('navigation', { name: 'Mobile navigation' });
   await navigation.locator('details > summary').first().click();
+  await expect(menu).toHaveAttribute('data-disclosure-state', 'open');
+  await expect(navigation.locator('details[data-expanded="true"]')).toHaveAttribute(
+    'data-disclosure-state',
+    'open',
+  );
   await expect
     .poll(async () => {
       const [navBounds, headerBounds, barBounds] = await Promise.all([
@@ -202,9 +207,9 @@ test('mobile contact controls stay available without covering the inquiry or foo
       );
     })
     .toBe(true);
-  expect(await navigation.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
-    true,
-  );
+  await expect
+    .poll(() => navigation.evaluate((element) => element.scrollHeight > element.clientHeight))
+    .toBe(true);
   const menuPhone = navigation.getByRole('link', { name: '(713) 909-4794', exact: true });
   await menuPhone.scrollIntoViewIfNeeded();
   await expect(menuPhone).toBeInViewport({ ratio: 1 });
@@ -316,8 +321,7 @@ for (const menuWidth of [390, 768]) {
     const menu = page.locator('.mobile-menu');
     const summary = menu.locator(':scope > summary');
     const navigation = menu.locator('nav');
-    const opacity = () =>
-      menu.evaluate((el) => Number(getComputedStyle(el, '::details-content').opacity));
+    const opacity = () => navigation.evaluate((el) => Number(getComputedStyle(el).opacity));
     await expect(menu).toHaveAttribute('data-animated', 'true');
     await summary.click();
     const opening = await sampleMenuMotion(menu);
@@ -342,7 +346,8 @@ for (const menuWidth of [390, 768]) {
     await page.keyboard.press('Tab');
     await expect(menu.locator('nav a:focus')).toHaveCount(0);
     await sampleMenuMotion(menu, true);
-    await expect.poll(opacity).toBe(0);
+    await expect(menu).not.toHaveAttribute('open');
+    expect(await navigation.evaluate((el) => el.getBoundingClientRect().height)).toBe(0);
 
     // Reverse the opening twice before it finishes; native state and focusability must agree.
     await summary.click();
