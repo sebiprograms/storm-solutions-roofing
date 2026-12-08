@@ -101,14 +101,14 @@
   margin-top: 32px;
 }
 
-.primary {
+.primary.primary {
   min-width: 218px;
   gap: 26px;
   padding: 18px 24px;
   font-size: 0.9375rem;
 }
 
-.phone {
+.phone.phone {
   padding: 18px 22px;
   border: 1px solid #fff;
   background: transparent;
@@ -116,8 +116,8 @@
   font-size: 0.9375rem;
 }
 
-.phone:hover,
-.phone:focus-visible {
+.phone.phone:hover,
+.phone.phone:focus-visible {
   background: #fff;
   color: var(--ink);
 }
@@ -271,8 +271,8 @@
     margin-top: 26px;
   }
 
-  .primary,
-  .phone {
+  .primary.primary,
+  .phone.phone {
     justify-content: center;
     width: 100%;
     min-height: 52px;

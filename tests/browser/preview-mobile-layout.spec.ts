@@ -58,7 +58,16 @@ async function expectCompactOpening(page: Page) {
   expect((await spacer.boundingBox())!.height).toBe(0);
   expect(Math.abs((await hero.boundingBox())!.y)).toBeLessThan(1);
   await expect(hero.locator('svg').first()).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('[data-hero-quote]')).toBeInViewport({ ratio: 1 });
+  const heroQuote = page.locator('[data-hero-quote]');
+  const phone = hero.getByRole('link', { name: /^Call / });
+  await expect(heroQuote).toBeInViewport({ ratio: 1 });
+  await expect(phone).toHaveCSS('border-top-width', '1px');
+  await expect(phone).toHaveCSS('border-top-style', 'solid');
+  await expect(phone).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
+  if (page.viewportSize()!.width <= 600) {
+    await expect(heroQuote).toHaveCSS('justify-content', 'center');
+    await expect(phone).toHaveCSS('justify-content', 'center');
+  }
   await expect(page.locator('[data-quote-floating]')).toBeHidden();
   await expect(page.locator('.mobile-contact-bar')).toBeHidden();
   expect(await visibleQuoteActions(page)).toBe(1);
