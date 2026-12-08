@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { site } from '@/lib/site';
@@ -20,12 +21,32 @@ const PreviewNavigationContext = createContext(false);
 
 type FocusTransfer = { group: string | null; summary: boolean };
 
+function subscribeToCompactNavigation(callback: () => void) {
+  const media = window.matchMedia('(max-width: 1024px)');
+  media.addEventListener('change', callback);
+  return () => media.removeEventListener('change', callback);
+}
+
+function compactNavigationSnapshot() {
+  return window.matchMedia('(max-width: 1024px)').matches;
+}
+
+function serverNavigationSnapshot() {
+  return false;
+}
+
 /** Preview-only utility header and the persistent floating-island surface. */
 export function PreviewNavigation({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const home = pathname === '/';
   const [pastHero, setPastHero] = useState(false);
   const island = !home || pastHero;
+  const compact = useSyncExternalStore(
+    subscribeToCompactNavigation,
+    compactNavigationSnapshot,
+    serverNavigationSnapshot,
+  );
+  const headerHidden = home && !island && compact;
   const space = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
   const pastHeroRef = useRef(pastHero);
@@ -60,14 +81,16 @@ export function PreviewNavigation({ children }: { children: ReactNode }) {
       const active = document.activeElement;
       const outgoing = next
         ? heroNavigation
-        : active instanceof Element
-          ? active.closest<HTMLElement>('[data-preview-island-navigation]')
-          : null;
+        : window.matchMedia('(max-width: 1024px)').matches
+          ? header.current
+          : active instanceof Element
+            ? active.closest<HTMLElement>('[data-preview-island-navigation]')
+            : null;
       const hidingMobileQuote =
         next &&
         active instanceof HTMLElement &&
         active.classList.contains(styles.quote) &&
-        window.matchMedia('(max-width: 760px)').matches;
+        window.matchMedia('(max-width: 1024px)').matches;
       if (active instanceof HTMLElement && (outgoing?.contains(active) || hidingMobileQuote)) {
         pendingFocus.current = {
           group:
@@ -120,6 +143,20 @@ export function PreviewNavigation({ children }: { children: ReactNode }) {
     target?.focus({ preventScroll: true });
   }, [island]);
 
+  useLayoutEffect(() => {
+    if (!home || !compact) return;
+    const active = document.activeElement;
+    if (headerHidden && header.current?.contains(active)) {
+      document
+        .querySelector<HTMLElement>('[data-hero-navigation] .mobile-menu > summary')
+        ?.focus({ preventScroll: true });
+    } else if (island && active instanceof HTMLElement && active.classList.contains(styles.quote)) {
+      header.current
+        ?.querySelector<HTMLElement>('.mobile-menu > summary')
+        ?.focus({ preventScroll: true });
+    }
+  }, [compact, headerHidden, home, island]);
+
   return (
     <PreviewNavigationContext.Provider value={island}>
       <div
@@ -133,7 +170,10 @@ export function PreviewNavigation({ children }: { children: ReactNode }) {
         ref={header}
         className={styles.header}
         data-preview-header
+        data-home={home}
         data-mode={island ? 'island' : 'hero'}
+        aria-hidden={headerHidden}
+        inert={headerHidden}
       >
         <div className={styles.utility}>
           <Brand />

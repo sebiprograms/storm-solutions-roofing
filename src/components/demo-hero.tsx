@@ -39,7 +39,11 @@ export function DemoHero() {
             Roofing, repairs and storm damage inspections in <span>{site.serviceArea}</span>
           </h1>
           <div className={styles.actions}>
-            <Link className={`button button-violet ${styles.primary}`} href="/contact">
+            <Link
+              className={`button button-violet ${styles.primary}`}
+              href="/contact"
+              data-hero-quote
+            >
               Get a Free Quote <TextArrow />
             </Link>
             <a className={`button ${styles.phone}`} href={site.phoneHref}>
