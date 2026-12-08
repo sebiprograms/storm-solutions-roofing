@@ -257,7 +257,7 @@ test('the CSS entrance and deferred form fade gradually with matching motion', a
       return {
         duration,
         samples: [0.25, 0.5, 0.75].map((progress) => {
-          animation.currentTime = timing.delay + duration * progress;
+          animation.currentTime = (timing.delay ?? 0) + duration * progress;
           const style = getComputedStyle(target);
           const matrix = new DOMMatrixReadOnly(style.transform);
           return { opacity: Number(style.opacity), lift: matrix.m42 };
