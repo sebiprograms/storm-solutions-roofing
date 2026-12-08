@@ -8,6 +8,7 @@ import {
   matchingMainRing,
   matchingOrigin,
   matchingOtherRing,
+  matchingRing,
   matchingSourceFetch,
 } from './fixtures/authoritative-property';
 
@@ -93,4 +94,40 @@ test('a Census fallback never preselects even the building under its interpolate
   assert.ok(requests.some((url) => url.includes('census.gov')));
   assert.match(found.attribution.map((source) => source.label).join(' '), /Census/);
   assert.match(found.assumptions.join(' '), /address point may be interpolated/);
+});
+
+test('a sparse provider cannot hide two known primary structures on the matched parcel', async () => {
+  const source = matchingSourceFetch();
+  let fallbackCalls = 0;
+  const property = await locatePublicRoofProperty(matchingAddress, {
+    env: {},
+    fetchImpl: async (url, init) => {
+      const value = String(url);
+      if (value === `${HCAD_PARCELS_URL}/query` || value === `${STRATMAP_ADDRESS_URL}/query`)
+        return source(url, init);
+      if (value.includes('TxGIO_Building_Footprints'))
+        return Response.json({
+          type: 'FeatureCollection',
+          features: [matchingMainRing, matchingRing(0.0001, -0.00008, 0.00024, 0.00008)].map(
+            (ring, id) => ({
+              type: 'Feature',
+              properties: { objectid: id, sourceyear: 2024 },
+              geometry: {
+                type: 'Polygon',
+                coordinates: [ring.map((p) => [p.longitude, p.latitude])],
+              },
+            }),
+          ),
+        });
+      if (value.includes('Building_Footprints_2018') || value.includes('USA_Structures_View')) {
+        fallbackCalls++;
+        return Response.json({ type: 'FeatureCollection', features: [] });
+      }
+      return Response.json({ features: [] });
+    },
+  });
+  assert.equal(property.propertyMatch?.status, 'ambiguous');
+  assert.equal(property.propertyMatch?.selectedCandidateId, undefined);
+  assert.equal(property.structures, undefined);
+  assert.equal(fallbackCalls, 0);
 });

@@ -13,6 +13,7 @@ import { createEstimatorHandlers } from '../src/lib/leads/http';
 import { createLeadService } from '../src/lib/leads/service';
 import { footprintAreaSqFt } from '../src/lib/roof-estimate';
 import { locatePublicRoofProperty } from '../src/lib/public-roof-property';
+import { PROPERTY_MATCH_VERSION } from '../src/lib/property-match-policy';
 
 const origin = { latitude: 29.8553, longitude: -95.7261 };
 function rectangle(widthFeet = 50, heightFeet = 40, eastFeet = 0): PropertyCoordinates[] {
@@ -664,6 +665,68 @@ test('an explicit legacy recheck replaces a saved suggestion on the same lead an
     1,
   );
 });
+
+for (const status of ['selection_required', 'manual_assessment'] as const) {
+  test(`an unsuccessful ${status} property match can retry on the same lead before a quote`, async () => {
+    let lookups = 0;
+    const matched: RoofProperty = {
+      ...property(),
+      measurementMethod: 'confirmed-footprint-and-slope',
+      footprint: outline,
+      footprintSqFt: footprintAreaSqFt(outline),
+      structures: selection().structures,
+      propertyMatch: {
+        version: PROPERTY_MATCH_VERSION,
+        status: 'matched',
+        confidence: 'high',
+        selectedCandidateId: 'fixture:main',
+        reasons: [],
+      },
+    };
+    const service = createLeadService({
+      db: database,
+      env,
+      locateProperty: async () => {
+        lookups++;
+        return lookups === 1
+          ? {
+              ...property(),
+              status,
+              measurementMethod: 'confirmed-footprint-and-slope',
+              propertyMatch: {
+                status: 'unavailable',
+                confidence: 'unavailable',
+                reasons: ['Synthetic temporary source failure.'],
+              },
+            }
+          : matched;
+      },
+    });
+    const { handlers, cookie, leadId } = await start(service);
+    await handlers.property(request('property', {}, cookie));
+    await handlers.property(request('property', {}, cookie));
+    assert.equal(lookups, 1);
+    const refreshed = await handlers.property(request('property', { retry: true }, cookie));
+    assert.equal(refreshed.status, 200);
+    const next = (await refreshed.json()).estimation;
+    assert.equal(next.leadId, leadId);
+    assert.equal(next.stage, 'property_located');
+    assert.equal(next.property.propertyMatch.version, PROPERTY_MATCH_VERSION);
+    assert.equal(next.property.requiresConfirmation, true);
+    assert.equal(next.estimate, null);
+    assert.equal(lookups, 2);
+    await handlers.estimate(request('estimate', selection(), cookie));
+    const saved = (await service.findLead(leadId))!;
+    assert.equal(saved.estimatorStatus, 'completed');
+    await handlers.property(request('property', { retry: true }, cookie));
+    assert.equal(lookups, 2);
+    assert.deepEqual((await service.findLead(leadId))!.estimate, saved.estimate);
+    assert.equal(
+      (await database.query('SELECT count(*) AS count FROM storm_leads.leads')).rows[0].count,
+      1,
+    );
+  });
+}
 
 test('the session API persists flat prices and later manual review on the same durable lead', async () => {
   const service = createLeadService({

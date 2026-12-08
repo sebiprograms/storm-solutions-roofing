@@ -85,6 +85,7 @@ export type MeasurementConfidence = 'high' | 'medium' | 'low' | 'unavailable';
 export type PropertyCoordinates = { latitude: number; longitude: number };
 export type DataAttribution = { label: string; url: string };
 export type RoofPropertyMatch = {
+  version?: string;
   status: 'matched' | 'ambiguous' | 'unavailable';
   confidence: MeasurementConfidence;
   selectedCandidateId?: string;
@@ -108,6 +109,7 @@ export type RoofBuildingCandidate = {
   sourceUrl?: string;
   sourceYear?: number | null;
   outlineKind?: 'roofprint' | 'building-footprint' | 'unknown';
+  residentialUse?: 'single-family' | 'other' | 'unavailable';
 };
 export type RoofSlope = 'flat' | 'shallow' | 'medium' | 'steep';
 export const roofSlopes: { value: RoofSlope; label: string; rise: number }[] = [

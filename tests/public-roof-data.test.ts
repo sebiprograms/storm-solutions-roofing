@@ -106,6 +106,70 @@ test('a source outage tries the public fallback and never exposes remote error d
   assert.equal(JSON.stringify(result).includes('private upstream details'), false);
 });
 
+test('FEMA coverage uses a bounded point query, attribution and no invented acquisition year', async () => {
+  let calls = 0;
+  const result = await discoverPublicRoofCandidates(origin, {
+    radiusMeters: 75,
+    fetchImpl: async (url, init) => {
+      calls++;
+      if (!String(url).includes('USA_Structures_View')) return json([]);
+      const form = new URLSearchParams(String(init?.body));
+      assert.equal(form.get('geometryType'), 'esriGeometryPoint');
+      assert.equal(form.get('distance'), '75');
+      assert.equal(form.get('units'), 'esriSRUnit_Meter');
+      assert.equal(form.get('outFields'), 'OBJECTID,OCC_CLS,PRIM_OCC,OUTBLDG');
+      assert.deepEqual(JSON.parse(form.get('geometry')!), {
+        x: origin.longitude,
+        y: origin.latitude,
+        spatialReference: { wkid: 4326 },
+      });
+      return json([
+        {
+          ...feature(),
+          properties: {
+            OBJECTID: 99,
+            PROD_DATE: 1723766400000,
+            OCC_CLS: 'Residential',
+            PRIM_OCC: 'Single Family Dwelling',
+            OUTBLDG: 'No',
+          },
+        },
+      ]);
+    },
+  });
+  assert.equal(calls, 3);
+  assert.equal(result.candidates[0].id, 'fema-usa-structures:99:0');
+  assert.equal(result.candidates[0].sourceYear, null);
+  assert.equal(result.candidates[0].residentialUse, 'single-family');
+  assert.match(result.attribution.map((item) => item.label).join(' '), /FEMA.*CC BY 4.0/);
+});
+
+test('nearby outlines cannot suppress another source containing the matched property', async () => {
+  const urls: string[] = [];
+  const result = await discoverPublicRoofCandidates(origin, {
+    acceptCandidates: (items) => items.some((item) => item.id === 'fema-usa-structures:3:0'),
+    fetchImpl: async (url) => {
+      urls.push(String(url));
+      return json([feature(urls.length)]);
+    },
+  });
+  assert.equal(urls.length, 3);
+  assert.deepEqual(
+    result.candidates.map((item) => item.id),
+    ['fema-usa-structures:3:0'],
+  );
+  assert.match(result.attribution[0].label, /FEMA/);
+
+  const unmatched = await discoverPublicRoofCandidates(origin, {
+    acceptCandidates: () => false,
+    fetchImpl: async () => json([feature(4)]),
+  });
+  assert.deepEqual(
+    unmatched.candidates.map((item) => item.id),
+    ['txgio-2026:4:0'],
+  );
+});
+
 test('outages and missing outlines leave a manual tracing path without invented buildings', async () => {
   const result = await discoverPublicRoofCandidates(origin, {
     fetchImpl: async () => {
@@ -116,6 +180,29 @@ test('outages and missing outlines leave a manual tracing path without invented 
   assert.deepEqual(result.candidates, []);
   assert.match(result.message, /draw its outline/);
   assert.equal(JSON.stringify(result).includes('secret'), false);
+});
+
+test('known structural ambiguity and incomplete collections cannot be erased by sparse fallbacks', async () => {
+  let calls = 0;
+  const stopped = await discoverPublicRoofCandidates(origin, {
+    acceptCandidates: () => 'stop',
+    fetchImpl: async () => {
+      calls++;
+      return json([feature()]);
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(stopped.candidates[0].sourceId, 'txgio-2026');
+  calls = 0;
+  const truncated = await discoverPublicRoofCandidates(origin, {
+    acceptCandidates: () => false,
+    fetchImpl: async () => {
+      calls++;
+      return calls === 1 ? json([feature()], { exceededTransferLimit: true }) : json([feature()]);
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(truncated.candidates.length, 0);
 });
 
 test('invalid coordinates and excessive query radii never contact providers', async () => {

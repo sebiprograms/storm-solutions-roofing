@@ -10,6 +10,7 @@ import {
 import { distanceMeters, footprintAreaSqFt } from './roof-estimate';
 import type { ValidatedAddress } from './address-search-contract';
 import { normalizeAddressText } from './address-normalization';
+import { lookupRegionalPropertyParcel } from './regional-property-parcels';
 
 export const STRATMAP_ADDRESS_URL =
   'https://feature.geographic.texas.gov/arcgis/rest/services/Address_Points/stratmap_address_points_48_most_recent/MapServer/0';
@@ -27,9 +28,11 @@ export type AuthoritativeAddressPoint = {
 export type AuthoritativeParcel = {
   id: string;
   coordinates: PropertyCoordinates[][];
-  source: 'hcad';
+  source: 'hcad' | 'fbcad' | 'houston-tricounty';
   sourceUrl: string;
-  residential: boolean;
+  sourceLabel?: string;
+  county?: string;
+  residential: boolean | null;
 };
 export type AuthoritativePropertyAddress = {
   status: 'matched' | 'ambiguous' | 'unavailable';
@@ -54,6 +57,7 @@ export type AuthoritativeBuildingMatch = {
   confidence: 'high' | 'low' | 'unavailable';
   rankings: AuthoritativeBuildingRanking[];
   reasons: string[];
+  allowsSourceFallback: boolean;
 };
 
 const MAX_ROWS = 16;
@@ -167,6 +171,28 @@ const suffixAliases = new Map<string, string>(
     [canonical, ...aliases].map((alias) => [alias, canonical] as const),
   ),
 );
+const ordinalStreetNames: Record<string, string> = {
+  FIRST: '1ST',
+  SECOND: '2ND',
+  THIRD: '3RD',
+  FOURTH: '4TH',
+  FIFTH: '5TH',
+  SIXTH: '6TH',
+  SEVENTH: '7TH',
+  EIGHTH: '8TH',
+  NINTH: '9TH',
+  TENTH: '10TH',
+  ELEVENTH: '11TH',
+  TWELFTH: '12TH',
+  THIRTEENTH: '13TH',
+  FOURTEENTH: '14TH',
+  FIFTEENTH: '15TH',
+  SIXTEENTH: '16TH',
+  SEVENTEENTH: '17TH',
+  EIGHTEENTH: '18TH',
+  NINETEENTH: '19TH',
+  TWENTIETH: '20TH',
+};
 
 function words(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number'
@@ -181,6 +207,12 @@ function words(value: unknown): string {
     : '';
 }
 
+function countyName(value: unknown) {
+  return words(value)
+    .replace(/ COUNTY$/, '')
+    .replace(/^FORTBEND$/, 'FORT BEND');
+}
+
 function streetParts(input: string) {
   const tokens = words(input).split(' ').filter(Boolean);
   let prefix = '';
@@ -191,7 +223,8 @@ function streetParts(input: string) {
     direction = directionAliases[tokens.pop()!];
   if (tokens.length > 1 && suffixAliases.has(tokens.at(-1)!))
     suffix = suffixAliases.get(tokens.pop()!)!;
-  const name = tokens.join(' ');
+  const rawName = tokens.join(' ');
+  const name = ordinalStreetNames[rawName] ?? rawName;
   return {
     name,
     suffix,
@@ -256,10 +289,18 @@ function streetQueryNames(address: NormalizedPropertyAddress) {
   const suffixes = ['', address.streetSuffix];
   if (address.streetSuffix)
     suffixes.push(...(suffixGroups.find((group) => group[0] === address.streetSuffix) ?? []));
+  const names = [
+    address.streetName,
+    ...Object.keys(ordinalStreetNames).filter(
+      (word) => ordinalStreetNames[word] === address.streetName,
+    ),
+  ];
   return [
     ...new Set(
       prefixes.flatMap((prefix) =>
-        suffixes.map((suffix) => [prefix, address.streetName, suffix].filter(Boolean).join(' ')),
+        names.flatMap((name) =>
+          suffixes.map((suffix) => [prefix, name, suffix].filter(Boolean).join(' ')),
+        ),
       ),
     ),
   ];
@@ -428,7 +469,7 @@ function validParcelRing(value: unknown): PropertyCoordinates[] | null {
     .max(500)
     .safeParse(value);
   if (!parsed.success) return null;
-  const ring = parsed.data.map(([longitude, latitude]) => ({ latitude, longitude }));
+  let ring = parsed.data.map(([longitude, latitude]) => ({ latitude, longitude }));
   if (
     ring.some(
       (point) => !coordinateSchema.safeParse(point).success || distanceMeters(point, ring[0]) > 750,
@@ -437,18 +478,27 @@ function validParcelRing(value: unknown): PropertyCoordinates[] | null {
     return null;
   if (ring[0].latitude !== ring.at(-1)!.latitude || ring[0].longitude !== ring.at(-1)!.longitude)
     return null;
-  // A parcel is not a roof. Use a separately bounded validity check, with no roof-area conversion.
-  if (
-    ring.some(
-      (point, index) => index < ring.length - 1 && distanceMeters(point, ring[index + 1]) < 0.01,
-    )
-  )
-    return null;
   try {
+    // Public parcels sometimes contain consecutive vertices only millimetres
+    // apart. Validate the original shape before removing those precision
+    // artifacts; never repair crossings, bridge gaps or invent a boundary.
     const union = polygonClipping.union(polygon(ring));
     if (union.length !== 1 || union[0].length !== 1 || polygonArea(union[0][0]) < 100) return null;
     const original = polygonArea(parsed.data);
     if (!original || Math.abs(polygonArea(union[0][0]) - original) / original > 0.00001)
+      return null;
+    const clean: PropertyCoordinates[] = [];
+    for (const point of ring.slice(0, -1))
+      if (!clean.length || distanceMeters(point, clean.at(-1)!) >= 0.01) clean.push(point);
+    while (clean.length > 1 && distanceMeters(clean.at(-1)!, clean[0]) < 0.01) clean.pop();
+    if (clean.length < 3) return null;
+    ring = [...clean, clean[0]];
+    const normalized = polygonClipping.union(polygon(ring));
+    if (
+      normalized.length !== 1 ||
+      normalized[0].length !== 1 ||
+      Math.abs(polygonArea(normalized[0][0]) - original) > Math.max(original * 0.00001, 0.25)
+    )
       return null;
   } catch {
     return null;
@@ -574,7 +624,7 @@ function uniquePoint(
       source: 'stratmap',
       sourceUrl: STRATMAP_ADDRESS_URL,
       ...(date ? { acquisitionDate: date } : {}),
-      county: words(a.county).replace(/ COUNTY$/, ''),
+      county: countyName(a.county),
     });
   }
   if (points.some((point) => distanceMeters(point.coordinates, points[0].coordinates) > 1))
@@ -586,10 +636,27 @@ function uniqueParcel(
   rows: Awaited<ReturnType<typeof query>>,
   submitted: NormalizedPropertyAddress,
   spatial = false,
+  trustedPoint?: AuthoritativeAddressPoint | null,
 ) {
-  const matches = rows.filter((row) =>
+  let matches = rows.filter((row) =>
     exactAddress(recordAddress(row.attributes, 'hcad'), submitted),
   );
+  if (!matches.length && trustedPoint?.county === 'HARRIS') {
+    // Postal communities and municipal parcel cities can differ. A city alias
+    // is corroborated only by exact street/ZIP attributes AND the trusted
+    // address point strictly inside this same parcel, never by street proximity.
+    matches = rows.filter((row) => {
+      const record = recordAddress(row.attributes, 'hcad');
+      if (!record || !exactAddress({ ...record, city: submitted.city }, submitted)) return false;
+      const geometry = z.object({ rings: z.array(z.unknown()).length(1) }).safeParse(row.geometry);
+      const ring = geometry.success ? validParcelRing(geometry.data.rings[0]) : null;
+      return Boolean(
+        ring &&
+          pointInRing(trustedPoint.coordinates, ring) &&
+          pointEdgeDistance(trustedPoint.coordinates, ring) >= 0.5,
+      );
+    });
+  }
   if (!matches.length) return { parcel: null, conflict: spatial && rows.length > 0 };
   if (matches.length !== 1 || (spatial && rows.length !== 1))
     return { parcel: null, conflict: true };
@@ -609,6 +676,8 @@ function uniqueParcel(
     coordinates: [ring],
     source: 'hcad',
     sourceUrl: HCAD_PARCELS_URL,
+    sourceLabel: 'Harris County Appraisal District — approximate public parcel boundaries',
+    county: 'HARRIS',
     residential,
   };
   return { parcel, conflict: false };
@@ -637,6 +706,18 @@ async function resolveUncached(
 ): Promise<AuthoritativePropertyAddress> {
   const result = emptyEvidence();
   const signal = AbortSignal.timeout(6_000);
+  const regionalLookup = (point: AuthoritativeAddressPoint) =>
+    lookupRegionalPropertyParcel({
+      address,
+      addressPoint: { coordinates: point.coordinates, county: point.county ?? '' },
+      normalizeAddress: normalizePropertyAddressForMatching,
+      fetchImpl,
+      signal,
+    });
+  const pendingRegional =
+    localPoint && !localPoint.conflict && localPoint.point.county !== 'HARRIS'
+      ? regionalLookup(localPoint.point)
+      : undefined;
   const names = streetQueryNames(address).map(sql).join(',');
   const [points, parcels] = await Promise.allSettled([
     localPoint
@@ -661,11 +742,16 @@ async function resolveUncached(
     (points.status === 'fulfilled'
       ? uniquePoint(points.value, address)
       : { point: null, conflict: points.reason instanceof IncompleteAddressMatch });
-  let parcelResult =
+  let parcelResult: { parcel: AuthoritativeParcel | null; conflict: boolean } =
     parcels.status === 'fulfilled'
-      ? uniqueParcel(parcels.value, address)
+      ? uniqueParcel(parcels.value, address, false, pointResult.conflict ? null : pointResult.point)
       : { parcel: null, conflict: parcels.reason instanceof IncompleteAddressMatch };
-  if (pointResult.point && !parcelResult.parcel && !parcelResult.conflict && !signal.aborted) {
+  if (
+    pointResult.point?.county === 'HARRIS' &&
+    !parcelResult.parcel &&
+    !parcelResult.conflict &&
+    !signal.aborted
+  ) {
     try {
       parcelResult = uniqueParcel(
         await query(
@@ -678,10 +764,42 @@ async function resolveUncached(
         ),
         address,
         true,
+        pointResult.conflict ? null : pointResult.point,
       );
     } catch (error) {
       if (error instanceof IncompleteAddressMatch) parcelResult.conflict = true;
       /* The exact address point can still locate the manual selection view. */
+    }
+  }
+  if (
+    pointResult.point &&
+    !pointResult.conflict &&
+    !parcelResult.parcel &&
+    !parcelResult.conflict &&
+    (pendingRegional || !signal.aborted)
+  ) {
+    const regional = await (pendingRegional ?? regionalLookup(pointResult.point));
+    if (regional.status === 'ambiguous') parcelResult.conflict = true;
+    if (regional.status === 'matched' && regional.parcel) {
+      const record = regional.parcel;
+      const ring = record.rings.length === 1 ? validParcelRing(record.rings[0]) : null;
+      if (
+        !ring ||
+        record.county !== pointResult.point.county ||
+        !pointInRing(pointResult.point.coordinates, ring) ||
+        pointEdgeDistance(pointResult.point.coordinates, ring) < 0.5
+      )
+        parcelResult.conflict = true;
+      else
+        parcelResult.parcel = {
+          id: record.id,
+          coordinates: [ring],
+          source: record.sourceId,
+          sourceUrl: record.sourceUrl,
+          sourceLabel: record.sourceLabel,
+          county: record.county,
+          residential: record.residential,
+        };
     }
   }
   result.addressPoint = pointResult.point;
@@ -694,8 +812,8 @@ async function resolveUncached(
     });
   if (parcelResult.parcel)
     result.attribution.push({
-      label: 'Harris County Appraisal District — approximate public parcel boundaries',
-      url: HCAD_PARCELS_URL,
+      label: parcelResult.parcel.sourceLabel ?? 'Public appraisal district parcel boundaries',
+      url: parcelResult.parcel.sourceUrl,
     });
   const ring = parcelResult.parcel?.coordinates[0];
   const center = ring ? parcelCenter(ring) : null;
@@ -703,7 +821,7 @@ async function resolveUncached(
   const disagree =
     pointResult.point &&
     ring &&
-    (pointResult.point.county !== 'HARRIS' ||
+    (pointResult.point.county !== (parcelResult.parcel?.county ?? 'HARRIS') ||
       !pointInRing(pointResult.point.coordinates, ring) ||
       pointEdgeDistance(pointResult.point.coordinates, ring) < 0.5);
   if (pointResult.conflict || parcelResult.conflict || disagree) {
@@ -771,7 +889,7 @@ export async function resolveAuthoritativePropertyAddress(
             coordinates: validatedAddress.coordinates,
             source: 'stratmap' as const,
             sourceUrl: validatedAddress.source.sourceUrl,
-            county: validatedAddress.county.toUpperCase().replace(/ COUNTY$/, ''),
+            county: countyName(validatedAddress.county),
             ...(acquisitionDate ? { acquisitionDate } : {}),
           },
           conflict: validatedAddress.conflictingLocations,
@@ -804,7 +922,9 @@ export async function resolveAuthoritativePropertyAddress(
   const pending = resolveUncached(normalized, fetchImpl, localPoint).catch(() => emptyEvidence());
   if (cache) publicAddressCache.set(key, { expires: now + CACHE_TTL_MS, result: pending });
   const result = await pending;
-  if (cache && result.status === 'unavailable') publicAddressCache.delete(key);
+  // Only complete matches retain the long cache. An outage or incomplete
+  // property match must be able to recover on an authorized retry.
+  if (cache && (result.status !== 'matched' || !result.parcel)) publicAddressCache.delete(key);
   return structuredClone(result);
 }
 
@@ -819,12 +939,14 @@ export function rankAuthoritativeBuildings(
     confidence: 'unavailable',
     rankings: [],
     reasons: [],
+    allowsSourceFallback: true,
   };
-  const fail = (reason: string): AuthoritativeBuildingMatch => ({
+  const fail = (reason: string, allowsSourceFallback = false): AuthoritativeBuildingMatch => ({
     ...result,
     status: 'ambiguous',
     confidence: 'low',
     reasons: [reason],
+    allowsSourceFallback,
   });
   if (evidence.status === 'ambiguous')
     return fail(
@@ -835,10 +957,8 @@ export function rankAuthoritativeBuildings(
       ...result,
       reasons: ['Available public records do not establish a complete address-and-parcel match.'],
     };
-  if (!evidence.parcel.residential)
-    return fail(
-      'This parcel is not a verified active, unstacked single-family residential record.',
-    );
+  if (evidence.parcel.residential === false)
+    return fail('This parcel is not a matching single-family residential record.');
   if (
     candidates.length > 200 ||
     new Set(candidates.map((candidate) => candidate.id)).size !== candidates.length
@@ -859,11 +979,14 @@ export function rankAuthoritativeBuildings(
   )
     return fail('The address point conflicts with or lies on the parcel boundary.');
   const eligible: AuthoritativeBuildingRanking[] = [];
+  const incidentalNeighbors = new Set<string>();
+  const corroboratedNeighbors = new Set<string>();
+  const pointCorroboratedBuildings = new Set<string>();
   for (const candidate of candidates) {
     const area = footprintAreaSqFt(candidate.footprint);
     if (
       !area ||
-      !['txgio-2026', 'hgac-2018'].includes(candidate.sourceId ?? '') ||
+      !['txgio-2026', 'hgac-2018', 'fema-usa-structures'].includes(candidate.sourceId ?? '') ||
       candidate.footprint.some((p) => distanceMeters(p, evidence.coordinates!) > 750)
     )
       continue;
@@ -891,7 +1014,29 @@ export function rankAuthoritativeBuildings(
         footprintSqFt: area,
       };
       result.rankings.push(rank);
-      if (ratio >= 0.98 && area >= 650 && area <= 15_000) eligible.push(rank);
+      const strictInteriorPoint = Boolean(
+        point &&
+          pointInRing(point, candidate.footprint) &&
+          pointEdgeDistance(point, candidate.footprint) >= 1,
+      );
+      if (strictInteriorPoint) pointCorroboratedBuildings.add(candidate.id);
+      // FEMA outlines and parcel boundaries are approximate independent layers.
+      // A modest edge mismatch can still identify one house when the exact
+      // address point, parcel, centre and explicit single-family class agree.
+      // Preserve the entire outline; never trim it to the parcel or call it a survey.
+      const corroboratedFederalOutline =
+        candidate.sourceId === 'fema-usa-structures' &&
+        candidate.residentialUse === 'single-family' &&
+        strictInteriorPoint &&
+        ratio >= 0.9 &&
+        pointInRing(candidate.coordinates, ring);
+      if ((ratio >= 0.98 || corroboratedFederalOutline) && area >= 650 && area <= 15_000)
+        eligible.push(rank);
+      // Approximate parcel boundaries can clip a tiny part of the next-door
+      // roof. Apply the existing 2% containment tolerance to that exterior
+      // neighbor, with a small absolute cap and no address-point conflict.
+      if (ratio <= 0.02 && overlapArea <= 40 && !inside) incidentalNeighbors.add(candidate.id);
+      if (ratio <= 0.05 && overlapArea <= 100 && !inside) corroboratedNeighbors.add(candidate.id);
     } catch {
       return fail('A building or parcel intersection could not be validated.');
     }
@@ -908,9 +1053,10 @@ export function rankAuthoritativeBuildings(
       reasons: ['No independent building outline intersects the matched parcel.'],
     };
   if (!eligible.length)
-    return fail('No complete primary residential building is contained in the matched parcel.');
-  if (result.rankings.some((rank) => rank.parcelOverlapRatio < 0.98 && rank.footprintSqFt >= 650))
-    return fail('A substantial building crosses the matched parcel boundary.');
+    return fail(
+      'No complete primary residential building is contained in the matched parcel.',
+      true,
+    );
   const byArea = [...eligible].sort((a, b) => b.footprintSqFt - a.footprintSqFt);
   const primary = byArea[0];
   const secondary = byArea[1];
@@ -934,6 +1080,33 @@ export function rankAuthoritativeBuildings(
     )
   )
     return fail('The address point identifies a different structure on this parcel.');
+  const pointCorroboratesPrimary = pointCorroboratedBuildings.has(primary.candidateId);
+  if (
+    result.rankings.some(
+      (rank) =>
+        rank.candidateId !== primary.candidateId &&
+        rank.parcelOverlapRatio < 0.98 &&
+        rank.footprintSqFt >= 650 &&
+        !incidentalNeighbors.has(rank.candidateId) &&
+        !(pointCorroboratesPrimary && corroboratedNeighbors.has(rank.candidateId)),
+    )
+  )
+    return fail('A substantial building crosses the matched parcel boundary.');
+  if (
+    evidence.parcel.residential === null &&
+    (!point ||
+      !pointCorroboratedBuildings.has(primary.candidateId) ||
+      !candidates.some(
+        (candidate) =>
+          candidate.id === primary.candidateId &&
+          candidate.sourceId === 'fema-usa-structures' &&
+          candidate.residentialUse === 'single-family',
+      ))
+  )
+    return fail(
+      'This parcel has no residential classification and independent building records do not corroborate a single-family house.',
+      true,
+    );
   return {
     ...result,
     status: 'matched',
