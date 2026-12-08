@@ -22,7 +22,7 @@
   padding: 12px;
   border: 1px solid #9ca493;
   border-radius: 3px;
-  background: #fbfbf9;
+  background: var(--paper);
   color: var(--ink);
   font: inherit;
   font-size: 1rem;
@@ -45,7 +45,7 @@
   padding: 4px;
   border: 1px solid #9ca493;
   border-radius: 3px;
-  background: #fbfbf9;
+  background: var(--paper);
   box-shadow: 0 8px 20px #1117191a;
   list-style: none;
   touch-action: pan-y;
