@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { site } from '@/lib/site';
 import { SsrMark } from './ssr-mark';
 import { TextArrow } from './text-arrow';
+import { HeroNavigation } from './preview-navigation';
 import crewPhoto from '../../public/images/editorial/ssr-roofing-crew-hero.webp';
 import styles from './demo-hero.module.css';
 
@@ -19,24 +20,24 @@ export function DemoHero() {
       />
       <div className={styles.shade} aria-hidden="true" />
       <div className={styles.inner}>
-        <div className={styles.masthead} aria-hidden="true">
-          <SsrMark className={styles.mark} />
-          <p className={styles.wordmark}>
-            Storm <span>Solutions</span>
-          </p>
-          <span className={styles.mastheadCaption}>
-            Roofing &amp;
-            <br />
-            Construction
-          </span>
+        <div>
+          <div className={styles.masthead} aria-hidden="true">
+            <SsrMark className={styles.mark} />
+            <p className={styles.wordmark}>
+              Storm <span>Solutions</span>
+            </p>
+            <span className={styles.mastheadCaption}>
+              Roofing &amp;
+              <br />
+              Construction
+            </span>
+          </div>
+          <HeroNavigation />
         </div>
         <div className={styles.copy}>
           <h1 id="hero-heading">
-            Roofing for <span>{site.serviceArea}.</span>
+            Roofing, repairs and storm damage inspections in <span>{site.serviceArea}</span>
           </h1>
-          <p>
-            Standing seam metal roofing, asphalt shingles, storm damage inspections and repairs.
-          </p>
           <div className={styles.actions}>
             <Link className={`button button-violet ${styles.primary}`} href="/contact">
               Get a Free Quote <TextArrow />
@@ -65,15 +66,29 @@ export function DemoHero() {
             </span>
           </span>
         </a>
-        <div className={styles.systems}>
-          <span className={styles.stripLabel}>Roofing systems</span>
-          <div>
-            <Link href="/services/asphalt-shingle-roofing">Asphalt shingles</Link>
-            <span className={styles.separator} aria-hidden="true">
-              /
-            </span>
-            <Link href="/services/standing-seam-metal-roofing">Standing seam metal</Link>
-          </div>
+        <div className={styles.local}>
+          <a
+            className={styles.instagram}
+            href={site.instagramUrl}
+            aria-label="Storm Solutions on Instagram"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="23"
+              height="23"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+          <span>Locally owned in Houston</span>
         </div>
         <Link className={styles.work} href="/gallery">
           See our work <TextArrow />

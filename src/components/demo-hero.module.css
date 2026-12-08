@@ -81,8 +81,8 @@
 }
 
 .copy h1 {
-  max-width: 16ch;
-  font-size: clamp(3.5rem, 6.2vw, 6rem);
+  max-width: 24ch;
+  font-size: clamp(3rem, 4.6vw, 4.875rem);
   font-weight: 800;
   line-height: 1.04;
   letter-spacing: -0.055em;
@@ -91,14 +91,6 @@
 .copy h1 span {
   display: block;
   color: var(--lavender);
-}
-
-.copy > p {
-  max-width: 43ch;
-  margin-top: 25px;
-  color: #ffffffde;
-  font-size: clamp(1rem, 1.25vw, 1.125rem);
-  line-height: 1.65;
 }
 
 .actions {
@@ -171,20 +163,8 @@
   line-height: 1.7;
 }
 
-.stripLabel {
-  display: block;
-  margin-bottom: 6px;
-  color: #ffffff91;
-  font-size: 0.625rem;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.systems > div {
+.local {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
   font-size: 0.8125rem;
@@ -192,14 +172,14 @@
   line-height: 1.6;
 }
 
-.separator {
-  color: #ffffff61;
-}
-
-.systems a {
+.instagram {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  min-height: 24px;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: #fff;
 }
 
 .work {
@@ -213,7 +193,7 @@
 }
 
 .rating:hover .ratingLabel,
-.systems a:hover,
+.instagram:hover,
 .work:hover {
   color: var(--lavender);
 }
@@ -236,7 +216,7 @@
   }
 
   .copy h1 {
-    font-size: clamp(3.5rem, 8vw, 5rem);
+    font-size: clamp(3rem, 6vw, 4.5rem);
   }
 
   .strip {
@@ -288,15 +268,9 @@
   }
 
   .copy h1 {
-    font-size: clamp(2.625rem, 10.7vw, 3.625rem);
+    font-size: clamp(2.125rem, 9vw, 2.875rem);
     line-height: 1.08;
     letter-spacing: -0.045em;
-  }
-
-  .copy > p {
-    max-width: 34ch;
-    margin-top: 20px;
-    font-size: 0.9375rem;
   }
 
   .actions {
@@ -337,18 +311,9 @@
     font-size: 0.625rem;
   }
 
-  .stripLabel {
-    font-size: 0.5625rem;
-  }
-
-  .systems > div {
-    display: grid;
-    gap: 3px;
+  .local {
+    gap: 7px;
     font-size: 0.75rem;
-  }
-
-  .separator {
-    display: none;
   }
 
   .work {

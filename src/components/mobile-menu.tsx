@@ -7,7 +7,15 @@ import { site } from '@/lib/site';
 import { disclosureMotion, type DisclosureMotion } from './disclosure-motion';
 import styles from './header-navigation.module.css';
 
-export function MobileMenu() {
+export function MobileMenu({
+  active = true,
+  label = 'Mobile navigation',
+  groupName = 'mobile-navigation',
+}: {
+  active?: boolean;
+  label?: string;
+  groupName?: string;
+}) {
   const menu = useRef<HTMLDetailsElement>(null);
   const navigation = useRef<HTMLElement>(null);
   const motion = useRef<DisclosureMotion | null>(null);
@@ -54,6 +62,12 @@ export function MobileMenu() {
     };
   }, []);
 
+  useEffect(() => {
+    if (active) return;
+    motion.current?.setExpanded(false, true);
+    for (const controller of groups.current.values()) controller.setExpanded(false, true);
+  }, [active]);
+
   function closeMenu() {
     motion.current?.setExpanded(false);
   }
@@ -81,7 +95,7 @@ export function MobileMenu() {
       </summary>
       <nav
         ref={navigation}
-        aria-label="Mobile navigation"
+        aria-label={label}
         onClick={(event) => {
           if (event.target instanceof Element && event.target.closest('a')) closeMenu();
         }}
@@ -89,7 +103,12 @@ export function MobileMenu() {
         <div className={styles.mobileContents}>
           <div className={styles.mobileGroups}>
             {navigationGroups.map(({ href, label, overview, links }) => (
-              <details key={href} name="mobile-navigation" className={styles.mobileGroup}>
+              <details
+                key={href}
+                name={groupName}
+                className={styles.mobileGroup}
+                data-navigation-key={href}
+              >
                 <summary>
                   {label} <span aria-hidden="true" className={styles.chevron} />
                 </summary>

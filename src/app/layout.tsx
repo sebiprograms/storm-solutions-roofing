@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
-import { Header } from '@/components/header';
+import { PreviewNavigation } from '@/components/preview-navigation';
 import { Footer } from '@/components/footer';
 import { MobileContactBar } from '@/components/mobile-contact-bar';
 import { QuoteEstimator } from '@/components/quote-estimator';
@@ -86,8 +86,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <Header />
-        {children}
+        <PreviewNavigation>{children}</PreviewNavigation>
         <Footer />
         <QuoteEstimator>
           <MobileContactBar />
