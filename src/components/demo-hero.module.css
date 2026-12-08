@@ -16,7 +16,7 @@
 .photo {
   z-index: -2;
   object-fit: cover;
-  object-position: 60% 50%;
+  object-position: center;
 }
 
 .shade {
@@ -203,10 +203,6 @@
     min-height: 760px;
   }
 
-  .photo {
-    object-position: 67% 50%;
-  }
-
   .inner {
     gap: 65px;
   }
@@ -234,10 +230,6 @@
 @media (max-width: 600px) {
   .hero {
     min-height: calc(100svh - var(--header-height));
-  }
-
-  .photo {
-    object-position: 84% 50%;
   }
 
   .shade {

@@ -1,6 +1,6 @@
 # Asset provenance
 
-The isolated SSR hero preview uses a generated two-roofer editorial scene. Its selected asset, source mark, dimensions and complete prompt set are documented in [demo-hero-asset.md](demo-hero-asset.md). It is kept separate from the main homepage and verified company projects.
+The isolated SSR hero preview uses the authentic Spring overhead project photo selected by the user, `public/images/projects/spring-overhead-roof.webp`. Its original Instagram source is recorded below. The earlier generated two-roofer concept is no longer displayed; its provenance and complete prompts remain in [demo-hero-asset.md](demo-hero-asset.md).
 
 The site uses verified Storm Solutions project photography, user-supplied photography, generated editorial imagery and licensed stock photography, identified below. Only the verified Instagram photographs in `public/images/projects/` are presented as completed company work; the generated and stock images illustrate subjects and building types. No employee identity is claimed. At the user's request, the public photography disclaimer and provenance labels in image descriptions were removed. Image alt text describes its subject; this document retains the asset provenance.
 

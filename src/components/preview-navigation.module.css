@@ -46,10 +46,10 @@
   padding: 0 clamp(16px, 2vw, 28px);
   border-color: #ffffff9c;
   border-radius: 14px;
-  background: #e8eaeced;
+  background: #ffffffad;
   box-shadow: 0 10px 36px #1117191c;
-  -webkit-backdrop-filter: blur(16px) saturate(110%);
-  backdrop-filter: blur(16px) saturate(110%);
+  -webkit-backdrop-filter: blur(20px) saturate(120%);
+  backdrop-filter: blur(20px) saturate(120%);
 }
 
 .utility {
@@ -110,12 +110,17 @@
 
 .header :global(.mobile-menu nav) {
   color: var(--ink);
-  border-radius: 0 0 14px 14px;
+  border-radius: 10px;
   max-height: calc(100dvh - var(--preview-island-top) - 70px - var(--mobile-contact-height) - 16px);
 }
 
 .header :global(.desktop-nav) ul ul {
   max-height: calc(100dvh - var(--preview-island-top) - 115px - 16px);
+}
+
+.header :global(.desktop-nav) ul ul,
+.heroMenus :global(.desktop-nav) ul ul {
+  border-radius: 10px;
 }
 
 .heroMenus {

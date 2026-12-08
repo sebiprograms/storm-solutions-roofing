@@ -1,8 +1,12 @@
 # SSR demo hero asset
 
-Created 8 December 2026 with the built-in image-generation tool. This editorial concept is used only by the isolated test-preview hero; it does not depict verified Storm Solutions employees or a completed company project. The main site's existing hero photograph is unchanged.
+The preview hero now uses `public/images/projects/spring-overhead-roof.webp`, the authentic overhead Spring project photograph selected by the user on 8 December 2026. The existing 1600 × 1200 WebP is 486,154 bytes and matches the supplied reference. It was originally sourced from image 2 of Storm Solutions Instagram post `De_9TDDERiO`; see [assets.md](assets.md). Responsive cover framing keeps the central roof visible, and Next Image preloads the local asset. The main site's existing hero photograph is unchanged.
 
-Final asset: `public/images/editorial/ssr-roofing-crew-hero.webp`, 1672 × 941 pixels, 236,872 bytes. It was converted to WebP with Sharp at quality 86. The reference mark is the existing `public/images/ssr-logo.svg`.
+## Earlier generated concept
+
+Created 8 December 2026 with the built-in image-generation tool. This editorial concept is no longer rendered by the preview hero. It does not depict verified Storm Solutions employees or a completed company project.
+
+Retained concept asset: `public/images/editorial/ssr-roofing-crew-hero.webp`, 1672 × 941 pixels, 236,872 bytes. It was converted to WebP with Sharp at quality 86. The reference mark is the existing `public/images/ssr-logo.svg`.
 
 The selected revision shows one roofer kneeling to work and one standing to inspect, with their backs to the camera and SSR marks on their shirts. The first generated version was rejected and is not shipped.
 

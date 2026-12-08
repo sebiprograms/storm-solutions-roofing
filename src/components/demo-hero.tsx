@@ -4,7 +4,7 @@ import { site } from '@/lib/site';
 import { SsrMark } from './ssr-mark';
 import { TextArrow } from './text-arrow';
 import { HeroNavigation } from './preview-navigation';
-import crewPhoto from '../../public/images/editorial/ssr-roofing-crew-hero.webp';
+import roofPhoto from '../../public/images/projects/spring-overhead-roof.webp';
 import styles from './demo-hero.module.css';
 
 export function DemoHero() {
@@ -12,8 +12,8 @@ export function DemoHero() {
     <section className={styles.hero} aria-labelledby="hero-heading">
       <Image
         className={styles.photo}
-        src={crewPhoto}
-        alt="One roofer kneeling on a shingle roof while another stands nearby inspecting the work, both seen from behind"
+        src={roofPhoto}
+        alt="Overhead view of a completed shingle roof surrounded by trees, with a driveway beside the home"
         fill
         sizes="100vw"
         preload
