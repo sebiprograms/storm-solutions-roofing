@@ -39,7 +39,8 @@ async function protectFromWrites(context: BrowserContext, baseURL?: string) {
       const toolbar =
         Boolean(protectedOrigin) &&
         (url.hostname === 'vercel.live' ||
-          (request.method() === 'OPTIONS' && request.headers().origin === 'https://vercel.live'));
+          (request.method() === 'OPTIONS' &&
+            (await request.allHeaders()).origin === 'https://vercel.live'));
       if (!toolbar) writes.push(`${request.method()} ${url.pathname}`);
       await route.abort('blockedbyclient');
       return;
