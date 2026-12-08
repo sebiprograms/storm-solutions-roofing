@@ -1,5 +1,7 @@
 # Asset provenance
 
+The isolated SSR hero preview uses a generated two-roofer editorial scene. Its selected asset, source mark, dimensions and complete prompt set are documented in [demo-hero-asset.md](demo-hero-asset.md). It is kept separate from the main homepage and verified company projects.
+
 The site uses verified Storm Solutions project photography, user-supplied photography, generated editorial imagery and licensed stock photography, identified below. Only the verified Instagram photographs in `public/images/projects/` are presented as completed company work; the generated and stock images illustrate subjects and building types. No employee identity is claimed. At the user's request, the public photography disclaimer and provenance labels in image descriptions were removed. Image alt text describes its subject; this document retains the asset provenance.
 
 The generated originals remain outside the repository. Optimized, locally served production assets are tracked. Image conversion uses Sharp; responsive delivery uses Next Image. The current 1200 × 630 social card places the SSR roof-and-lightning mark, Storm Solutions Roofing name and purple Houston, Texas label over the authentic finished Woodlands roof photograph. It is rendered as HTML/CSS with local fonts and the vector mark using `npm run social:render`, then compressed with Sharp. The previous cream card and hero JPEG remain available for older image links.
