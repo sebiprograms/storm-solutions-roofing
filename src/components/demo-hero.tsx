@@ -4,12 +4,13 @@ import { site } from '@/lib/site';
 import { SsrMark } from './ssr-mark';
 import { TextArrow } from './text-arrow';
 import { HeroNavigation } from './preview-navigation';
+import { HeroEntrance } from './hero-entrance';
 import roofPhoto from '../../public/images/projects/spring-overhead-roof.webp';
 import styles from './demo-hero.module.css';
 
 export function DemoHero() {
   return (
-    <section className={styles.hero} aria-labelledby="hero-heading">
+    <HeroEntrance className={styles.hero}>
       <Image
         className={styles.photo}
         src={roofPhoto}
@@ -21,7 +22,7 @@ export function DemoHero() {
       <div className={styles.shade} aria-hidden="true" />
       <div className={styles.inner}>
         <div>
-          <div className={styles.masthead} aria-hidden="true">
+          <div className={styles.masthead} aria-hidden="true" data-hero-enter="masthead">
             <SsrMark className={styles.mark} />
             <p className={styles.wordmark}>
               Storm <span>Solutions</span>
@@ -32,13 +33,15 @@ export function DemoHero() {
               Construction
             </span>
           </div>
-          <HeroNavigation />
+          <div data-hero-enter="navigation">
+            <HeroNavigation />
+          </div>
         </div>
         <div className={styles.copy}>
-          <h1 id="hero-heading">
+          <h1 id="hero-heading" data-hero-enter="headline">
             Roofing, repairs and storm damage inspections in <span>{site.serviceArea}</span>
           </h1>
-          <div className={styles.actions}>
+          <div className={styles.actions} data-hero-enter="actions">
             <Link
               className={`button button-violet ${styles.primary}`}
               href="/contact"
@@ -59,6 +62,7 @@ export function DemoHero() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Read Google reviews, rated ${site.googleReviews.rating} out of 5`}
+          data-hero-enter="strip"
         >
           <strong>{site.googleReviews.rating}</strong>
           <span>
@@ -70,7 +74,7 @@ export function DemoHero() {
             </span>
           </span>
         </a>
-        <div className={styles.local}>
+        <div className={styles.local} data-hero-enter="strip">
           <a
             className={styles.instagram}
             href={site.instagramUrl}
@@ -94,10 +98,10 @@ export function DemoHero() {
           </a>
           <span>Locally owned in Houston</span>
         </div>
-        <Link className={styles.work} href="/gallery">
+        <Link className={styles.work} href="/gallery" data-hero-enter="strip">
           See our work <TextArrow />
         </Link>
       </div>
-    </section>
+    </HeroEntrance>
   );
 }
