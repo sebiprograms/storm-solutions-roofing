@@ -257,13 +257,22 @@ function SlopeChoices({
   );
 }
 
-export function QuoteTrigger({ className, children }: { className?: string; children: ReactNode }) {
+export function QuoteTrigger({
+  className,
+  children,
+  floating = false,
+}: {
+  className?: string;
+  children: ReactNode;
+  floating?: boolean;
+}) {
   const context = useContext(QuoteContext);
   if (!context) return null;
   return (
     <button
       type="button"
       className={className}
+      data-quote-floating={floating || undefined}
       hidden={context.isOpen}
       aria-haspopup="dialog"
       aria-controls="roof-quote-dialog"
@@ -772,7 +781,7 @@ export function QuoteEstimator({ children }: { children: ReactNode }) {
   return (
     <QuoteContext.Provider value={{ openQuote, isOpen }}>
       {children}
-      <QuoteTrigger className={styles.tab}>
+      <QuoteTrigger className={styles.tab} floating>
         <span>Instant free quote</span>
         <span className={styles.plus} aria-hidden="true">
           +

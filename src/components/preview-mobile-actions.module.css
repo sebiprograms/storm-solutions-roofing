@@ -1,0 +1,23 @@
+.controller {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  :global(html):has(.controller[data-home='true']) {
+    --mobile-contact-height: 0px;
+  }
+
+  :global(body):has(.controller[data-home='true']) :global(.mobile-contact-bar) {
+    display: none;
+  }
+
+  :global(body):has(.controller[data-home='true'][data-hero-quote-visible='true'])
+    :global([data-quote-floating]) {
+    display: none;
+  }
+
+  :global(body:has(.mobile-menu[data-expanded='true'])):has(.controller[data-home='true'])
+    :global([data-quote-floating]) {
+    display: none;
+  }
+}

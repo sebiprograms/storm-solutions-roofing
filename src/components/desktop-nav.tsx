@@ -6,7 +6,15 @@ import { navigationGroups, workLink } from '@/lib/navigation';
 import { disclosureMotion, type DisclosureMotion } from './disclosure-motion';
 import styles from './header-navigation.module.css';
 
-export function DesktopNav() {
+export function DesktopNav({
+  active = true,
+  label = 'Main navigation',
+  groupName = 'desktop-navigation',
+}: {
+  active?: boolean;
+  label?: string;
+  groupName?: string;
+}) {
   const navigation = useRef<HTMLElement>(null);
   const groups = useRef(new Map<HTMLDetailsElement, DisclosureMotion>());
 
@@ -56,16 +64,22 @@ export function DesktopNav() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!active)
+      for (const controller of groups.current.values()) controller.setExpanded(false, true);
+  }, [active]);
+
   function closeDropdown() {
     for (const controller of groups.current.values()) controller.setExpanded(false);
   }
 
   return (
-    <nav ref={navigation} className="desktop-nav" aria-label="Main navigation">
+    <nav ref={navigation} className="desktop-nav" aria-label={label}>
       <ul className={styles.desktopLinks}>
         {navigationGroups.map(({ href, label, links }) => (
           <li
             key={href}
+            data-navigation-key={href}
             className={styles.desktopGroup}
             onPointerEnter={(event) => {
               if (event.pointerType !== 'mouse') return;
@@ -91,7 +105,7 @@ export function DesktopNav() {
             <Link href={href} onNavigate={closeDropdown}>
               {label}
             </Link>
-            <details name="desktop-navigation">
+            <details name={groupName}>
               <summary className={styles.desktopSummary} aria-label={`${label} submenu`}>
                 <span aria-hidden="true" className={styles.chevron} />
               </summary>
@@ -113,7 +127,7 @@ export function DesktopNav() {
             </details>
           </li>
         ))}
-        <li>
+        <li data-navigation-key={workLink.href}>
           <Link href={workLink.href} onNavigate={closeDropdown}>
             {workLink.label}
           </Link>
